@@ -1,0 +1,8 @@
+[package]
+name = "lumislice-slice"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lumislice-core = { path = "../lumislice-core" }

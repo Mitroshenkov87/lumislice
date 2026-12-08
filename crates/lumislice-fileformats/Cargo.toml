@@ -1,0 +1,10 @@
+[package]
+name = "lumislice-fileformats"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lumislice-core = { path = "../lumislice-core" }
+byteorder.workspace = true
+thiserror.workspace = true
