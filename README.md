@@ -14,4 +14,4 @@ Open-source slicer for resin (MSLA/LCD/DLP) 3D printers that print from CTB and 
 - `lumislice-slice` — mesh → per-layer contours → rasterized layer images.
 
 ## License
-AGPL-3.0-or-later. See `LICENSE`.
+AGPL-3.0 is a **draft placeholder** pending the owner's decision — not final. See `LICENSE` and `NOTES.md`.
