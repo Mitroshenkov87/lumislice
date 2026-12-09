@@ -1,5 +1,9 @@
 //! Lumislice shared types.
 
+pub mod printer;
+
+pub use printer::{MachineProfile, Printer, PrinterDatabase, PrinterDefaults};
+
 /// A monochrome (8-bit grayscale) layer bitmap. `0` = cured off, `255` = full cure.
 #[derive(Clone, Debug)]
 pub struct LayerImage {
