@@ -15,6 +15,7 @@ pub enum Command {
     AutoArrange,
     Hollow,
     Supports,
+    ManualSupports,
     Slice,
     Export,
     ResetView,
@@ -34,6 +35,7 @@ pub enum ToolbarTool {
     AutoArrange,
     Hollow,
     Supports,
+    ManualSupports,
     Slice,
     Export,
 }
@@ -52,6 +54,7 @@ impl ToolbarTool {
             Self::AutoArrange => Command::AutoArrange,
             Self::Hollow => Command::Hollow,
             Self::Supports => Command::Supports,
+            Self::ManualSupports => Command::ManualSupports,
             Self::Slice => Command::Slice,
             Self::Export => Command::Export,
         }
@@ -70,6 +73,7 @@ impl ToolbarTool {
             Self::AutoArrange => "#",
             Self::Hollow => "O",
             Self::Supports => "T",
+            Self::ManualSupports => "P",
             Self::Slice => "=",
             Self::Export => "E",
         }
@@ -88,6 +92,7 @@ impl ToolbarTool {
             Self::AutoArrange => Text::AutoArrange,
             Self::Hollow => Text::Hollow,
             Self::Supports => Text::Supports,
+            Self::ManualSupports => Text::ManualSupports,
             Self::Slice => Text::Slice,
             Self::Export => Text::Export,
         }
@@ -106,6 +111,7 @@ impl ToolbarTool {
             Self::AutoArrange => Text::AutoArrangeHint,
             Self::Hollow => Text::HollowHint,
             Self::Supports => Text::SupportsHint,
+            Self::ManualSupports => Text::ManualSupportsHint,
             Self::Slice => Text::SliceHint,
             Self::Export => Text::ExportHint,
         }
@@ -124,6 +130,7 @@ impl ToolbarTool {
             Self::AutoArrange => "A",
             Self::Hollow => "H",
             Self::Supports => "T",
+            Self::ManualSupports => "P",
             Self::Slice => "Ctrl+Enter",
             Self::Export => "Ctrl+E",
         }
@@ -139,7 +146,11 @@ const TRANSFORM_TOOLS: &[ToolbarTool] = &[
     ToolbarTool::DropOnPlate,
     ToolbarTool::AutoArrange,
 ];
-const MESH_TOOLS: &[ToolbarTool] = &[ToolbarTool::Hollow, ToolbarTool::Supports];
+const MESH_TOOLS: &[ToolbarTool] = &[
+    ToolbarTool::Hollow,
+    ToolbarTool::Supports,
+    ToolbarTool::ManualSupports,
+];
 const OUTPUT_TOOLS: &[ToolbarTool] = &[ToolbarTool::Slice, ToolbarTool::Export];
 
 pub const TOOLBAR_GROUPS: [&[ToolbarTool]; 5] = [
@@ -149,7 +160,7 @@ pub const TOOLBAR_GROUPS: [&[ToolbarTool]; 5] = [
     MESH_TOOLS,
     OUTPUT_TOOLS,
 ];
-pub const TOOLBAR_GROUP_SIZES: [usize; 5] = [2, 2, 5, 2, 2];
+pub const TOOLBAR_GROUP_SIZES: [usize; 5] = [2, 2, 5, 3, 2];
 
 #[cfg(test)]
 mod tests {

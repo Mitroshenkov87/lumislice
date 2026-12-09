@@ -148,13 +148,20 @@ pub fn detect_islands(mesh: &Mesh, layer_height_mm: f32) -> Vec<ContactPoint> {
         .collect()
 }
 
-pub fn add_supports(mesh: &Mesh, level: SupportLevel) -> Result<Mesh> {
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SupportPoint {
+    pub position: [f32; 3],
+    pub level: SupportLevel,
+}
+
+pub fn auto_support_points(
+    mesh: &Mesh,
+    level: SupportLevel,
+    layer_height_mm: f32,
+) -> Result<Vec<ContactPoint>> {
     let profile = SupportProfile::load(level)?;
     let mut contacts = detect_overhangs(mesh, profile.overhang_angle_degrees);
-    contacts.extend(detect_islands(mesh, 0.05));
-    if contacts.is_empty() {
-        return Ok(mesh.clone());
-    }
+    contacts.extend(detect_islands(mesh, layer_height_mm));
     contacts.sort_by(|left, right| {
         left.position[2]
             .total_cmp(&right.position[2])
@@ -173,20 +180,43 @@ pub fn add_supports(mesh: &Mesh, level: SupportLevel) -> Result<Mesh> {
             selected.push(contact);
         }
     }
+    Ok(selected)
+}
 
-    let platform_z = mesh.bounds().0[2];
-    let original = to_manifold(mesh)?;
-    let original_volume = original.volume();
-    let mut result = original;
-    for contact in selected {
-        let support = support_column(&profile, platform_z, contact.position);
+pub fn add_support_points(mesh: &Mesh, points: &[SupportPoint]) -> Result<Mesh> {
+    add_support_points_on_platform(mesh, points, mesh.bounds().0[2])
+}
+
+pub fn add_support_points_on_platform(
+    mesh: &Mesh,
+    points: &[SupportPoint],
+    platform_z: f32,
+) -> Result<Mesh> {
+    if points.is_empty() {
+        return Ok(mesh.clone());
+    }
+    let mut result = to_manifold(mesh)?;
+    for point in points {
+        if !point.position.iter().all(|value| value.is_finite()) {
+            return Err(Error::Invalid("support position must be finite".into()));
+        }
+        let profile = SupportProfile::load(point.level)?;
+        let support = support_column(&profile, platform_z, point.position);
         result = result.union(&support);
         check_manifold(&result, "support union")?;
     }
-    if result.volume() <= original_volume {
-        return Err(Error::Invalid("support union did not add volume".into()));
-    }
     from_manifold(&result, "support union")
+}
+
+pub fn add_supports(mesh: &Mesh, level: SupportLevel) -> Result<Mesh> {
+    let points: Vec<_> = auto_support_points(mesh, level, 0.05)?
+        .into_iter()
+        .map(|contact| SupportPoint {
+            position: contact.position,
+            level,
+        })
+        .collect();
+    add_support_points(mesh, &points)
 }
 
 #[derive(Debug)]

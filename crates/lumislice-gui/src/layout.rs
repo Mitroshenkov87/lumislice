@@ -146,7 +146,7 @@ mod tests {
 
     #[test]
     fn toolbar_fits_at_1280_and_uses_overflow_when_narrow() {
-        let groups = [2, 2, 5, 2, 2];
+        let groups = [2, 2, 5, 3, 2];
         assert_eq!(
             visible_toolbar_groups(1280.0, groups),
             [true; TOOLBAR_GROUP_COUNT]

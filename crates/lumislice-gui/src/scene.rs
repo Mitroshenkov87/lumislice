@@ -1,8 +1,10 @@
 use lumislice_slice::{Mesh, Vec3};
+use lumislice_supports::{ContactPoint, SupportLevel};
 use std::path::PathBuf;
 use std::sync::Arc;
 
 pub type ModelId = u64;
+pub type SupportId = u64;
 
 const LAYOUT_MARGIN_MM: f32 = 2.0;
 const LAYOUT_GAP_MM: f32 = 2.0;
@@ -43,6 +45,20 @@ impl Transform {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SupportOrigin {
+    Auto,
+    Manual,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SceneSupport {
+    pub id: SupportId,
+    pub position: Vec3,
+    pub level: SupportLevel,
+    pub origin: SupportOrigin,
+}
+
 #[derive(Clone, Debug)]
 pub struct SceneModel {
     pub id: ModelId,
@@ -50,6 +66,7 @@ pub struct SceneModel {
     pub source: Option<PathBuf>,
     pub mesh: Arc<Mesh>,
     pub transform: Transform,
+    pub supports: Vec<SceneSupport>,
 }
 
 impl SceneModel {
@@ -59,6 +76,28 @@ impl SceneModel {
 
     pub fn world_bounds(&self) -> (Vec3, Vec3) {
         bounds_for_transform(&self.mesh, self.transform)
+    }
+
+    pub fn world_supports(&self) -> Vec<SceneSupport> {
+        self.supports
+            .iter()
+            .map(|support| SceneSupport {
+                position: self.world_point(support.position),
+                ..*support
+            })
+            .collect()
+    }
+
+    pub fn world_point(&self, point: Vec3) -> Vec3 {
+        let (lo, hi) = self.mesh.bounds();
+        let pivot = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5, lo[2]];
+        transform_point(point, pivot, self.transform)
+    }
+
+    pub fn local_point(&self, point: Vec3) -> Vec3 {
+        let (lo, hi) = self.mesh.bounds();
+        let pivot = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5, lo[2]];
+        inverse_transform_point(point, pivot, self.transform)
     }
 }
 
@@ -81,6 +120,12 @@ enum Action {
         before: Vec<(ModelId, Transform)>,
         after: Vec<(ModelId, Transform)>,
     },
+    SetSupports {
+        id: ModelId,
+        before: Vec<SceneSupport>,
+        after: Vec<SceneSupport>,
+        moved_support: Option<SupportId>,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -95,6 +140,7 @@ pub struct Scene {
     models: Vec<SceneModel>,
     selected: Option<ModelId>,
     next_id: ModelId,
+    next_support_id: SupportId,
     undo: Vec<HistoryEntry>,
     redo: Vec<HistoryEntry>,
 }
@@ -149,6 +195,7 @@ impl Scene {
                 position: [plate[0] * 0.5, plate[1] * 0.5, 0.0],
                 ..Transform::default()
             },
+            supports: Vec::new(),
         };
         let index = self.models.len();
         self.execute(Action::Add { model, index });
@@ -163,6 +210,9 @@ impl Scene {
         model.name = format!("{} #{}", model.name, id);
         model.transform.position[0] += 10.0;
         model.transform.position[1] += 10.0;
+        for support in &mut model.supports {
+            support.id = self.allocate_support_id();
+        }
         let index = self.models.len();
         self.execute(Action::Add { model, index });
         Some(id)
@@ -186,6 +236,143 @@ impl Scene {
         };
         model.mesh = mesh;
         true
+    }
+
+    pub fn add_support(
+        &mut self,
+        id: ModelId,
+        position: Vec3,
+        level: SupportLevel,
+    ) -> Option<SupportId> {
+        if !position.iter().all(|value| value.is_finite()) {
+            return None;
+        }
+        let model = self.model(id)?;
+        let mut supports = model.supports.clone();
+        let support_id = self.allocate_support_id();
+        supports.push(SceneSupport {
+            id: support_id,
+            position,
+            level,
+            origin: SupportOrigin::Manual,
+        });
+        self.set_supports(id, supports, None);
+        Some(support_id)
+    }
+
+    pub fn remove_support(&mut self, id: ModelId, support_id: SupportId) -> bool {
+        let Some(model) = self.model(id) else {
+            return false;
+        };
+        let mut supports = model.supports.clone();
+        let previous_len = supports.len();
+        supports.retain(|support| support.id != support_id);
+        if supports.len() == previous_len {
+            return false;
+        }
+        self.set_supports(id, supports, None);
+        true
+    }
+
+    pub fn move_support(&mut self, id: ModelId, support_id: SupportId, position: Vec3) -> bool {
+        if !position.iter().all(|value| value.is_finite()) {
+            return false;
+        }
+        let Some(model) = self.model(id) else {
+            return false;
+        };
+        let mut supports = model.supports.clone();
+        let Some(support) = supports.iter_mut().find(|support| support.id == support_id) else {
+            return false;
+        };
+        if support.position == position {
+            return true;
+        }
+        support.position = position;
+        self.set_supports(id, supports, Some(support_id));
+        true
+    }
+
+    pub fn regenerate_auto_supports(
+        &mut self,
+        id: ModelId,
+        contacts: Vec<ContactPoint>,
+        level: SupportLevel,
+    ) -> bool {
+        let Some(model) = self.model(id) else {
+            return false;
+        };
+        let mut supports: Vec<_> = model
+            .supports
+            .iter()
+            .copied()
+            .filter(|support| support.origin == SupportOrigin::Manual)
+            .collect();
+        for contact in contacts {
+            supports.push(SceneSupport {
+                id: self.allocate_support_id(),
+                position: contact.position,
+                level,
+                origin: SupportOrigin::Auto,
+            });
+        }
+        self.set_supports(id, supports, None);
+        true
+    }
+
+    pub fn clear_supports(&mut self, id: ModelId) -> bool {
+        let Some(model) = self.model(id) else {
+            return false;
+        };
+        if model.supports.is_empty() {
+            return true;
+        }
+        self.set_supports(id, Vec::new(), None);
+        true
+    }
+
+    fn set_supports(
+        &mut self,
+        id: ModelId,
+        after: Vec<SceneSupport>,
+        moved_support: Option<SupportId>,
+    ) {
+        let Some(model) = self.models.iter_mut().find(|model| model.id == id) else {
+            return;
+        };
+        let before = std::mem::replace(&mut model.supports, after.clone());
+        if before == after {
+            return;
+        }
+        if let Some(support_id) = moved_support {
+            if let Some(entry) = self.undo.last_mut() {
+                if let Action::SetSupports {
+                    id: previous_id,
+                    after: previous_after,
+                    moved_support: previous_support,
+                    ..
+                } = &mut entry.action
+                {
+                    if *previous_id == id && *previous_support == Some(support_id) {
+                        *previous_after = after;
+                        self.redo.clear();
+                        return;
+                    }
+                }
+            }
+        }
+        let selected = self.selected;
+        self.undo.push(HistoryEntry {
+            action: Action::SetSupports {
+                id,
+                before,
+                after,
+                moved_support,
+            },
+            selected_before: selected,
+            selected_after: selected,
+        });
+        self.redo.clear();
     }
 
     pub fn set_transform(&mut self, id: ModelId, transform: Transform) -> Result<(), String> {
@@ -371,6 +558,7 @@ impl Scene {
                 }
             }
             Action::SetTransforms { before, .. } => self.apply_transforms(before),
+            Action::SetSupports { id, before, .. } => self.apply_supports(*id, before),
         }
         self.selected = entry.selected_before.filter(|id| self.model(*id).is_some());
         self.redo.push(entry);
@@ -395,6 +583,7 @@ impl Scene {
                 }
             }
             Action::SetTransforms { after, .. } => self.apply_transforms(after),
+            Action::SetSupports { id, after, .. } => self.apply_supports(*id, after),
         }
         self.selected = entry.selected_after.filter(|id| self.model(*id).is_some());
         self.undo.push(entry);
@@ -406,6 +595,12 @@ impl Scene {
             if let Some(model) = self.models.iter_mut().find(|model| model.id == *id) {
                 model.transform = *transform;
             }
+        }
+    }
+
+    fn apply_supports(&mut self, id: ModelId, supports: &[SceneSupport]) {
+        if let Some(model) = self.models.iter_mut().find(|model| model.id == id) {
+            model.supports = supports.to_vec();
         }
     }
 
@@ -428,7 +623,7 @@ impl Scene {
                 }
             }
             Action::SetTransforms { after, .. } => self.apply_transforms(after),
-            Action::SetTransform { .. } => unreachable!(),
+            Action::SetTransform { .. } | Action::SetSupports { .. } => unreachable!(),
         }
         self.undo.push(HistoryEntry {
             action,
@@ -441,6 +636,11 @@ impl Scene {
     fn allocate_id(&mut self) -> ModelId {
         self.next_id += 1;
         self.next_id
+    }
+
+    fn allocate_support_id(&mut self) -> SupportId {
+        self.next_support_id += 1;
+        self.next_support_id
     }
 }
 
@@ -589,6 +789,21 @@ fn transform_point(point: Vec3, pivot: Vec3, transform: Transform) -> Vec3 {
         output[1] + transform.position[1],
         output[2] + transform.position[2],
     ]
+}
+
+fn inverse_transform_point(point: Vec3, pivot: Vec3, transform: Transform) -> Vec3 {
+    let mut output = [
+        point[0] - transform.position[0],
+        point[1] - transform.position[1],
+        point[2] - transform.position[2],
+    ];
+    output = rotate_z(output, -transform.rotation_deg[2].to_radians());
+    output = rotate_y(output, -transform.rotation_deg[1].to_radians());
+    output = rotate_x(output, -transform.rotation_deg[0].to_radians());
+    for axis in 0..3 {
+        output[axis] = output[axis] * 100.0 / transform.scale_percent[axis] + pivot[axis];
+    }
+    output
 }
 
 fn rotate_x(point: Vec3, angle: f32) -> Vec3 {
@@ -891,5 +1106,78 @@ mod tests {
             model.transform.rotation_deg[0].abs() > 0.0
                 || model.transform.rotation_deg[1].abs() > 0.0
         );
+    }
+
+    #[test]
+    fn manual_support_add_move_and_delete_are_undoable() {
+        let mut scene = Scene::default();
+        let model_id = add_cube(&mut scene, "Cube");
+        let support_id = scene
+            .add_support(model_id, [2.0, 3.0, 4.0], SupportLevel::Heavy)
+            .unwrap();
+        assert_eq!(scene.selected_model().unwrap().supports.len(), 1);
+        assert!(scene.move_support(model_id, support_id, [4.0, 5.0, 6.0]));
+        assert!(scene.move_support(model_id, support_id, [7.0, 8.0, 9.0]));
+        assert_eq!(
+            scene.selected_model().unwrap().supports[0].position,
+            [7.0, 8.0, 9.0]
+        );
+        assert!(scene.undo());
+        assert_eq!(
+            scene.selected_model().unwrap().supports[0].position,
+            [2.0, 3.0, 4.0]
+        );
+        assert!(scene.redo());
+        assert_eq!(
+            scene.selected_model().unwrap().supports[0].position,
+            [7.0, 8.0, 9.0]
+        );
+        assert!(scene.remove_support(model_id, support_id));
+        assert!(scene.selected_model().unwrap().supports.is_empty());
+        assert!(scene.undo());
+        assert_eq!(scene.selected_model().unwrap().supports.len(), 1);
+        assert_eq!(
+            scene.selected_model().unwrap().supports[0].origin,
+            SupportOrigin::Manual
+        );
+        assert!(scene.redo());
+        assert!(scene.selected_model().unwrap().supports.is_empty());
+    }
+
+    #[test]
+    fn regenerating_auto_supports_preserves_manual_points_and_clear_removes_all() {
+        let mut scene = Scene::default();
+        let model_id = add_cube(&mut scene, "Cube");
+        scene.add_support(model_id, [1.0, 2.0, 3.0], SupportLevel::Light);
+        let contact = lumislice_supports::ContactPoint {
+            position: [5.0, 5.0, 5.0],
+            kind: lumislice_supports::ContactKind::Overhang,
+        };
+        assert!(scene.regenerate_auto_supports(model_id, vec![contact], SupportLevel::Medium));
+        assert_eq!(scene.selected_model().unwrap().supports.len(), 2);
+        assert!(scene.regenerate_auto_supports(model_id, Vec::new(), SupportLevel::Medium));
+        let supports = &scene.selected_model().unwrap().supports;
+        assert_eq!(supports.len(), 1);
+        assert_eq!(supports[0].origin, SupportOrigin::Manual);
+        assert!(scene.undo());
+        assert_eq!(scene.selected_model().unwrap().supports.len(), 2);
+        assert!(scene.redo());
+        assert!(scene.clear_supports(model_id));
+        assert!(scene.selected_model().unwrap().supports.is_empty());
+    }
+
+    #[test]
+    fn support_positions_follow_model_transform_in_both_directions() {
+        let mut scene = Scene::default();
+        let model_id = add_cube(&mut scene, "Cube");
+        let mut transform = scene.selected_model().unwrap().transform;
+        transform.position = [40.0, 30.0, 2.0];
+        transform.rotation_deg = [20.0, -15.0, 35.0];
+        transform.scale_percent = [150.0, 80.0, 120.0];
+        scene.set_transform(model_id, transform).unwrap();
+        let model = scene.selected_model().unwrap();
+        let local = [2.0, 3.0, 4.0];
+        let world = model.world_point(local);
+        assert_vec3_near(model.local_point(world), local);
     }
 }

@@ -4,6 +4,7 @@ use crate::layer_preview::LayerSelection;
 use crate::print_settings::{PrintSettings, ProjectPrintProfile};
 use crate::scene::{ModelId, Scene, SceneModel};
 use crate::tools::{Command, ToolbarTool, TOOLBAR_GROUPS, TOOLBAR_GROUP_SIZES};
+use crate::viewport::SupportSelection;
 use crate::{branding, engine, icons, layout, mesh_io, theme, viewport};
 use eframe::egui::{self, RichText};
 use lumislice_core::{PrintJob, Printer, PrinterDatabase, ResinDatabase, ResinProfile};
@@ -42,6 +43,11 @@ enum WorkerResult {
         id: ModelId,
         mesh: Mesh,
     },
+    SupportsGenerated {
+        id: ModelId,
+        contacts: Vec<lumislice_supports::ContactPoint>,
+        level: SupportLevel,
+    },
     Sliced {
         job: PrintJob,
         revision: u64,
@@ -79,6 +85,8 @@ pub struct LumisliceApp {
     drain: bool,
     drain_diameter: f32,
     support_level: SupportLevel,
+    manual_supports: bool,
+    selected_support: Option<SupportSelection>,
     job: Option<PrintJob>,
     revision: u64,
     view_mode: ViewMode,
@@ -154,6 +162,8 @@ impl LumisliceApp {
             drain: true,
             drain_diameter: 5.0,
             support_level: SupportLevel::Medium,
+            manual_supports: false,
+            selected_support: None,
             job: None,
             revision: 0,
             view_mode: ViewMode::default(),
@@ -357,6 +367,7 @@ impl LumisliceApp {
             | Command::DropOnPlate
             | Command::Hollow
             | Command::Supports => idle && has_active,
+            Command::ManualSupports => idle && (has_active || self.manual_supports),
             Command::AutoArrange => idle && !self.scene.models().is_empty(),
             Command::Slice => {
                 idle && !self.models_for_slicing().is_empty()
@@ -395,7 +406,12 @@ impl LumisliceApp {
             Command::DropOnPlate => self.drop_selected_on_plate(),
             Command::AutoArrange => self.auto_arrange(),
             Command::Hollow => self.start_mesh_operation(Operation::Hollow, ctx),
-            Command::Supports => self.start_mesh_operation(Operation::Supports, ctx),
+            Command::Supports => self.start_support_generation(ctx),
+            Command::ManualSupports => {
+                self.manual_supports = !self.manual_supports;
+                self.selected_support = None;
+                self.view_mode = ViewMode::Model;
+            }
             Command::Slice => self.start_slicing(ctx),
             Command::Export => self.start_export(ctx),
             Command::ResetView => self.orbit = viewport::Orbit::default(),
@@ -448,6 +464,8 @@ impl LumisliceApp {
                 Some(Command::Hollow)
             } else if keyboard_free && input.consume_key(none, egui::Key::T) {
                 Some(Command::Supports)
+            } else if keyboard_free && input.consume_key(none, egui::Key::P) {
+                Some(Command::ManualSupports)
             } else {
                 None
             }
@@ -467,32 +485,53 @@ impl LumisliceApp {
         let wall_thickness = self.wall_thickness;
         let drain = self.drain;
         let drain_diameter = self.drain_diameter;
-        let support_level = self.support_level;
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let result =
-                match operation {
-                    Operation::Hollow => lumislice_mesh_ops::hollow(&mesh, wall_thickness)
-                        .and_then(|mesh| {
-                            if drain {
-                                lumislice_mesh_ops::drain_holes(&mesh, drain_diameter, &[])
-                            } else {
-                                Ok(mesh)
-                            }
-                        })
-                        .map(|mesh| WorkerResult::Mesh {
-                            operation,
-                            id,
-                            mesh,
-                        }),
-                    Operation::Supports => lumislice_supports::add_supports(&mesh, support_level)
-                        .map(|mesh| WorkerResult::Mesh {
-                            operation,
-                            id,
-                            mesh,
-                        }),
-                    _ => unreachable!(),
-                }
+            let result = match operation {
+                Operation::Hollow => lumislice_mesh_ops::hollow(&mesh, wall_thickness)
+                    .and_then(|mesh| {
+                        if drain {
+                            lumislice_mesh_ops::drain_holes(&mesh, drain_diameter, &[])
+                        } else {
+                            Ok(mesh)
+                        }
+                    })
+                    .map(|mesh| WorkerResult::Mesh {
+                        operation,
+                        id,
+                        mesh,
+                    }),
+                _ => unreachable!(),
+            }
+            .unwrap_or_else(|error| WorkerResult::Failed {
+                error: error.to_string(),
+            });
+            let _ = sender.send(result);
+            ctx.request_repaint();
+        });
+        self.worker_rx = Some(receiver);
+        self.busy = Some(operation);
+        self.status = self.t(Text::Working).to_owned();
+        self.status_is_error = false;
+    }
+
+    fn start_support_generation(&mut self, ctx: &egui::Context) {
+        let Some(model) = self.scene.selected_model() else {
+            return;
+        };
+        let id = model.id;
+        let mesh = model.mesh.as_ref().clone();
+        let level = self.support_level;
+        let layer_height = self.print_profile.settings().layer_height_mm;
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let result = lumislice_supports::auto_support_points(&mesh, level, layer_height)
+                .map(|contacts| WorkerResult::SupportsGenerated {
+                    id,
+                    contacts,
+                    level,
+                })
                 .unwrap_or_else(|error| WorkerResult::Failed {
                     error: error.to_string(),
                 });
@@ -500,7 +539,7 @@ impl LumisliceApp {
             ctx.request_repaint();
         });
         self.worker_rx = Some(receiver);
-        self.busy = Some(operation);
+        self.busy = Some(Operation::Supports);
         self.status = self.t(Text::Working).to_owned();
         self.status_is_error = false;
     }
@@ -674,6 +713,19 @@ impl LumisliceApp {
                             Text::SupportsDone
                         })
                         .to_owned();
+                    self.status_is_error = false;
+                }
+            }
+            WorkerResult::SupportsGenerated {
+                id,
+                contacts,
+                level,
+            } => {
+                if self.scene.regenerate_auto_supports(id, contacts, level) {
+                    self.invalidate_job();
+                    self.manual_supports = true;
+                    self.view_mode = ViewMode::Model;
+                    self.status = self.t(Text::SupportsDone).to_owned();
                     self.status_is_error = false;
                 }
             }
@@ -1680,16 +1732,59 @@ impl LumisliceApp {
                 .response
                 .on_hover_text(self.t(Text::SupportLevelHint));
         });
+        let full_width = Some(egui::vec2(ui.available_width(), 30.0));
+        let manual_response = if self.manual_supports {
+            theme::primary_button(
+                ui,
+                self.t(Text::ManualSupports),
+                self.command_enabled(Command::ManualSupports),
+                full_width,
+            )
+        } else {
+            theme::secondary_button(
+                ui,
+                self.t(Text::ManualSupports),
+                self.command_enabled(Command::ManualSupports),
+                full_width,
+            )
+        };
+        if manual_response
+            .on_hover_text(self.t(Text::ManualSupportsHint))
+            .clicked()
+        {
+            self.execute_command(Command::ManualSupports, ctx);
+        }
         if theme::secondary_button(
             ui,
-            self.t(Text::Supports),
+            self.t(Text::GenerateAutoSupports),
             self.command_enabled(Command::Supports),
             Some(egui::vec2(ui.available_width(), 30.0)),
         )
-        .on_hover_text(self.t(Text::SupportsHint))
+        .on_hover_text(self.t(Text::GenerateAutoSupportsHint))
         .clicked()
         {
-            self.start_mesh_operation(Operation::Supports, ctx);
+            self.start_support_generation(ctx);
+        }
+        let support_count = self
+            .scene
+            .selected_model()
+            .map_or(0, |model| model.supports.len());
+        ui.label(format!("{}: {support_count}", self.t(Text::SupportCount)));
+        if theme::secondary_button(
+            ui,
+            self.t(Text::ClearSupports),
+            support_count > 0 && self.busy.is_none(),
+            Some(egui::vec2(ui.available_width(), 30.0)),
+        )
+        .on_hover_text(self.t(Text::ClearSupportsHint))
+        .clicked()
+        {
+            if let Some(id) = self.scene.selected() {
+                if self.scene.clear_supports(id) {
+                    self.selected_support = None;
+                    self.invalidate_job();
+                }
+            }
         }
     }
 
@@ -2022,6 +2117,7 @@ impl eframe::App for LumisliceApp {
         layout::status_bar().show(ui, |ui| {
             ui.horizontal(|ui| {
                 let hint = match self.view_mode {
+                    ViewMode::Model if self.manual_supports => Text::ManualViewportHint,
                     ViewMode::Model => Text::ViewportHint,
                     ViewMode::Layers => Text::LayerPreviewHint,
                 };
@@ -2061,8 +2157,10 @@ impl eframe::App for LumisliceApp {
             ui.separator();
             match self.view_mode {
                 ViewMode::Model => {
-                    self.transform_helpers(ui);
-                    ui.add_space(6.0);
+                    if !self.manual_supports {
+                        self.transform_helpers(ui);
+                        ui.add_space(6.0);
+                    }
                     let plate = [self.printer().display_mm_x, self.printer().display_mm_y];
                     let event = viewport::show(
                         ui,
@@ -2072,7 +2170,10 @@ impl eframe::App for LumisliceApp {
                         &mut self.orbit,
                         self.transform_mode,
                         &mut self.gizmo_state,
+                        self.manual_supports,
+                        self.selected_support,
                     );
+                    self.selected_support = event.support_selected;
                     if let Some(id) = event.selected {
                         self.select_model(id);
                     }
@@ -2087,6 +2188,49 @@ impl eframe::App for LumisliceApp {
                             if let Err(error) = result {
                                 self.set_error(error);
                             } else {
+                                self.invalidate_job();
+                            }
+                        }
+                    }
+                    if let Some(edit) = event.support_added {
+                        let model_id = edit.selection.model_id;
+                        let local = self
+                            .scene
+                            .model(model_id)
+                            .map(|model| model.local_point(edit.position));
+                        if let Some(local) = local {
+                            self.scene.select(model_id);
+                            self.selected_support = self
+                                .scene
+                                .add_support(model_id, local, self.support_level)
+                                .map(|support_id| SupportSelection {
+                                    model_id,
+                                    support_id,
+                                });
+                            self.invalidate_job();
+                        }
+                    }
+                    if let Some(selection) = event.support_removed {
+                        if self
+                            .scene
+                            .remove_support(selection.model_id, selection.support_id)
+                        {
+                            self.selected_support = None;
+                            self.invalidate_job();
+                        }
+                    }
+                    if let Some(edit) = event.support_moved {
+                        let selection = edit.selection;
+                        let local = self
+                            .scene
+                            .model(selection.model_id)
+                            .map(|model| model.local_point(edit.position));
+                        if let Some(local) = local {
+                            if self.scene.move_support(
+                                selection.model_id,
+                                selection.support_id,
+                                local,
+                            ) {
                                 self.invalidate_job();
                             }
                         }

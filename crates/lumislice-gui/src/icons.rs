@@ -180,7 +180,7 @@ pub fn paint(
             painter.circle_stroke(rect.center(), rect.width() * 0.43, stroke);
             painter.circle_stroke(rect.center(), rect.width() * 0.23, stroke);
         }
-        ToolbarTool::Supports => {
+        ToolbarTool::Supports | ToolbarTool::ManualSupports => {
             lines(
                 painter,
                 rect,

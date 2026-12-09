@@ -62,7 +62,19 @@ pub fn slice_models(
     }
     let mut triangles = Vec::new();
     for model in models {
-        triangles.extend(model.world_mesh().tris);
+        let world_mesh = model.world_mesh();
+        let supports: Vec<_> = model
+            .world_supports()
+            .into_iter()
+            .map(|support| lumislice_supports::SupportPoint {
+                position: support.position,
+                level: support.level,
+            })
+            .collect();
+        let world_mesh =
+            lumislice_supports::add_support_points_on_platform(&world_mesh, &supports, 0.0)
+                .map_err(|error| error.to_string())?;
+        triangles.extend(world_mesh.tris);
     }
     let mesh = Mesh { tris: triangles };
     let (lo, hi) = mesh.bounds();
@@ -232,6 +244,7 @@ pub fn export_native(job: &PrintJob, printer: &Printer, path: &Path) -> Result<u
 mod tests {
     use super::*;
     use crate::scene::Scene;
+    use lumislice_supports::SupportLevel;
     use std::sync::Arc;
 
     fn small_printer() -> Printer {
@@ -374,6 +387,53 @@ mod tests {
         transform.position[0] = -20.0;
         scene.set_transform(id, transform).unwrap();
         assert!(slice_models(scene.models(), &printer, &settings).is_err());
+    }
+
+    #[test]
+    fn manual_and_auto_supports_are_merged_into_sliced_layers() {
+        let printer = small_printer();
+        let mut settings = crate::print_settings::PrintSettings::from_profiles(&printer, None);
+        settings.layer_height_mm = 0.25;
+        let mut scene = Scene::default();
+        let id = scene.add_model(
+            "Floating cube".into(),
+            None,
+            cube(),
+            [printer.display_mm_x, printer.display_mm_y],
+        );
+        let mut transform = scene.selected_model().unwrap().transform;
+        transform.position[2] = 5.0;
+        scene.set_transform(id, transform).unwrap();
+        let unsupported = slice_models(scene.models(), &printer, &settings).unwrap();
+        assert_eq!(unsupported.layers[2].image.nonzero(), 0);
+
+        let contact = lumislice_supports::ContactPoint {
+            position: [2.0, 2.0, 0.0],
+            kind: lumislice_supports::ContactKind::Island,
+        };
+        scene.regenerate_auto_supports(id, vec![contact], SupportLevel::Medium);
+        scene.add_support(id, [8.0, 8.0, 0.0], SupportLevel::Heavy);
+        let supported = slice_models(scene.models(), &printer, &settings).unwrap();
+        let pixels_near = |x_mm: f32, y_mm: f32| {
+            let x = (x_mm / printer.display_mm_x * printer.resolution_x as f32) as i32;
+            let y = (y_mm / printer.display_mm_y * printer.resolution_y as f32) as i32;
+            let image = &supported.layers[2].image;
+            (y - 2..=y + 2)
+                .flat_map(|row| (x - 2..=x + 2).map(move |column| (row, column)))
+                .filter(|(row, column)| {
+                    *row >= 0
+                        && *column >= 0
+                        && *row < image.height as i32
+                        && *column < image.width as i32
+                })
+                .map(|(row, column)| {
+                    image.pixels[row as usize * image.width as usize + column as usize]
+                })
+                .filter(|pixel| *pixel > 0)
+                .count()
+        };
+        assert!(pixels_near(12.0, 12.0) > 0, "auto support is missing");
+        assert!(pixels_near(18.0, 18.0) > 0, "manual support is missing");
     }
 
     #[test]

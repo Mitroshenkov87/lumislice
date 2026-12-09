@@ -1,8 +1,9 @@
 use crate::analysis::{FaceHighlight, HighlightMap};
-use crate::scene::{ModelId, Scene, SceneModel, Transform};
+use crate::scene::{ModelId, Scene, SceneModel, SceneSupport, SupportId, SupportOrigin, Transform};
 use crate::theme;
 use eframe::egui::{self, PaintCallbackInfo};
 use eframe::egui_wgpu::{self, wgpu};
+use lumislice_supports::SupportProfile;
 use std::num::NonZeroU64;
 use std::sync::Arc;
 use wgpu::util::DeviceExt as _;
@@ -40,10 +41,26 @@ pub struct TransformEdit {
     pub transform: Transform,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SupportSelection {
+    pub model_id: ModelId,
+    pub support_id: SupportId,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct SupportSurfaceEdit {
+    pub selection: SupportSelection,
+    pub position: [f32; 3],
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ViewportEvent {
     pub selected: Option<ModelId>,
     pub transform: Option<TransformEdit>,
+    pub support_added: Option<SupportSurfaceEdit>,
+    pub support_removed: Option<SupportSelection>,
+    pub support_moved: Option<SupportSurfaceEdit>,
+    pub support_selected: Option<SupportSelection>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -79,6 +96,7 @@ enum GizmoDrag {
 #[derive(Default)]
 pub struct GizmoState {
     drag: Option<GizmoDrag>,
+    support_drag: Option<SupportSelection>,
 }
 
 #[repr(C)]
@@ -188,6 +206,7 @@ pub fn initialize(cc: &eframe::CreationContext<'_>) {
         });
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn show(
     ui: &mut egui::Ui,
     scene: &Scene,
@@ -196,6 +215,8 @@ pub fn show(
     orbit: &mut Orbit,
     mode: GizmoMode,
     state: &mut GizmoState,
+    manual_supports: bool,
+    selected_support: Option<SupportSelection>,
 ) -> ViewportEvent {
     let available = ui.available_size().max(egui::vec2(240.0, 240.0));
     let (rect, response) = ui.allocate_exact_size(available, egui::Sense::click_and_drag());
@@ -226,7 +247,7 @@ pub fn show(
         let over_selected = pointer
             .and_then(|position| pick_model(scene.models(), &camera, rect, position))
             .is_some_and(|id| scene.selected() == Some(id));
-        if modifiers.ctrl && over_selected && scroll.abs() > f32::EPSILON {
+        if !manual_supports && modifiers.ctrl && over_selected && scroll.abs() > f32::EPSILON {
             if let Some(model) = scene.selected_model() {
                 let mut transform = model.transform;
                 transform.scale_percent =
@@ -242,34 +263,87 @@ pub fn show(
     }
 
     let camera = Camera::new(plate, scene.models(), *orbit, aspect);
-    let gizmo = GizmoGeometry::new(scene.selected_model(), &camera, rect, mode, modifiers.shift);
-    if response.drag_started_by(egui::PointerButton::Primary) {
-        if let Some(position) = response.interact_pointer_pos() {
-            begin_gizmo_drag(
-                scene,
-                &camera,
-                rect,
-                mode,
-                modifiers.shift,
-                gizmo.as_ref(),
-                position,
-                state,
-                &mut event,
-            );
+    let gizmo = (!manual_supports)
+        .then(|| GizmoGeometry::new(scene.selected_model(), &camera, rect, mode, modifiers.shift))
+        .flatten();
+    let markers = manual_supports.then(|| support_markers(scene, &camera, rect));
+    if manual_supports {
+        let hovered = response.hover_pos().and_then(|position| {
+            markers
+                .as_deref()
+                .and_then(|markers| pick_support(markers, position))
+        });
+        event.support_selected = state.support_drag.or(hovered);
+        if response.drag_started_by(egui::PointerButton::Primary) {
+            if let Some(position) = response.interact_pointer_pos() {
+                state.support_drag = markers
+                    .as_deref()
+                    .and_then(|markers| pick_support(markers, position));
+                event.support_selected = state.support_drag;
+            }
         }
-    }
-    if response.dragged_by(egui::PointerButton::Primary) {
-        if let (Some(drag), Some(position)) = (state.drag, response.interact_pointer_pos()) {
-            event.transform = update_gizmo_drag(drag, &camera, rect, position);
+        if response.dragged_by(egui::PointerButton::Primary) {
+            if let (Some(selection), Some(position)) =
+                (state.support_drag, response.interact_pointer_pos())
+            {
+                if let Some(hit) = pick_surface(scene.models(), &camera, rect, position)
+                    .filter(|hit| hit.model_id == selection.model_id)
+                {
+                    event.support_moved = Some(SupportSurfaceEdit {
+                        selection,
+                        position: hit.position,
+                    });
+                }
+            }
         }
-    }
-    if response.clicked() {
-        event.selected = response
-            .interact_pointer_pos()
-            .and_then(|position| pick_model(scene.models(), &camera, rect, position));
+        if response.clicked() {
+            if let Some(position) = response.interact_pointer_pos() {
+                if let Some(selection) = markers
+                    .as_deref()
+                    .and_then(|markers| pick_support(markers, position))
+                {
+                    event.support_removed = Some(selection);
+                } else if let Some(hit) = pick_surface(scene.models(), &camera, rect, position) {
+                    event.support_added = Some(SupportSurfaceEdit {
+                        selection: SupportSelection {
+                            model_id: hit.model_id,
+                            support_id: 0,
+                        },
+                        position: hit.position,
+                    });
+                }
+            }
+        }
+    } else {
+        if response.drag_started_by(egui::PointerButton::Primary) {
+            if let Some(position) = response.interact_pointer_pos() {
+                begin_gizmo_drag(
+                    scene,
+                    &camera,
+                    rect,
+                    mode,
+                    modifiers.shift,
+                    gizmo.as_ref(),
+                    position,
+                    state,
+                    &mut event,
+                );
+            }
+        }
+        if response.dragged_by(egui::PointerButton::Primary) {
+            if let (Some(drag), Some(position)) = (state.drag, response.interact_pointer_pos()) {
+                event.transform = update_gizmo_drag(drag, &camera, rect, position);
+            }
+        }
+        if response.clicked() {
+            event.selected = response
+                .interact_pointer_pos()
+                .and_then(|position| pick_model(scene.models(), &camera, rect, position));
+        }
     }
     if response.drag_stopped_by(egui::PointerButton::Primary) {
         state.drag = None;
+        state.support_drag = None;
     }
 
     ui.painter().rect_filled(rect, 10.0, theme::VIEWPORT);
@@ -278,14 +352,23 @@ pub fn show(
         ViewportCallback {
             models: scene.models().to_vec(),
             selected: scene.selected(),
+            selected_support,
             plate,
             highlights: Arc::clone(highlights),
             orbit: *orbit,
             aspect,
+            show_supports: manual_supports,
         },
     ));
     if let Some(gizmo) = gizmo {
         paint_gizmo(ui.painter(), &gizmo, mode, modifiers.shift);
+    }
+    if let Some(markers) = markers {
+        paint_support_markers(
+            ui.painter(),
+            &markers,
+            event.support_selected.or(selected_support),
+        );
     }
     event
 }
@@ -293,10 +376,12 @@ pub fn show(
 struct ViewportCallback {
     models: Vec<SceneModel>,
     selected: Option<ModelId>,
+    selected_support: Option<SupportSelection>,
     plate: [f32; 2],
     highlights: Arc<HighlightMap>,
     orbit: Orbit,
     aspect: f32,
+    show_supports: bool,
 }
 
 impl egui_wgpu::CallbackTrait for ViewportCallback {
@@ -322,6 +407,8 @@ impl egui_wgpu::CallbackTrait for ViewportCallback {
             self.selected,
             &self.highlights,
             &camera,
+            self.show_supports,
+            self.selected_support,
         );
         if !vertices.is_empty() {
             let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -440,6 +527,130 @@ impl Camera {
             ),
         ))
     }
+}
+
+#[derive(Clone, Copy, Debug)]
+struct ProjectedSupport {
+    selection: SupportSelection,
+    position: egui::Pos2,
+    depth: f32,
+    origin: SupportOrigin,
+}
+
+fn support_markers(scene: &Scene, camera: &Camera, rect: egui::Rect) -> Vec<ProjectedSupport> {
+    scene
+        .models()
+        .iter()
+        .flat_map(|model| {
+            model.world_supports().into_iter().filter_map(|support| {
+                let position = camera.project(rect, support.position)?;
+                Some(ProjectedSupport {
+                    selection: SupportSelection {
+                        model_id: model.id,
+                        support_id: support.id,
+                    },
+                    position,
+                    depth: camera.depth(support.position),
+                    origin: support.origin,
+                })
+            })
+        })
+        .collect()
+}
+
+fn pick_support(markers: &[ProjectedSupport], pointer: egui::Pos2) -> Option<SupportSelection> {
+    markers
+        .iter()
+        .filter_map(|marker| {
+            let distance = marker.position.distance(pointer);
+            (distance <= 14.0).then_some((distance, marker.depth, marker.selection))
+        })
+        .min_by(|left, right| {
+            left.0
+                .total_cmp(&right.0)
+                .then_with(|| left.1.total_cmp(&right.1))
+        })
+        .map(|(_, _, selection)| selection)
+}
+
+fn paint_support_markers(
+    painter: &egui::Painter,
+    markers: &[ProjectedSupport],
+    selected: Option<SupportSelection>,
+) {
+    for marker in markers {
+        let is_selected = selected == Some(marker.selection);
+        let color = if is_selected {
+            theme::TEXT
+        } else {
+            match marker.origin {
+                SupportOrigin::Auto => theme::PURPLE_LIGHT,
+                SupportOrigin::Manual => theme::GOLD_LIGHT,
+            }
+        };
+        painter.circle_filled(marker.position, if is_selected { 8.0 } else { 6.0 }, color);
+        painter.circle_stroke(
+            marker.position,
+            if is_selected { 11.0 } else { 8.0 },
+            egui::Stroke::new(if is_selected { 2.5 } else { 1.2 }, theme::GOLD_DARK),
+        );
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+struct SurfaceHit {
+    model_id: ModelId,
+    position: [f32; 3],
+}
+
+fn pick_surface(
+    models: &[SceneModel],
+    camera: &Camera,
+    rect: egui::Rect,
+    position: egui::Pos2,
+) -> Option<SurfaceHit> {
+    let direction = camera.ray(rect, position, rect.width() / rect.height().max(1.0));
+    models
+        .iter()
+        .flat_map(|model| {
+            let mesh = model.world_mesh();
+            mesh.tris.into_iter().filter_map(move |triangle| {
+                ray_triangle(camera.eye, direction, triangle).map(|distance| {
+                    (
+                        distance,
+                        SurfaceHit {
+                            model_id: model.id,
+                            position: add(camera.eye, scale(direction, distance)),
+                        },
+                    )
+                })
+            })
+        })
+        .min_by(|left, right| left.0.total_cmp(&right.0))
+        .map(|(_, hit)| hit)
+}
+
+fn ray_triangle(origin: [f32; 3], direction: [f32; 3], triangle: [[f32; 3]; 3]) -> Option<f32> {
+    let edge_a = sub(triangle[1], triangle[0]);
+    let edge_b = sub(triangle[2], triangle[0]);
+    let p = cross(direction, edge_b);
+    let determinant = dot(edge_a, p);
+    if determinant.abs() <= 0.000001 {
+        return None;
+    }
+    let inverse = 1.0 / determinant;
+    let t = sub(origin, triangle[0]);
+    let u = dot(t, p) * inverse;
+    if !(0.0..=1.0).contains(&u) {
+        return None;
+    }
+    let q = cross(t, edge_a);
+    let v = dot(direction, q) * inverse;
+    if v < 0.0 || u + v > 1.0 {
+        return None;
+    }
+    let distance = dot(edge_b, q) * inverse;
+    (distance >= 0.0).then_some(distance)
 }
 
 struct GizmoGeometry {
@@ -854,6 +1065,8 @@ fn build_vertices(
     selected: Option<ModelId>,
     highlights: &HighlightMap,
     camera: &Camera,
+    show_supports: bool,
+    selected_support: Option<SupportSelection>,
 ) -> Vec<Vertex> {
     let mut vertices = Vec::new();
     push_quad(
@@ -910,12 +1123,24 @@ fn build_vertices(
                 FaceHighlight::Overhang => [1.0, 0.32, 0.08, 1.0],
                 FaceHighlight::Island => [1.0, 0.08, 0.18, 1.0],
             };
-            let normal = normalize(cross(
-                sub(triangle[1], triangle[0]),
-                sub(triangle[2], triangle[0]),
-            ));
-            let center = scale(add(add(triangle[0], triangle[1]), triangle[2]), 1.0 / 3.0);
-            triangles.push((camera.depth(center), *triangle, normal, color));
+            push_render_triangle(&mut triangles, camera, *triangle, color);
+        }
+        if show_supports {
+            for support in model.world_supports() {
+                let selection = SupportSelection {
+                    model_id: model.id,
+                    support_id: support.id,
+                };
+                let color = if selected_support == Some(selection) {
+                    [1.0, 0.94, 0.75, 1.0]
+                } else {
+                    match support.origin {
+                        SupportOrigin::Auto => [0.56, 0.30, 0.78, 1.0],
+                        SupportOrigin::Manual => [0.95, 0.62, 0.15, 1.0],
+                    }
+                };
+                push_support_preview(&mut triangles, camera, &support, 0.0, color);
+            }
         }
     }
     triangles.sort_by(|left, right| right.0.total_cmp(&left.0));
@@ -929,6 +1154,95 @@ fn build_vertices(
         }
     }
     vertices
+}
+
+type RenderTriangle = (f32, [[f32; 3]; 3], [f32; 3], [f32; 4]);
+
+fn push_render_triangle(
+    triangles: &mut Vec<RenderTriangle>,
+    camera: &Camera,
+    triangle: [[f32; 3]; 3],
+    color: [f32; 4],
+) {
+    let normal = normalize(cross(
+        sub(triangle[1], triangle[0]),
+        sub(triangle[2], triangle[0]),
+    ));
+    let center = scale(add(add(triangle[0], triangle[1]), triangle[2]), 1.0 / 3.0);
+    triangles.push((camera.depth(center), triangle, normal, color));
+}
+
+fn push_support_preview(
+    triangles: &mut Vec<RenderTriangle>,
+    camera: &Camera,
+    support: &SceneSupport,
+    platform_z: f32,
+    color: [f32; 4],
+) {
+    let Ok(profile) = SupportProfile::load(support.level) else {
+        return;
+    };
+    let tip_start = (support.position[2] - profile.contact_tip_length_mm).max(platform_z);
+    push_frustum(
+        triangles,
+        camera,
+        support.position,
+        platform_z,
+        tip_start,
+        profile.pillar_diameter_mm * 0.5,
+        profile.pillar_diameter_mm * 0.5,
+        color,
+    );
+    push_frustum(
+        triangles,
+        camera,
+        support.position,
+        tip_start,
+        support.position[2],
+        profile.pillar_diameter_mm * 0.5,
+        profile.contact_tip_diameter_mm * 0.5,
+        color,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_frustum(
+    triangles: &mut Vec<RenderTriangle>,
+    camera: &Camera,
+    center: [f32; 3],
+    bottom_z: f32,
+    top_z: f32,
+    bottom_radius: f32,
+    top_radius: f32,
+    color: [f32; 4],
+) {
+    if top_z - bottom_z <= 0.0001 {
+        return;
+    }
+    const SEGMENTS: usize = 16;
+    for index in 0..SEGMENTS {
+        let angle_a = index as f32 / SEGMENTS as f32 * std::f32::consts::TAU;
+        let angle_b = (index + 1) as f32 / SEGMENTS as f32 * std::f32::consts::TAU;
+        let point = |z: f32, radius: f32, angle: f32| {
+            [
+                center[0] + radius * angle.cos(),
+                center[1] + radius * angle.sin(),
+                z,
+            ]
+        };
+        let bottom_a = point(bottom_z, bottom_radius, angle_a);
+        let bottom_b = point(bottom_z, bottom_radius, angle_b);
+        let top_a = point(top_z, top_radius, angle_a);
+        let top_b = point(top_z, top_radius, angle_b);
+        push_render_triangle(triangles, camera, [bottom_a, bottom_b, top_b], color);
+        push_render_triangle(triangles, camera, [bottom_a, top_b, top_a], color);
+        push_render_triangle(
+            triangles,
+            camera,
+            [[center[0], center[1], top_z], top_a, top_b],
+            color,
+        );
+    }
 }
 
 fn push_quad(
@@ -1096,5 +1410,49 @@ mod tests {
         );
         assert_eq!(uniform_scale(20.0, 0.0, [80.0, 90.0, 100.0]), [1.0; 3]);
         assert_eq!(uniform_scale(0.0, 20.0, [100.0; 3]), [100.0; 3]);
+    }
+
+    #[test]
+    fn support_marker_hit_uses_click_radius_and_nearest_marker() {
+        let selection = |support_id| SupportSelection {
+            model_id: 1,
+            support_id,
+        };
+        let markers = [
+            ProjectedSupport {
+                selection: selection(10),
+                position: egui::pos2(100.0, 100.0),
+                depth: 20.0,
+                origin: SupportOrigin::Auto,
+            },
+            ProjectedSupport {
+                selection: selection(11),
+                position: egui::pos2(108.0, 100.0),
+                depth: 10.0,
+                origin: SupportOrigin::Manual,
+            },
+        ];
+        assert_eq!(
+            pick_support(&markers, egui::pos2(103.0, 100.0)),
+            Some(selection(10))
+        );
+        assert_eq!(
+            pick_support(&markers, egui::pos2(107.0, 100.0)),
+            Some(selection(11))
+        );
+        assert_eq!(pick_support(&markers, egui::pos2(130.0, 100.0)), None);
+    }
+
+    #[test]
+    fn surface_ray_returns_exact_triangle_hit_and_rejects_misses() {
+        let triangle = [[0.0, 0.0, 2.0], [2.0, 0.0, 2.0], [0.0, 2.0, 2.0]];
+        assert_eq!(
+            ray_triangle([0.25, 0.25, 0.0], [0.0, 0.0, 1.0], triangle),
+            Some(2.0)
+        );
+        assert_eq!(
+            ray_triangle([1.5, 1.5, 0.0], [0.0, 0.0, 1.0], triangle),
+            None
+        );
     }
 }
