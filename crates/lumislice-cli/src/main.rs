@@ -187,13 +187,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         mesh = lumislice_mesh_ops::hollow(&mesh, config.wall_thickness_mm)?;
     }
     if config.drain_holes {
-        let (hole_lo, hole_hi) = mesh.bounds();
-        let center = [
-            (hole_lo[0] + hole_hi[0]) * 0.5,
-            (hole_lo[1] + hole_hi[1]) * 0.5,
-        ];
-        let hole = lumislice_mesh_ops::DrainHole::new(center, hole_lo[2] - 1.0, hole_hi[2] + 1.0);
-        mesh = lumislice_mesh_ops::drain_holes(&mesh, config.drain_hole_diameter_mm, &[hole])?;
+        mesh = lumislice_mesh_ops::drain_holes(&mesh, config.drain_hole_diameter_mm, &[])?;
     }
     if let Some(level) = config.supports {
         mesh = lumislice_supports::add_supports(&mesh, level)?;

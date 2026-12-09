@@ -48,7 +48,7 @@ model file ─► import ─► repair ─► scale ─► orient
 4. **Orient.** Manual rotation and an auto-orient helper *(planned)*.
 5. **Hollow.** Offset an inner wall with Minkowski erosion and remove it with a boolean difference. Default wall thickness 2 mm.
 6. **Infill.** Fill the hollow interior with a lattice at a chosen density *(planned)*. The CLI accepts `--infill-density` (default 30%) but the lattice stage is not implemented yet.
-7. **Drain holes.** Subtract vertical cylinders through the wall so uncured resin can escape. Default hole diameter 5 mm.
+7. **Drain holes.** Find each enclosed internal surface and subtract a vertical cylinder at its lowest point, opening the cavity below the model. Default hole diameter 5 mm. After subtraction, surface connectivity and orientation validate that no enclosed cavity remains; an unresolved cavity stops the job with an error.
 8. **Supports:** island and overhang detection, then contact-tip, pillar and raft geometry, with Light, Medium and Heavy presets built from our extracted defaults. The union uses `manifold-rust`.
 9. **Layout.** Place and copy models on the plate, sized from the selected printer's build volume *(planned for the GUI; the CLI slices one model)*.
 10. **Slice.** Intersect the mesh with each layer plane at mid-height, build contours, rasterise to a grayscale layer image. Exists on the CPU.

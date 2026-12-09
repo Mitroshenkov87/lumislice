@@ -103,7 +103,7 @@ cargo run --release -p lumislice-cli -- assets/cube.stl cube.ctb --printer-file 
 
 ## Hollowing and drain holes
 
-Hollow the model with a 2 mm wall and subtract a 5 mm vertical drain cylinder before slicing:
+Hollow the model with a 2 mm wall and automatically add a 5 mm vertical drain hole at the lowest point of each enclosed cavity before slicing:
 
 ```sh
 cargo run --release -p lumislice-cli -- assets/cube.stl hollow-cube.ctb --hollow --wall-thickness 2 --drain-hole-diameter 5 --resolution-x 64 --resolution-y 64 --display-mm-x 12.8 --display-mm-y 12.8 --machine-z 20
