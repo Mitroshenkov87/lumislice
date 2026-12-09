@@ -1,7 +1,11 @@
 # Lumislice
 
 <p align="center">
-  <img src="assets/branding/lumislice-lockup.png" alt="Lumislice" width="480">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/lumislice-lockup-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/branding/lumislice-lockup-light.png">
+    <img src="assets/branding/lumislice-lockup-light.png" alt="Lumislice" width="480">
+  </picture>
 </p>
 
 Open-source slicer for resin (MSLA/LCD/DLP) 3D printers that print from CTB and CBDDLP files. An open alternative for preparing prints on printers that use these formats, with the files the printers accept as-is (including encrypted CTB).

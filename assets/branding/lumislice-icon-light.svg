@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256">
+<rect width="256" height="256" fill="#F6F1E8"/>
+<g transform="translate(128,128) scale(0.92) translate(-128,-128)">
+<polygon points="128,44 192,108 64,108" fill="#6E3A93"/>
+<polygon points="52,120 204,120 230,146 204,172 52,172 26,146" fill="#53296E"/>
+<polygon points="64,184 192,184 128,248" fill="#3E1B4F"/>
+<path d="M 118 26 A 10 10 0 0 1 138 26 L 138 230 A 10 10 0 0 1 118 230 Z" fill="#F2B233"/>
+</g>
+</svg>
