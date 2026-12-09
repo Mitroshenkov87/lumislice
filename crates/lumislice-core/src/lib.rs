@@ -1,7 +1,9 @@
 //! Lumislice shared types.
 
+pub mod material;
 pub mod printer;
 
+pub use material::{ResinDatabase, ResinProfile};
 pub use printer::{MachineProfile, Printer, PrinterDatabase, PrinterDefaults};
 
 /// A monochrome (8-bit grayscale) layer bitmap. `0` = cured off, `255` = full cure.
@@ -86,7 +88,9 @@ pub struct PrintJob {
     pub bottom_layers: u32,
     pub bottom: LayerParams,
     pub normal: LayerParams,
+    pub transition_layers: u32,
     pub anti_alias_level: u32,
+    pub blur_level: u32,
     pub resin_density_g_ml: f32,
     pub resin_cost_per_kg: f32,
     pub modified_timestamp_minutes: u32,

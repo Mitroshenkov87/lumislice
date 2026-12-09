@@ -166,7 +166,7 @@ fn settings_json(job: &PrintJob, suffix: &str) -> serde_json::Value {
                 },
                 "slicepara": {
                     "anti_count": job.anti_alias_level,
-                    "blur_level": 0,
+                    "blur_level": job.blur_level,
                     "bottom_layer_count": job.bottom_layers,
                     "bottom_wait_time_before_cure": job.bottom.light_off_delay_s,
                     "bottom_exposure_time": job.bottom.exposure_s,
@@ -356,7 +356,9 @@ mod tests {
             bottom_layers: 1,
             bottom,
             normal: params,
+            transition_layers: 0,
             anti_alias_level: 1,
+            blur_level: 0,
             resin_density_g_ml: 1.1,
             resin_cost_per_kg: 30.0,
             modified_timestamp_minutes: 0,
@@ -405,7 +407,9 @@ mod tests {
 
     #[test]
     fn archive_contains_machine_settings_previews_and_layers() {
-        let job = sample_job();
+        let mut job = sample_job();
+        job.anti_alias_level = 4;
+        job.blur_level = 2;
         let bytes = write(&job, "pm4u").unwrap();
         assert_eq!(&bytes[..2], b"PK");
         let mut archive = ZipArchive::new(Cursor::new(bytes)).unwrap();
@@ -414,6 +418,9 @@ mod tests {
         assert_eq!(settings["machine_type"]["res_y"], 4);
         assert_eq!(settings["machine_type"]["print_zsize"], 165.0);
         assert_eq!(settings["machine_type"]["key_suffix"], "pm4u");
+        let slice = &settings["machine_extern"]["user_resins"][0]["slicepara"];
+        assert_eq!(slice["anti_count"], 4);
+        assert_eq!(slice["blur_level"], 2);
         let layers = read_json(&mut archive, LAYERS_FILE);
         assert_eq!(layers["count"], 2);
         assert_eq!(layers["paras"][0]["exposure_time"], 30.0);

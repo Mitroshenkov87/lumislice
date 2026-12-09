@@ -41,6 +41,11 @@ fn write_preview<W: Write>(w: &mut W, preview_off: u32) -> Result<u32> {
 
 /// Serialize a [`PrintJob`] to CBDDLP bytes.
 pub fn write(job: &PrintJob) -> Result<Vec<u8>> {
+    if job.anti_alias_level != 1 {
+        return Err(Error::Invalid(
+            "CBDDLP writer supports anti-alias level 1 only".into(),
+        ));
+    }
     let (px_w, px_h) = job.resolution;
     if px_w == 0 || px_h == 0 {
         return Err(Error::Invalid(format!(
@@ -183,7 +188,9 @@ mod tests {
                 ..lp
             },
             normal: lp,
+            transition_layers: 0,
             anti_alias_level: 1,
+            blur_level: 0,
             resin_density_g_ml: 1.1,
             resin_cost_per_kg: 30.0,
             modified_timestamp_minutes: 1_234_567,
@@ -254,6 +261,13 @@ mod tests {
                 .collect();
             assert_eq!(decoded, expect);
         }
+    }
+
+    #[test]
+    fn rejects_unsupported_anti_alias_level() {
+        let mut job = demo_job();
+        job.anti_alias_level = 4;
+        assert!(write(&job).is_err());
     }
 
     #[test]

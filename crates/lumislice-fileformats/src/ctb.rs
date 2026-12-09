@@ -596,7 +596,7 @@ pub fn write(job: &PrintJob) -> Result<Vec<u8>> {
     buf.write_u32::<LittleEndian>(0)?; // 0x30 software version (not claimed)
     buf.write_f32::<LittleEndian>(job.normal.light_off_delay_s)?; // 0x34 rest time after retract
     buf.write_f32::<LittleEndian>(0.0)?; // 0x38 rest time after lift 2
-    buf.write_u32::<LittleEndian>(0)?; // 0x3C transition layer count
+    buf.write_u32::<LittleEndian>(job.transition_layers)?; // 0x3C transition layer count
     buf.write_u32::<LittleEndian>(print_params_v4_off)?; // 0x40
     buf.write_u32::<LittleEndian>(0)?; // 0x44 padding
     buf.write_u32::<LittleEndian>(0)?; // 0x48 padding
@@ -700,7 +700,9 @@ mod tests {
                 ..lp
             },
             normal: lp,
+            transition_layers: 0,
             anti_alias_level: 1,
+            blur_level: 0,
             resin_density_g_ml: 1.1,
             resin_cost_per_kg: 30.0,
             modified_timestamp_minutes: 1_234_567,

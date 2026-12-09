@@ -1,5 +1,5 @@
 use crate::scene::SceneModel;
-use lumislice_core::{Layer, LayerParams, PrintJob, Printer};
+use lumislice_core::{Layer, PrintJob, Printer};
 use lumislice_fileformats::{anycubic, cbddlp, ctb, ctb_encrypted};
 use lumislice_slice::{rasterize, slice_at_z, Mesh};
 use std::path::Path;
@@ -54,11 +54,9 @@ impl OutputFormat {
 pub fn slice_models(
     models: &[SceneModel],
     printer: &Printer,
-    layer_height: f32,
+    settings: &crate::print_settings::PrintSettings,
 ) -> Result<PrintJob, String> {
-    if !layer_height.is_finite() || layer_height <= 0.0 {
-        return Err("Layer height must be greater than zero".into());
-    }
+    settings.validate()?;
     if models.is_empty() {
         return Err("There are no models to slice".into());
     }
@@ -77,49 +75,27 @@ pub fn slice_models(
     {
         return Err("A model exceeds the selected printer's build volume".into());
     }
-    let layer_count = (hi[2] / layer_height).ceil();
+    let layer_count = (hi[2] / settings.layer_height_mm).ceil();
     if !layer_count.is_finite() || layer_count <= 0.0 || layer_count > u32::MAX as f32 {
         return Err("The scene height produces an invalid layer count".into());
     }
     let layer_count = layer_count as u32;
-    let normal = LayerParams {
-        exposure_s: printer.defaults.default_exposure_s.unwrap_or(2.5),
-        lift_height_mm: printer.defaults.default_lift_height_mm.unwrap_or(6.0),
-        lift_speed_mm_min: printer.defaults.default_lift_speed_mm_min.unwrap_or(60.0),
-        retract_speed_mm_min: printer
-            .defaults
-            .default_retract_speed_mm_min
-            .unwrap_or(150.0),
-        light_off_delay_s: printer.defaults.default_light_off_delay_s.unwrap_or(0.5),
-    };
-    let bottom = LayerParams {
-        exposure_s: printer.defaults.default_bottom_exposure_s.unwrap_or(30.0),
-        ..normal
-    };
-    let bottom_layers = printer.defaults.default_bottom_layers.unwrap_or(5);
+    let bottom = settings.bottom_params();
+    let normal = settings.normal_params();
     let px_per_mm = [
         printer.resolution_x as f32 / printer.display_mm_x,
         printer.resolution_y as f32 / printer.display_mm_y,
     ];
     let mut layers = Vec::with_capacity(layer_count as usize);
     for index in 1..=layer_count {
-        let z_top = (index as f32 * layer_height).min(hi[2]);
-        let z_bottom = (index - 1) as f32 * layer_height;
-        let image = rasterize(
-            &slice_at_z(&mesh, (z_bottom + z_top) * 0.5),
-            printer.resolution_x,
-            printer.resolution_y,
-            [0.0, 0.0],
-            px_per_mm,
-        );
+        let z_top = (index as f32 * settings.layer_height_mm).min(hi[2]);
+        let z_bottom = (index - 1) as f32 * settings.layer_height_mm;
+        let segments = slice_at_z(&mesh, (z_bottom + z_top) * 0.5);
+        let image = rasterize_with_settings(&segments, printer, px_per_mm, settings);
         layers.push(Layer {
             image,
             z_mm: z_top,
-            params: if index <= bottom_layers {
-                bottom
-            } else {
-                normal
-            },
+            params: settings.params_for_layer(index),
         });
     }
     let modified_timestamp_minutes = SystemTime::now()
@@ -132,17 +108,105 @@ pub fn slice_models(
         resolution: (printer.resolution_x, printer.resolution_y),
         display_mm: (printer.display_mm_x, printer.display_mm_y),
         machine_z_mm: printer.build_height_mm,
-        layer_height_mm: layer_height,
-        bottom_layers,
+        layer_height_mm: settings.layer_height_mm,
+        bottom_layers: settings.bottom_layers,
         bottom,
         normal,
-        anti_alias_level: 1,
-        resin_density_g_ml: printer.defaults.default_resin_density_g_ml.unwrap_or(1.1),
-        resin_cost_per_kg: printer.defaults.default_resin_cost_per_kg.unwrap_or(30.0),
+        transition_layers: settings.transition_layers,
+        anti_alias_level: settings.anti_alias_level,
+        blur_level: settings.blur_level,
+        resin_density_g_ml: settings.resin_density_g_ml,
+        resin_cost_per_kg: settings.resin_cost_per_kg,
         modified_timestamp_minutes: u32::try_from(modified_timestamp_minutes)
             .map_err(|_| "The current timestamp is out of range".to_owned())?,
         layers,
     })
+}
+
+fn rasterize_with_settings(
+    segments: &[lumislice_slice::Seg],
+    printer: &Printer,
+    px_per_mm: [f32; 2],
+    settings: &crate::print_settings::PrintSettings,
+) -> lumislice_core::LayerImage {
+    let mut image = if settings.anti_alias_level == 1 {
+        rasterize(
+            segments,
+            printer.resolution_x,
+            printer.resolution_y,
+            [0.0, 0.0],
+            px_per_mm,
+        )
+    } else {
+        let samples = [-0.25, 0.25];
+        let mut accumulated = vec![0_u16; (printer.resolution_x * printer.resolution_y) as usize];
+        for x_offset in samples {
+            for y_offset in samples {
+                let sample = rasterize(
+                    segments,
+                    printer.resolution_x,
+                    printer.resolution_y,
+                    [x_offset / px_per_mm[0], y_offset / px_per_mm[1]],
+                    px_per_mm,
+                );
+                for (sum, pixel) in accumulated.iter_mut().zip(sample.pixels) {
+                    *sum += u16::from(pixel);
+                }
+            }
+        }
+        lumislice_core::LayerImage {
+            width: printer.resolution_x,
+            height: printer.resolution_y,
+            pixels: accumulated.into_iter().map(|sum| (sum / 4) as u8).collect(),
+        }
+    };
+    blur_image(&mut image, settings.blur_level);
+    image
+}
+
+fn blur_image(image: &mut lumislice_core::LayerImage, radius: u32) {
+    if radius == 0 || image.width == 0 || image.height == 0 {
+        return;
+    }
+    let width = image.width as usize;
+    let height = image.height as usize;
+    let radius = radius as usize;
+    let mut horizontal = vec![0_u8; image.pixels.len()];
+    for y in 0..height {
+        let row = y * width;
+        let mut sum = 0_u32;
+        for x in 0..=radius.min(width - 1) {
+            sum += u32::from(image.pixels[row + x]);
+        }
+        for x in 0..width {
+            let start = x.saturating_sub(radius);
+            let end = (x + radius + 1).min(width);
+            horizontal[row + x] = (sum / (end - start) as u32) as u8;
+            if x >= radius {
+                sum -= u32::from(image.pixels[row + x - radius]);
+            }
+            if x + radius + 1 < width {
+                sum += u32::from(image.pixels[row + x + radius + 1]);
+            }
+        }
+    }
+    for x in 0..width {
+        let mut sum = 0_u32;
+        for y in 0..=radius.min(height - 1) {
+            sum += u32::from(horizontal[y * width + x]);
+        }
+        for y in 0..height {
+            let start = y.saturating_sub(radius);
+            let end = (y + radius + 1).min(height);
+            image.pixels[y * width + x] = (sum / (end - start) as u32) as u8;
+            if y >= radius {
+                sum -= u32::from(horizontal[(y - radius) * width + x]);
+            }
+            if y + radius + 1 < height {
+                sum += u32::from(horizontal[(y + radius + 1) * width + x]);
+            }
+        }
+    }
 }
 
 pub fn export_native(job: &PrintJob, printer: &Printer, path: &Path) -> Result<usize, String> {
@@ -193,6 +257,8 @@ mod tests {
     #[test]
     fn slices_scene_models_at_their_world_positions_and_exports_native_ctb() {
         let printer = small_printer();
+        let mut settings = crate::print_settings::PrintSettings::from_profiles(&printer, None);
+        settings.layer_height_mm = 0.25;
         let mut scene = Scene::default();
         scene.add_model(
             "Cube 1".into(),
@@ -209,7 +275,7 @@ mod tests {
         scene
             .auto_arrange([printer.display_mm_x, printer.display_mm_y])
             .unwrap();
-        let job = slice_models(scene.models(), &printer, 0.25).unwrap();
+        let job = slice_models(scene.models(), &printer, &settings).unwrap();
         assert_eq!(job.layers.len(), 40);
         assert_eq!(job.resolution, (64, 64));
         assert!(job.layers.iter().all(|layer| layer.image.nonzero() > 0));
@@ -225,8 +291,78 @@ mod tests {
     }
 
     #[test]
+    fn edited_settings_reach_sliced_layers_and_encrypted_export() {
+        let printer = small_printer();
+        let mut settings = crate::print_settings::PrintSettings::from_profiles(&printer, None);
+        settings.layer_height_mm = 0.25;
+        settings.exposure_s = 3.0;
+        settings.bottom_exposure_s = 40.0;
+        settings.bottom_layers = 2;
+        settings.transition_layers = 2;
+        settings.lift_height_mm = 7.0;
+        settings.lift_speed_mm_min = 90.0;
+        settings.retract_speed_mm_min = 220.0;
+        settings.light_off_delay_s = 1.25;
+        settings.anti_alias_level = 4;
+        settings.blur_level = 1;
+        let mut scene = Scene::default();
+        scene.add_model(
+            "Cube".into(),
+            None,
+            cube(),
+            [printer.display_mm_x, printer.display_mm_y],
+        );
+        let job = slice_models(scene.models(), &printer, &settings).unwrap();
+        assert_eq!(job.layer_height_mm, 0.25);
+        assert_eq!(job.bottom_layers, 2);
+        assert_eq!(job.transition_layers, 2);
+        assert_eq!(job.anti_alias_level, 4);
+        assert_eq!(job.blur_level, 1);
+        assert_eq!(job.bottom.exposure_s, 40.0);
+        assert_eq!(job.normal.exposure_s, 3.0);
+        assert_eq!(job.normal.lift_height_mm, 7.0);
+        assert_eq!(job.normal.lift_speed_mm_min, 90.0);
+        assert_eq!(job.normal.retract_speed_mm_min, 220.0);
+        assert_eq!(job.normal.light_off_delay_s, 1.25);
+        assert_eq!(job.layers[0].params.exposure_s, 40.0);
+        assert!((job.layers[2].params.exposure_s - 27.666_666).abs() < 0.0001);
+        assert_eq!(job.layers[4].params.exposure_s, 3.0);
+
+        let output =
+            std::env::temp_dir().join(format!("lumislice-gui-settings-{}.ctb", std::process::id()));
+        export_native(&job, &printer, &output).unwrap();
+        let bytes = std::fs::read(&output).unwrap();
+        let decoded = ctb_encrypted::read(
+            &bytes,
+            &ctb_encrypted::EncryptionMaterial::uvtools_compatible(),
+        )
+        .unwrap();
+        std::fs::remove_file(output).unwrap();
+        assert_eq!(decoded.transition_layers, 2);
+        assert_eq!(decoded.anti_alias_level, 4);
+        assert_eq!(decoded.blur_level, 0);
+        assert_eq!(decoded.bottom.exposure_s, 40.0);
+        assert_eq!(decoded.normal.exposure_s, 3.0);
+        assert_eq!(decoded.normal.lift_height_mm, 7.0);
+        assert_eq!(decoded.normal.light_off_delay_s, 1.25);
+    }
+
+    #[test]
+    fn blur_is_applied_to_layer_pixels() {
+        let mut image = lumislice_core::LayerImage {
+            width: 5,
+            height: 1,
+            pixels: vec![0, 0, 255, 0, 0],
+        };
+        blur_image(&mut image, 1);
+        assert_eq!(image.pixels, vec![0, 85, 85, 85, 0]);
+    }
+
+    #[test]
     fn slicing_rejects_geometry_outside_the_plate() {
         let printer = small_printer();
+        let mut settings = crate::print_settings::PrintSettings::from_profiles(&printer, None);
+        settings.layer_height_mm = 0.25;
         let mut scene = Scene::default();
         let id = scene.add_model(
             "Cube".into(),
@@ -237,7 +373,7 @@ mod tests {
         let mut transform = scene.selected_model().unwrap().transform;
         transform.position[0] = -20.0;
         scene.set_transform(id, transform).unwrap();
-        assert!(slice_models(scene.models(), &printer, 0.25).is_err());
+        assert!(slice_models(scene.models(), &printer, &settings).is_err());
     }
 
     #[test]

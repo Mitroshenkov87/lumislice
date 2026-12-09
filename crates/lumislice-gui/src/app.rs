@@ -1,8 +1,9 @@
 use crate::i18n::{Language, Text};
+use crate::print_settings::{PrintSettings, ProjectPrintProfile};
 use crate::scene::{ModelId, Scene, SceneModel};
 use crate::{branding, engine, mesh_io, theme, viewport};
 use eframe::egui::{self, RichText};
-use lumislice_core::{PrintJob, Printer, PrinterDatabase};
+use lumislice_core::{PrintJob, Printer, PrinterDatabase, ResinDatabase, ResinProfile};
 use lumislice_slice::Mesh;
 use lumislice_supports::SupportLevel;
 use std::path::PathBuf;
@@ -47,9 +48,12 @@ enum WorkerResult {
 pub struct LumisliceApp {
     language: Language,
     printers: Vec<Printer>,
+    resins: Vec<ResinProfile>,
     vendors: Vec<String>,
     selected_printer: usize,
+    selected_resin: Option<usize>,
     selected_vendor: usize,
+    print_profile: ProjectPrintProfile,
     scene: Scene,
     slice_scope: SliceScope,
     transform_edit_active: bool,
@@ -57,7 +61,6 @@ pub struct LumisliceApp {
     drain: bool,
     drain_diameter: f32,
     support_level: SupportLevel,
-    layer_height: f32,
     job: Option<PrintJob>,
     revision: u64,
     orbit: viewport::Orbit,
@@ -78,20 +81,25 @@ impl LumisliceApp {
     ) -> Result<Self, String> {
         let database = PrinterDatabase::built_in().map_err(|error| error.to_string())?;
         let printers = database.printers().to_vec();
+        let resin_database = ResinDatabase::built_in().map_err(|error| error.to_string())?;
+        let resins = resin_database.profiles().to_vec();
         let selected_printer = printers
             .iter()
             .position(|printer| printer.id == "elegoo-mars-3-pro")
             .unwrap_or(0);
+        let selected_resin = resins
+            .iter()
+            .position(|resin| resin.matches_printer(&printers[selected_printer]));
+        let print_profile = ProjectPrintProfile::new(
+            &printers[selected_printer],
+            selected_resin.map(|index| &resins[index]),
+        );
         let mut vendors: Vec<String> = printers
             .iter()
             .map(|printer| printer.vendor.clone())
             .collect();
         vendors.sort();
         vendors.dedup();
-        let layer_height = printers[selected_printer]
-            .defaults
-            .default_layer_height_mm
-            .unwrap_or(0.05);
         viewport::initialize(cc);
         let splash_duration = std::env::var("LUMISLICE_SPLASH_MS")
             .ok()
@@ -101,9 +109,12 @@ impl LumisliceApp {
         let mut app = Self {
             language: Language::default(),
             printers,
+            resins,
             vendors,
             selected_printer,
+            selected_resin,
             selected_vendor: 0,
+            print_profile,
             scene: Scene::default(),
             slice_scope: SliceScope::default(),
             transform_edit_active: false,
@@ -111,7 +122,6 @@ impl LumisliceApp {
             drain: true,
             drain_diameter: 5.0,
             support_level: SupportLevel::Medium,
-            layer_height,
             job: None,
             revision: 0,
             orbit: viewport::Orbit::default(),
@@ -136,6 +146,22 @@ impl LumisliceApp {
 
     fn printer(&self) -> &Printer {
         &self.printers[self.selected_printer]
+    }
+
+    fn reload_printer_profile(&mut self) {
+        self.selected_resin = self
+            .resins
+            .iter()
+            .position(|resin| resin.matches_printer(self.printer()));
+        self.reset_print_settings();
+    }
+
+    fn reset_print_settings(&mut self) {
+        self.print_profile = ProjectPrintProfile::new(
+            self.printer(),
+            self.selected_resin.map(|index| &self.resins[index]),
+        );
+        self.invalidate_job();
     }
 
     fn invalidate_job(&mut self) {
@@ -280,13 +306,17 @@ impl LumisliceApp {
         if models.is_empty() {
             return;
         }
+        if let Err(error) = self.print_profile.settings().validate() {
+            self.set_error(error);
+            return;
+        }
         let printer = self.printer().clone();
-        let layer_height = self.layer_height;
+        let settings = self.print_profile.settings().clone();
         let revision = self.revision;
         let (sender, receiver) = std::sync::mpsc::channel();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let result = match engine::slice_models(&models, &printer, layer_height) {
+            let result = match engine::slice_models(&models, &printer, &settings) {
                 Ok(job) => WorkerResult::Sliced { job, revision },
                 Err(error) => WorkerResult::Failed { error },
             };
@@ -511,6 +541,8 @@ impl LumisliceApp {
                     self.scene_controls(ui);
                     ui.add_space(12.0);
                     self.printer_controls(ui);
+                    ui.add_space(12.0);
+                    self.print_settings_controls(ui);
                     ui.add_space(12.0);
                     self.process_controls(ui, &ctx);
                 });
@@ -782,7 +814,7 @@ impl LumisliceApp {
             if !visible.contains(&self.selected_printer) {
                 if let Some(index) = visible.first() {
                     self.selected_printer = *index;
-                    self.invalidate_job();
+                    self.reload_printer_profile();
                 }
             }
         }
@@ -804,7 +836,32 @@ impl LumisliceApp {
             .response
             .on_hover_text(self.t(Text::PrinterHint));
         if previous_printer != self.selected_printer {
-            self.invalidate_job();
+            self.reload_printer_profile();
+        }
+        ui.label(RichText::new(self.t(Text::Resin)).color(theme::GOLD));
+        let resin_name = self
+            .selected_resin
+            .map(|index| self.resins[index].id.clone())
+            .unwrap_or_else(|| self.t(Text::PrinterProfile).to_owned());
+        let previous_resin = self.selected_resin;
+        egui::ComboBox::from_id_salt("resin-profile")
+            .selected_text(resin_name)
+            .width(ui.available_width())
+            .show_ui(ui, |ui| {
+                for (index, resin) in self.resins.iter().enumerate() {
+                    ui.selectable_value(
+                        &mut self.selected_resin,
+                        Some(index),
+                        RichText::new(format!("{} ({} machines)", resin.id, resin.machine_count))
+                            .color(theme::TEXT),
+                    )
+                    .on_hover_text(self.t(Text::ResinHint));
+                }
+            })
+            .response
+            .on_hover_text(self.t(Text::ResinHint));
+        if previous_resin != self.selected_resin {
+            self.reset_print_settings();
         }
         let printer = self.printer();
         ui.label(format!(
@@ -817,6 +874,131 @@ impl LumisliceApp {
             "{} × {} px",
             printer.resolution_x, printer.resolution_y
         ));
+        ui.separator();
+    }
+
+    fn print_settings_controls(&mut self, ui: &mut egui::Ui) {
+        ui.label(
+            RichText::new(self.t(Text::PrintSettings))
+                .color(theme::GOLD)
+                .strong(),
+        );
+        ui.label(RichText::new(self.t(Text::ProjectProfileHint)).color(theme::MUTED));
+        let before: PrintSettings = self.print_profile.settings().clone();
+        let mut edited = before.clone();
+        let mut reset = false;
+        ui.add_enabled_ui(self.busy.is_none(), |ui| {
+            let settings = &mut edited;
+            egui::Grid::new("print-settings-grid")
+                .num_columns(2)
+                .spacing([12.0, 7.0])
+                .show(ui, |ui| {
+                    float_print_field(
+                        ui,
+                        self.t(Text::LayerHeight),
+                        &mut settings.layer_height_mm,
+                        crate::print_settings::MIN_LAYER_HEIGHT_MM
+                            ..=crate::print_settings::MAX_LAYER_HEIGHT_MM,
+                        0.005,
+                        3,
+                        self.t(Text::LayerHeightHint),
+                    );
+                    float_print_field(
+                        ui,
+                        self.t(Text::Exposure),
+                        &mut settings.exposure_s,
+                        f32::EPSILON..=crate::print_settings::MAX_EXPOSURE_S,
+                        0.1,
+                        2,
+                        self.t(Text::ExposureHint),
+                    );
+                    integer_print_field(
+                        ui,
+                        self.t(Text::BottomLayers),
+                        &mut settings.bottom_layers,
+                        0..=crate::print_settings::MAX_LAYER_COUNT,
+                        self.t(Text::BottomLayersHint),
+                    );
+                    float_print_field(
+                        ui,
+                        self.t(Text::BottomExposure),
+                        &mut settings.bottom_exposure_s,
+                        f32::EPSILON..=crate::print_settings::MAX_EXPOSURE_S,
+                        0.5,
+                        2,
+                        self.t(Text::BottomExposureHint),
+                    );
+                    integer_print_field(
+                        ui,
+                        self.t(Text::TransitionLayers),
+                        &mut settings.transition_layers,
+                        0..=crate::print_settings::MAX_LAYER_COUNT,
+                        self.t(Text::TransitionLayersHint),
+                    );
+                    float_print_field(
+                        ui,
+                        self.t(Text::LiftHeight),
+                        &mut settings.lift_height_mm,
+                        0.0..=crate::print_settings::MAX_LIFT_HEIGHT_MM,
+                        0.1,
+                        2,
+                        self.t(Text::LiftHeightHint),
+                    );
+                    float_print_field(
+                        ui,
+                        self.t(Text::LiftSpeed),
+                        &mut settings.lift_speed_mm_min,
+                        0.0..=crate::print_settings::MAX_SPEED_MM_MIN,
+                        5.0,
+                        1,
+                        self.t(Text::LiftSpeedHint),
+                    );
+                    float_print_field(
+                        ui,
+                        self.t(Text::RetractSpeed),
+                        &mut settings.retract_speed_mm_min,
+                        0.0..=crate::print_settings::MAX_SPEED_MM_MIN,
+                        5.0,
+                        1,
+                        self.t(Text::RetractSpeedHint),
+                    );
+                    float_print_field(
+                        ui,
+                        self.t(Text::LightOffDelay),
+                        &mut settings.light_off_delay_s,
+                        0.0..=crate::print_settings::MAX_LIGHT_OFF_DELAY_S,
+                        0.1,
+                        2,
+                        self.t(Text::LightOffDelayHint),
+                    );
+                    integer_print_field(
+                        ui,
+                        self.t(Text::AntiAliasLevel),
+                        &mut settings.anti_alias_level,
+                        1..=crate::print_settings::MAX_ANTI_ALIAS_LEVEL,
+                        self.t(Text::AntiAliasLevelHint),
+                    );
+                    integer_print_field(
+                        ui,
+                        self.t(Text::BlurLevel),
+                        &mut settings.blur_level,
+                        0..=crate::print_settings::MAX_BLUR_LEVEL,
+                        self.t(Text::BlurLevelHint),
+                    );
+                });
+            if theme::secondary_button(ui, self.t(Text::ResetPrintSettings), true, None)
+                .on_hover_text(self.t(Text::ResetPrintSettingsHint))
+                .clicked()
+            {
+                reset = true;
+            }
+        });
+        if reset {
+            self.reset_print_settings();
+        } else if before != edited {
+            *self.print_profile.settings_mut() = edited;
+            self.invalidate_job();
+        }
         ui.separator();
     }
 
@@ -929,21 +1111,9 @@ impl LumisliceApp {
                 self.invalidate_job();
             }
         });
-        ui.horizontal(|ui| {
-            ui.label(self.t(Text::LayerHeight));
-            if ui
-                .add(
-                    egui::DragValue::new(&mut self.layer_height)
-                        .range(0.01..=0.3)
-                        .speed(0.005),
-                )
-                .on_hover_text(self.t(Text::LayerHeightHint))
-                .changed()
-            {
-                self.invalidate_job();
-            }
-        });
-        let can_slice = !self.models_for_slicing().is_empty() && self.busy.is_none();
+        let can_slice = !self.models_for_slicing().is_empty()
+            && self.busy.is_none()
+            && self.print_profile.settings().validate().is_ok();
         if theme::primary_button(
             ui,
             self.t(Text::Slice),
@@ -1080,4 +1250,37 @@ fn vector_fields(
         }
     });
     changed
+}
+
+fn float_print_field(
+    ui: &mut egui::Ui,
+    label: &str,
+    value: &mut f32,
+    range: std::ops::RangeInclusive<f32>,
+    speed: f32,
+    decimals: usize,
+    hint: &str,
+) {
+    ui.label(RichText::new(label).color(theme::TEXT));
+    ui.add(
+        egui::DragValue::new(value)
+            .range(range)
+            .speed(speed)
+            .fixed_decimals(decimals),
+    )
+    .on_hover_text(hint);
+    ui.end_row();
+}
+
+fn integer_print_field(
+    ui: &mut egui::Ui,
+    label: &str,
+    value: &mut u32,
+    range: std::ops::RangeInclusive<u32>,
+    hint: &str,
+) {
+    ui.label(RichText::new(label).color(theme::TEXT));
+    ui.add(egui::DragValue::new(value).range(range).speed(1.0))
+        .on_hover_text(hint);
+    ui.end_row();
 }

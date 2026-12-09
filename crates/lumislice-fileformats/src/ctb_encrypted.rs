@@ -400,7 +400,7 @@ pub fn write(job: &PrintJob, material: &EncryptionMaterial) -> Result<Vec<u8>> {
     put_u32(settings, 0xB0, job.anti_alias_level);
     put_f32(settings, 0xB4, job.normal.light_off_delay_s);
     put_f32(settings, 0xB8, 0.0);
-    put_u32(settings, 0xBC, 0);
+    put_u32(settings, 0xBC, job.transition_layers);
     put_f32(settings, 0xC0, job.bottom.retract_speed_mm_min);
     put_f32(settings, 0xC4, 0.0);
     put_u32(settings, 0xC8, 0);
@@ -590,7 +590,9 @@ pub fn read(data: &[u8], material: &EncryptionMaterial) -> Result<PrintJob> {
         bottom_layers: u32_at(&settings, 0x34)?,
         bottom,
         normal,
+        transition_layers: u32_at(&settings, 0xBC)?,
         anti_alias_level,
+        blur_level: 0,
         resin_density_g_ml,
         resin_cost_per_kg,
         modified_timestamp_minutes: u32_at(&settings, 0xAC)?,
@@ -654,7 +656,9 @@ mod tests {
                 ..normal
             },
             normal,
+            transition_layers: 0,
             anti_alias_level: 1,
+            blur_level: 0,
             resin_density_g_ml: 1.1,
             resin_cost_per_kg: 30.0,
             modified_timestamp_minutes: 1_234_567,

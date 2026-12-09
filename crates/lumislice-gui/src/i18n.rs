@@ -77,6 +77,33 @@ pub enum Text {
     SliceHint,
     LayerHeight,
     LayerHeightHint,
+    PrintSettings,
+    ProjectProfileHint,
+    Resin,
+    ResinHint,
+    PrinterProfile,
+    ResetPrintSettings,
+    ResetPrintSettingsHint,
+    Exposure,
+    ExposureHint,
+    BottomLayers,
+    BottomLayersHint,
+    BottomExposure,
+    BottomExposureHint,
+    TransitionLayers,
+    TransitionLayersHint,
+    LiftHeight,
+    LiftHeightHint,
+    LiftSpeed,
+    LiftSpeedHint,
+    RetractSpeed,
+    RetractSpeedHint,
+    LightOffDelay,
+    LightOffDelayHint,
+    AntiAliasLevel,
+    AntiAliasLevelHint,
+    BlurLevel,
+    BlurLevelHint,
     Export,
     ExportHint,
     UnsupportedExportHint,
@@ -169,8 +196,49 @@ impl Text {
             Self::Heavy => "Усиленные",
             Self::Slice => "Нарезать",
             Self::SliceHint => "Построить слои в текущих координатах выбранных моделей",
-            Self::LayerHeight => "Слой, мм",
-            Self::LayerHeightHint => "Высота одного слоя печати",
+            Self::LayerHeight => "Высота слоя, мм",
+            Self::LayerHeightHint => "Высота одного слоя печати: от 0,01 до 0,3 мм",
+            Self::PrintSettings => "Настройки печати",
+            Self::ProjectProfileHint => {
+                "Правки хранятся в профиле проекта и применяются к новой нарезке"
+            }
+            Self::Resin => "Смола / профиль",
+            Self::ResinHint => {
+                "Загрузить выдержку, движение и свойства из выбранного профиля смолы"
+            }
+            Self::PrinterProfile => "Профиль принтера",
+            Self::ResetPrintSettings => "Сбросить настройки",
+            Self::ResetPrintSettingsHint => {
+                "Заново загрузить значения выбранных профилей принтера и смолы"
+            }
+            Self::Exposure => "Выдержка слоя, с",
+            Self::ExposureHint => "Время экспозиции обычного слоя: больше 0 и до 600 с",
+            Self::BottomLayers => "Нижние слои, шт.",
+            Self::BottomLayersHint => "Число слоёв с увеличенной выдержкой: от 0 до 1000",
+            Self::BottomExposure => "Выдержка нижних слоёв, с",
+            Self::BottomExposureHint => {
+                "Время экспозиции каждого нижнего слоя: больше 0 и до 600 с"
+            }
+            Self::TransitionLayers => "Переходные слои, шт.",
+            Self::TransitionLayersHint => {
+                "Плавно изменить выдержку от нижних слоёв к обычным: от 0 до 1000"
+            }
+            Self::LiftHeight => "Высота подъёма, мм",
+            Self::LiftHeightHint => "Расстояние подъёма платформы после слоя: от 0 до 100 мм",
+            Self::LiftSpeed => "Скорость подъёма, мм/мин",
+            Self::LiftSpeedHint => "Скорость подъёма платформы: от 0 до 10000 мм/мин",
+            Self::RetractSpeed => "Скорость ретракта, мм/мин",
+            Self::RetractSpeedHint => "Скорость возврата платформы вниз: от 0 до 10000 мм/мин",
+            Self::LightOffDelay => "Light-off delay, с",
+            Self::LightOffDelayHint => "Пауза после ретракта перед засветкой: от 0 до 600 с",
+            Self::AntiAliasLevel => "Анти-алиасинг, уровень",
+            Self::AntiAliasLevelHint => {
+                "Уровень градаций края слоя и параметр экспорта: от 1 до 16"
+            }
+            Self::BlurLevel => "Blur, уровень",
+            Self::BlurLevelHint => {
+                "Радиус размытия изображения слоя в пикселях: от 0 до 16; 0 — выключено"
+            }
             Self::Export => "Экспорт",
             Self::ExportHint => "Сохранить нарезанные слои в родном формате выбранного принтера",
             Self::UnsupportedExportHint => {
@@ -262,8 +330,45 @@ impl Text {
             Self::Heavy => "Heavy",
             Self::Slice => "Slice",
             Self::SliceHint => "Build layers at the selected models' current world positions",
-            Self::LayerHeight => "Layer, mm",
-            Self::LayerHeightHint => "Height of one printed layer",
+            Self::LayerHeight => "Layer height, mm",
+            Self::LayerHeightHint => "Height of one printed layer: 0.01 to 0.3 mm",
+            Self::PrintSettings => "Print settings",
+            Self::ProjectProfileHint => {
+                "Edits stay in the project profile and apply to the next slicing run"
+            }
+            Self::Resin => "Resin / profile",
+            Self::ResinHint => {
+                "Load exposure, motion, and material values from the selected resin profile"
+            }
+            Self::PrinterProfile => "Printer profile",
+            Self::ResetPrintSettings => "Reset settings",
+            Self::ResetPrintSettingsHint => {
+                "Reload values from the selected printer and resin profiles"
+            }
+            Self::Exposure => "Layer exposure, s",
+            Self::ExposureHint => "Normal layer exposure time: greater than 0 and up to 600 s",
+            Self::BottomLayers => "Bottom layers",
+            Self::BottomLayersHint => "Number of layers with longer exposure: 0 to 1000",
+            Self::BottomExposure => "Bottom exposure, s",
+            Self::BottomExposureHint => {
+                "Exposure time for each bottom layer: greater than 0 and up to 600 s"
+            }
+            Self::TransitionLayers => "Transition layers",
+            Self::TransitionLayersHint => {
+                "Gradually change exposure from bottom to normal layers: 0 to 1000"
+            }
+            Self::LiftHeight => "Lift height, mm",
+            Self::LiftHeightHint => "Platform lift distance after a layer: 0 to 100 mm",
+            Self::LiftSpeed => "Lift speed, mm/min",
+            Self::LiftSpeedHint => "Platform upward speed: 0 to 10000 mm/min",
+            Self::RetractSpeed => "Retract speed, mm/min",
+            Self::RetractSpeedHint => "Platform downward return speed: 0 to 10000 mm/min",
+            Self::LightOffDelay => "Light-off delay, s",
+            Self::LightOffDelayHint => "Pause after retract and before exposure: 0 to 600 s",
+            Self::AntiAliasLevel => "Anti-alias level",
+            Self::AntiAliasLevelHint => "Layer edge grayscale and export level: 1 to 16",
+            Self::BlurLevel => "Blur level",
+            Self::BlurLevelHint => "Layer image blur radius in pixels: 0 to 16; 0 disables blur",
             Self::Export => "Export",
             Self::ExportHint => "Save sliced layers in the selected printer's native format",
             Self::UnsupportedExportHint => {

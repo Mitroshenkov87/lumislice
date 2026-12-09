@@ -82,7 +82,7 @@ Each printer database entry lists the output formats that model accepts. Lumisli
 
 The first desktop application uses `eframe` and `egui` for controls and `wgpu` for rendering. The viewport is an `egui_wgpu` paint callback with a WGSL lighting shader, an orbit camera, and a build-plate grid sized from the selected printer.
 
-- Printer selection and vendor filtering use `PrinterDatabase::built_in` directly.
+- Printer selection and vendor filtering use `PrinterDatabase::built_in` directly. Resin profiles load from `ResinDatabase`; editable print settings live in the in-memory project profile and feed slicing and export.
 - STL, OBJ, and 3MF import produces the same `Mesh` used by the CLI. 3MF units are converted to millimetres.
 - Hollowing, drainage, support generation, slicing, and native-format export call the existing engine crates. Long operations run on worker threads.
 - Russian and English interface strings and short tooltips are built in. The default Passion Fruit theme uses the application palette and ivory `#F1EADC` text.

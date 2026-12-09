@@ -153,7 +153,7 @@ produces an incompatible record. [U]
 | `0x30` | `u32` | `software_version` | Packed producer version. Lumislice writes zero rather than claim another producer's version. | [U] |
 | `0x34` | `f32` | `rest_time_after_retract_s` | Global wait before cure. Lumislice maps `light_off_delay_s` here (0.5 s in CLI defaults) and zeroes legacy light-off fields. [observed] | [U] |
 | `0x38` | `f32` | `rest_time_after_lift_2_s` | Additional/second rest after lift; zero. | [U] |
-| `0x3C` | `u32` | `transition_layer_count` | Transition layers; zero. | [U] |
+| `0x3C` | `u32` | `transition_layer_count` | Transition layer count from `PrintJob`; zero in CLI defaults and editable in the GUI. | [U] |
 | `0x40` | `u32` | `print_params_v4_off` | Absolute offset of the v4 block; required for version 4 by UVtools. | [U] |
 | `0x44` | `u32` | `padding_2` | Zero. | [U] |
 | `0x48` | `u32` | `padding_3` | Zero. | [U] |
