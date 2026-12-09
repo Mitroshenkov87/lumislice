@@ -1,48 +1,85 @@
+use crate::scene::SceneModel;
 use lumislice_core::{Layer, LayerParams, PrintJob, Printer};
-use lumislice_fileformats::{ctb, ctb_encrypted};
+use lumislice_fileformats::{anycubic, cbddlp, ctb, ctb_encrypted};
 use lumislice_slice::{rasterize, slice_at_z, Mesh};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-pub fn centered_mesh(mesh: &Mesh, printer: &Printer) -> Mesh {
-    let (lo, hi) = mesh.bounds();
-    let offset = [
-        printer.display_mm_x * 0.5 - (lo[0] + hi[0]) * 0.5,
-        printer.display_mm_y * 0.5 - (lo[1] + hi[1]) * 0.5,
-        -lo[2],
-    ];
-    Mesh {
-        tris: mesh
-            .tris
-            .iter()
-            .map(|triangle| {
-                triangle.map(|vertex| {
-                    [
-                        vertex[0] + offset[0],
-                        vertex[1] + offset[1],
-                        vertex[2] + offset[2],
-                    ]
-                })
-            })
-            .collect(),
+const BOUNDS_EPSILON_MM: f32 = 0.0001;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OutputFormat {
+    Ctb,
+    CtbEncrypted,
+    Cbddlp,
+    Anycubic(&'static str),
+    Unsupported(String),
+}
+
+impl OutputFormat {
+    pub fn native(printer: &Printer) -> Self {
+        match printer.file_format.as_str() {
+            "ctb" => {
+                if printer.encryption_required == Some(true) || printer.format_version >= Some(5) {
+                    Self::CtbEncrypted
+                } else {
+                    Self::Ctb
+                }
+            }
+            "cbddlp" => Self::Cbddlp,
+            "pm4u" => Self::Anycubic("pm4u"),
+            "pm7" => Self::Anycubic("pm7"),
+            "pm7m" => Self::Anycubic("pm7m"),
+            "pwsz" => Self::Anycubic("pwsz"),
+            "pp1" => Self::Anycubic("pp1"),
+            "pp1m" => Self::Anycubic("pp1m"),
+            format => Self::Unsupported(format.to_owned()),
+        }
+    }
+
+    pub fn extension(&self) -> &str {
+        match self {
+            Self::Ctb | Self::CtbEncrypted => "ctb",
+            Self::Cbddlp => "cbddlp",
+            Self::Anycubic(extension) => extension,
+            Self::Unsupported(extension) => extension,
+        }
+    }
+
+    pub fn is_supported(&self) -> bool {
+        !matches!(self, Self::Unsupported(_))
     }
 }
 
-pub fn slice_model(mesh: &Mesh, printer: &Printer, layer_height: f32) -> Result<PrintJob, String> {
+pub fn slice_models(
+    models: &[SceneModel],
+    printer: &Printer,
+    layer_height: f32,
+) -> Result<PrintJob, String> {
     if !layer_height.is_finite() || layer_height <= 0.0 {
         return Err("Layer height must be greater than zero".into());
     }
-    let mesh = centered_mesh(mesh, printer);
-    let (_, hi) = mesh.bounds();
-    if hi[0] > printer.display_mm_x
-        || hi[1] > printer.display_mm_y
-        || hi[2] > printer.build_height_mm
+    if models.is_empty() {
+        return Err("There are no models to slice".into());
+    }
+    let mut triangles = Vec::new();
+    for model in models {
+        triangles.extend(model.world_mesh().tris);
+    }
+    let mesh = Mesh { tris: triangles };
+    let (lo, hi) = mesh.bounds();
+    if lo[0] < -BOUNDS_EPSILON_MM
+        || lo[1] < -BOUNDS_EPSILON_MM
+        || lo[2] < -BOUNDS_EPSILON_MM
+        || hi[0] > printer.display_mm_x + BOUNDS_EPSILON_MM
+        || hi[1] > printer.display_mm_y + BOUNDS_EPSILON_MM
+        || hi[2] > printer.build_height_mm + BOUNDS_EPSILON_MM
     {
-        return Err("The model exceeds the selected printer's build volume".into());
+        return Err("A model exceeds the selected printer's build volume".into());
     }
     let layer_count = (hi[2] / layer_height).ceil();
     if !layer_count.is_finite() || layer_count <= 0.0 || layer_count > u32::MAX as f32 {
-        return Err("The model height produces an invalid layer count".into());
+        return Err("The scene height produces an invalid layer count".into());
     }
     let layer_count = layer_count as u32;
     let normal = LayerParams {
@@ -108,14 +145,19 @@ pub fn slice_model(mesh: &Mesh, printer: &Printer, layer_height: f32) -> Result<
     })
 }
 
-pub fn export_ctb(job: &PrintJob, printer: &Printer, path: &Path) -> Result<usize, String> {
-    let bytes = if printer.encryption_required == Some(true) {
-        ctb_encrypted::write(
+pub fn export_native(job: &PrintJob, printer: &Printer, path: &Path) -> Result<usize, String> {
+    let format = OutputFormat::native(printer);
+    let bytes = match format {
+        OutputFormat::Ctb => ctb::write(job),
+        OutputFormat::CtbEncrypted => ctb_encrypted::write(
             job,
             &ctb_encrypted::EncryptionMaterial::uvtools_compatible(),
-        )
-    } else {
-        ctb::write(job)
+        ),
+        OutputFormat::Cbddlp => cbddlp::write(job),
+        OutputFormat::Anycubic(extension) => anycubic::write(job, extension),
+        OutputFormat::Unsupported(extension) => {
+            return Err(format!("The native .{extension} writer is not implemented"))
+        }
     }
     .map_err(|error| error.to_string())?;
     std::fs::write(path, &bytes).map_err(|error| error.to_string())?;
@@ -125,34 +167,96 @@ pub fn export_ctb(job: &PrintJob, printer: &Printer, path: &Path) -> Result<usiz
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::scene::Scene;
+    use std::sync::Arc;
 
-    #[test]
-    fn slices_a_centered_cube_with_printer_defaults() {
+    fn small_printer() -> Printer {
         let database = lumislice_core::PrinterDatabase::built_in().unwrap();
         let mut printer = database.lookup("Elegoo Mars 3 Pro").unwrap().clone();
         printer.resolution_x = 64;
         printer.resolution_y = 64;
-        printer.display_mm_x = 12.8;
-        printer.display_mm_y = 12.8;
+        printer.display_mm_x = 30.0;
+        printer.display_mm_y = 30.0;
         printer.build_height_mm = 20.0;
-        let mesh = Mesh {
-            tris: lumislice_slice::stl::load_stl(
+        printer
+    }
+
+    fn cube() -> Arc<Mesh> {
+        Arc::new(
+            lumislice_slice::stl::load_stl(
                 Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/cube.stl"),
             )
-            .unwrap()
-            .tris,
-        };
-        let job = slice_model(&mesh, &printer, 0.25).unwrap();
+            .unwrap(),
+        )
+    }
+
+    #[test]
+    fn slices_scene_models_at_their_world_positions_and_exports_native_ctb() {
+        let printer = small_printer();
+        let mut scene = Scene::default();
+        scene.add_model(
+            "Cube 1".into(),
+            None,
+            cube(),
+            [printer.display_mm_x, printer.display_mm_y],
+        );
+        scene.add_model(
+            "Cube 2".into(),
+            None,
+            cube(),
+            [printer.display_mm_x, printer.display_mm_y],
+        );
+        scene
+            .auto_arrange([printer.display_mm_x, printer.display_mm_y])
+            .unwrap();
+        let job = slice_models(scene.models(), &printer, 0.25).unwrap();
         assert_eq!(job.layers.len(), 40);
         assert_eq!(job.resolution, (64, 64));
         assert!(job.layers.iter().all(|layer| layer.image.nonzero() > 0));
+        assert!(job.layers[20].image.nonzero() > 100);
         let output = std::env::temp_dir().join(format!("lumislice-gui-{}.ctb", std::process::id()));
-        let written = export_ctb(&job, &printer, &output).unwrap();
+        let written = export_native(&job, &printer, &output).unwrap();
         let bytes = std::fs::read(&output).unwrap();
         let profile = lumislice_fileformats::profile::read_machine_profile(&bytes).unwrap();
         std::fs::remove_file(output).unwrap();
         assert_eq!(written, bytes.len());
         assert_eq!(profile.resolution, (64, 64));
-        assert_eq!(profile.display_mm, (12.8, 12.8));
+        assert_eq!(profile.display_mm, (30.0, 30.0));
+    }
+
+    #[test]
+    fn slicing_rejects_geometry_outside_the_plate() {
+        let printer = small_printer();
+        let mut scene = Scene::default();
+        let id = scene.add_model(
+            "Cube".into(),
+            None,
+            cube(),
+            [printer.display_mm_x, printer.display_mm_y],
+        );
+        let mut transform = scene.selected_model().unwrap().transform;
+        transform.position[0] = -20.0;
+        scene.set_transform(id, transform).unwrap();
+        assert!(slice_models(scene.models(), &printer, 0.25).is_err());
+    }
+
+    #[test]
+    fn native_output_format_tracks_the_printer_profile() {
+        let mut printer = small_printer();
+        printer.file_format = "pm4u".into();
+        assert_eq!(
+            OutputFormat::native(&printer),
+            OutputFormat::Anycubic("pm4u")
+        );
+        printer.file_format = "cbddlp".into();
+        assert_eq!(OutputFormat::native(&printer), OutputFormat::Cbddlp);
+        printer.file_format = "goo".into();
+        assert_eq!(
+            OutputFormat::native(&printer),
+            OutputFormat::Unsupported("goo".into())
+        );
+        printer.file_format = "ctb".into();
+        printer.format_version = Some(5);
+        assert_eq!(OutputFormat::native(&printer), OutputFormat::CtbEncrypted);
     }
 }

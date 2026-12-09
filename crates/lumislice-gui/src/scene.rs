@@ -1,0 +1,686 @@
+use lumislice_slice::{Mesh, Vec3};
+use std::path::PathBuf;
+use std::sync::Arc;
+
+pub type ModelId = u64;
+
+const LAYOUT_MARGIN_MM: f32 = 2.0;
+const LAYOUT_GAP_MM: f32 = 2.0;
+const BOUNDS_EPSILON_MM: f32 = 0.0001;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Transform {
+    pub position: Vec3,
+    pub rotation_deg: Vec3,
+    pub scale_percent: Vec3,
+}
+
+impl Default for Transform {
+    fn default() -> Self {
+        Self {
+            position: [0.0; 3],
+            rotation_deg: [0.0; 3],
+            scale_percent: [100.0; 3],
+        }
+    }
+}
+
+impl Transform {
+    pub fn validate(self) -> Result<(), String> {
+        if !self
+            .position
+            .iter()
+            .chain(self.rotation_deg.iter())
+            .chain(self.scale_percent.iter())
+            .all(|value| value.is_finite())
+        {
+            return Err("Transform values must be finite".into());
+        }
+        if self.scale_percent.iter().any(|value| *value <= 0.0) {
+            return Err("Scale must be greater than zero".into());
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct SceneModel {
+    pub id: ModelId,
+    pub name: String,
+    pub source: Option<PathBuf>,
+    pub mesh: Arc<Mesh>,
+    pub transform: Transform,
+}
+
+impl SceneModel {
+    pub fn world_mesh(&self) -> Mesh {
+        transform_mesh(&self.mesh, self.transform)
+    }
+
+    pub fn world_bounds(&self) -> (Vec3, Vec3) {
+        bounds_for_transform(&self.mesh, self.transform)
+    }
+}
+
+#[derive(Clone, Debug)]
+enum Action {
+    Add {
+        model: SceneModel,
+        index: usize,
+    },
+    Remove {
+        model: SceneModel,
+        index: usize,
+    },
+    SetTransform {
+        id: ModelId,
+        before: Transform,
+        after: Transform,
+    },
+    SetTransforms {
+        before: Vec<(ModelId, Transform)>,
+        after: Vec<(ModelId, Transform)>,
+    },
+}
+
+#[derive(Clone, Debug)]
+struct HistoryEntry {
+    action: Action,
+    selected_before: Option<ModelId>,
+    selected_after: Option<ModelId>,
+}
+
+#[derive(Default)]
+pub struct Scene {
+    models: Vec<SceneModel>,
+    selected: Option<ModelId>,
+    next_id: ModelId,
+    undo: Vec<HistoryEntry>,
+    redo: Vec<HistoryEntry>,
+}
+
+impl Scene {
+    pub fn models(&self) -> &[SceneModel] {
+        &self.models
+    }
+
+    pub fn selected(&self) -> Option<ModelId> {
+        self.selected
+    }
+
+    pub fn selected_model(&self) -> Option<&SceneModel> {
+        self.model(self.selected?)
+    }
+
+    pub fn model(&self, id: ModelId) -> Option<&SceneModel> {
+        self.models.iter().find(|model| model.id == id)
+    }
+
+    pub fn select(&mut self, id: ModelId) -> bool {
+        if self.model(id).is_none() {
+            return false;
+        }
+        self.selected = Some(id);
+        true
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    pub fn add_model(
+        &mut self,
+        name: String,
+        source: Option<PathBuf>,
+        mesh: Arc<Mesh>,
+        plate: [f32; 2],
+    ) -> ModelId {
+        let id = self.allocate_id();
+        let model = SceneModel {
+            id,
+            name,
+            source,
+            mesh,
+            transform: Transform {
+                position: [plate[0] * 0.5, plate[1] * 0.5, 0.0],
+                ..Transform::default()
+            },
+        };
+        let index = self.models.len();
+        self.execute(Action::Add { model, index });
+        id
+    }
+
+    pub fn duplicate_selected(&mut self) -> Option<ModelId> {
+        let source = self.selected_model()?.clone();
+        let id = self.allocate_id();
+        let mut model = source;
+        model.id = id;
+        model.name = format!("{} #{}", model.name, id);
+        model.transform.position[0] += 10.0;
+        model.transform.position[1] += 10.0;
+        let index = self.models.len();
+        self.execute(Action::Add { model, index });
+        Some(id)
+    }
+
+    pub fn remove_selected(&mut self) -> bool {
+        let Some(id) = self.selected else {
+            return false;
+        };
+        let Some(index) = self.models.iter().position(|model| model.id == id) else {
+            return false;
+        };
+        let model = self.models[index].clone();
+        self.execute(Action::Remove { model, index });
+        true
+    }
+
+    pub fn replace_mesh(&mut self, id: ModelId, mesh: Arc<Mesh>) -> bool {
+        let Some(model) = self.models.iter_mut().find(|model| model.id == id) else {
+            return false;
+        };
+        model.mesh = mesh;
+        true
+    }
+
+    pub fn set_transform(&mut self, id: ModelId, transform: Transform) -> Result<(), String> {
+        self.set_transform_impl(id, transform, false)
+    }
+
+    pub fn set_transform_coalesced(
+        &mut self,
+        id: ModelId,
+        transform: Transform,
+    ) -> Result<(), String> {
+        self.set_transform_impl(id, transform, true)
+    }
+
+    fn set_transform_impl(
+        &mut self,
+        id: ModelId,
+        transform: Transform,
+        coalesce: bool,
+    ) -> Result<(), String> {
+        transform.validate()?;
+        let Some(model) = self.models.iter_mut().find(|model| model.id == id) else {
+            return Err("The selected model no longer exists".into());
+        };
+        if model.transform == transform {
+            return Ok(());
+        }
+        let before = model.transform;
+        model.transform = transform;
+        self.redo.clear();
+        if coalesce {
+            if let Some(entry) = self.undo.last_mut() {
+                if let Action::SetTransform {
+                    id: previous_id,
+                    after,
+                    ..
+                } = &mut entry.action
+                {
+                    if *previous_id == id {
+                        *after = transform;
+                        entry.selected_after = self.selected;
+                        return Ok(());
+                    }
+                }
+            }
+        }
+        let selected = self.selected;
+        self.undo.push(HistoryEntry {
+            action: Action::SetTransform {
+                id,
+                before,
+                after: transform,
+            },
+            selected_before: selected,
+            selected_after: selected,
+        });
+        Ok(())
+    }
+
+    pub fn drop_selected_on_plate(&mut self) -> Result<bool, String> {
+        let Some(model) = self.selected_model() else {
+            return Ok(false);
+        };
+        let id = model.id;
+        let (lo, _) = model.world_bounds();
+        let mut transform = model.transform;
+        transform.position[2] -= lo[2];
+        self.set_transform(id, transform)?;
+        Ok(true)
+    }
+
+    pub fn auto_arrange(&mut self, plate: [f32; 2]) -> Result<(), String> {
+        if !plate
+            .iter()
+            .all(|dimension| dimension.is_finite() && *dimension > LAYOUT_MARGIN_MM * 2.0)
+        {
+            return Err("The build plate is too small for automatic layout".into());
+        }
+        let mut placements = Vec::with_capacity(self.models.len());
+        let mut cursor_x = LAYOUT_MARGIN_MM;
+        let mut cursor_y = LAYOUT_MARGIN_MM;
+        let mut row_depth = 0.0_f32;
+        for model in &self.models {
+            let (lo, hi) = model.world_bounds();
+            let size = [hi[0] - lo[0], hi[1] - lo[1]];
+            if !size
+                .iter()
+                .all(|dimension| dimension.is_finite() && *dimension >= 0.0)
+            {
+                return Err(format!("{} has invalid bounds", model.name));
+            }
+            if size[0] + LAYOUT_MARGIN_MM * 2.0 > plate[0] + BOUNDS_EPSILON_MM
+                || size[1] + LAYOUT_MARGIN_MM * 2.0 > plate[1] + BOUNDS_EPSILON_MM
+            {
+                return Err(format!("{} does not fit on the build plate", model.name));
+            }
+            if cursor_x > LAYOUT_MARGIN_MM
+                && cursor_x + size[0] > plate[0] - LAYOUT_MARGIN_MM + BOUNDS_EPSILON_MM
+            {
+                cursor_x = LAYOUT_MARGIN_MM;
+                cursor_y += row_depth + LAYOUT_GAP_MM;
+                row_depth = 0.0;
+            }
+            if cursor_y + size[1] > plate[1] - LAYOUT_MARGIN_MM + BOUNDS_EPSILON_MM {
+                return Err("The models do not fit on the build plate together".into());
+            }
+            let mut transform = model.transform;
+            transform.position[0] += cursor_x - lo[0];
+            transform.position[1] += cursor_y - lo[1];
+            transform.position[2] -= lo[2];
+            placements.push((model.id, transform));
+            cursor_x += size[0] + LAYOUT_GAP_MM;
+            row_depth = row_depth.max(size[1]);
+        }
+        let before: Vec<_> = self
+            .models
+            .iter()
+            .map(|model| (model.id, model.transform))
+            .collect();
+        if before == placements {
+            return Ok(());
+        }
+        self.execute(Action::SetTransforms {
+            before,
+            after: placements,
+        });
+        Ok(())
+    }
+
+    pub fn undo(&mut self) -> bool {
+        let Some(entry) = self.undo.pop() else {
+            return false;
+        };
+        match &entry.action {
+            Action::Add { model, .. } => {
+                self.models.retain(|candidate| candidate.id != model.id);
+            }
+            Action::Remove { model, index } => {
+                self.models
+                    .insert((*index).min(self.models.len()), model.clone());
+            }
+            Action::SetTransform { id, before, .. } => {
+                if let Some(model) = self.models.iter_mut().find(|model| model.id == *id) {
+                    model.transform = *before;
+                }
+            }
+            Action::SetTransforms { before, .. } => self.apply_transforms(before),
+        }
+        self.selected = entry.selected_before.filter(|id| self.model(*id).is_some());
+        self.redo.push(entry);
+        true
+    }
+
+    pub fn redo(&mut self) -> bool {
+        let Some(entry) = self.redo.pop() else {
+            return false;
+        };
+        match &entry.action {
+            Action::Add { model, index } => {
+                self.models
+                    .insert((*index).min(self.models.len()), model.clone());
+            }
+            Action::Remove { model, .. } => {
+                self.models.retain(|candidate| candidate.id != model.id);
+            }
+            Action::SetTransform { id, after, .. } => {
+                if let Some(model) = self.models.iter_mut().find(|model| model.id == *id) {
+                    model.transform = *after;
+                }
+            }
+            Action::SetTransforms { after, .. } => self.apply_transforms(after),
+        }
+        self.selected = entry.selected_after.filter(|id| self.model(*id).is_some());
+        self.undo.push(entry);
+        true
+    }
+
+    fn apply_transforms(&mut self, transforms: &[(ModelId, Transform)]) {
+        for (id, transform) in transforms {
+            if let Some(model) = self.models.iter_mut().find(|model| model.id == *id) {
+                model.transform = *transform;
+            }
+        }
+    }
+
+    fn execute(&mut self, action: Action) {
+        let selected_before = self.selected;
+        match &action {
+            Action::Add { model, index } => {
+                self.models
+                    .insert((*index).min(self.models.len()), model.clone());
+                self.selected = Some(model.id);
+            }
+            Action::Remove { model, index } => {
+                self.models.retain(|candidate| candidate.id != model.id);
+                if self.selected == Some(model.id) {
+                    self.selected = self
+                        .models
+                        .get(*index)
+                        .or_else(|| self.models.get(index.saturating_sub(1)))
+                        .map(|model| model.id);
+                }
+            }
+            Action::SetTransforms { after, .. } => self.apply_transforms(after),
+            Action::SetTransform { .. } => unreachable!(),
+        }
+        self.undo.push(HistoryEntry {
+            action,
+            selected_before,
+            selected_after: self.selected,
+        });
+        self.redo.clear();
+    }
+
+    fn allocate_id(&mut self) -> ModelId {
+        self.next_id += 1;
+        self.next_id
+    }
+}
+
+pub fn transform_mesh(mesh: &Mesh, transform: Transform) -> Mesh {
+    let (lo, hi) = mesh.bounds();
+    let pivot = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5, lo[2]];
+    Mesh {
+        tris: mesh
+            .tris
+            .iter()
+            .map(|triangle| triangle.map(|vertex| transform_point(vertex, pivot, transform)))
+            .collect(),
+    }
+}
+
+fn bounds_for_transform(mesh: &Mesh, transform: Transform) -> (Vec3, Vec3) {
+    let transformed = transform_mesh(mesh, transform);
+    transformed.bounds()
+}
+
+fn transform_point(point: Vec3, pivot: Vec3, transform: Transform) -> Vec3 {
+    let mut output = [0.0; 3];
+    for axis in 0..3 {
+        output[axis] = (point[axis] - pivot[axis]) * transform.scale_percent[axis] / 100.0;
+    }
+    output = rotate_x(output, transform.rotation_deg[0].to_radians());
+    output = rotate_y(output, transform.rotation_deg[1].to_radians());
+    output = rotate_z(output, transform.rotation_deg[2].to_radians());
+    [
+        output[0] + transform.position[0],
+        output[1] + transform.position[1],
+        output[2] + transform.position[2],
+    ]
+}
+
+fn rotate_x(point: Vec3, angle: f32) -> Vec3 {
+    let (sin, cos) = angle.sin_cos();
+    [
+        point[0],
+        point[1] * cos - point[2] * sin,
+        point[1] * sin + point[2] * cos,
+    ]
+}
+
+fn rotate_y(point: Vec3, angle: f32) -> Vec3 {
+    let (sin, cos) = angle.sin_cos();
+    [
+        point[0] * cos + point[2] * sin,
+        point[1],
+        -point[0] * sin + point[2] * cos,
+    ]
+}
+
+fn rotate_z(point: Vec3, angle: f32) -> Vec3 {
+    let (sin, cos) = angle.sin_cos();
+    [
+        point[0] * cos - point[1] * sin,
+        point[0] * sin + point[1] * cos,
+        point[2],
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cube() -> Arc<Mesh> {
+        let v = [
+            [0.0, 0.0, 0.0],
+            [10.0, 0.0, 0.0],
+            [10.0, 10.0, 0.0],
+            [0.0, 10.0, 0.0],
+            [0.0, 0.0, 10.0],
+            [10.0, 0.0, 10.0],
+            [10.0, 10.0, 10.0],
+            [0.0, 10.0, 10.0],
+        ];
+        let quad =
+            |a: usize, b: usize, c: usize, d: usize| vec![[v[a], v[b], v[c]], [v[a], v[c], v[d]]];
+        let mut tris = Vec::new();
+        tris.extend(quad(0, 1, 2, 3));
+        tris.extend(quad(4, 5, 6, 7));
+        tris.extend(quad(0, 1, 5, 4));
+        tris.extend(quad(1, 2, 6, 5));
+        tris.extend(quad(2, 3, 7, 6));
+        tris.extend(quad(3, 0, 4, 7));
+        Arc::new(Mesh { tris })
+    }
+
+    fn assert_vec3_near(actual: Vec3, expected: Vec3) {
+        for axis in 0..3 {
+            assert!(
+                (actual[axis] - expected[axis]).abs() < 0.0001,
+                "axis {axis}: expected {expected:?}, got {actual:?}"
+            );
+        }
+    }
+
+    fn add_cube(scene: &mut Scene, name: &str) -> ModelId {
+        scene.add_model(name.into(), None, cube(), [100.0, 100.0])
+    }
+
+    #[test]
+    fn transform_scales_rotates_and_translates_around_the_base_center() {
+        let mesh = cube();
+        let transformed = transform_mesh(
+            &mesh,
+            Transform {
+                position: [50.0, 40.0, 3.0],
+                rotation_deg: [0.0, 0.0, 90.0],
+                scale_percent: [200.0, 100.0, 50.0],
+            },
+        );
+        let (lo, hi) = transformed.bounds();
+        assert_vec3_near(lo, [45.0, 30.0, 3.0]);
+        assert_vec3_near(hi, [55.0, 50.0, 8.0]);
+    }
+
+    #[test]
+    fn drop_on_plate_compensates_for_rotation_and_is_undoable() {
+        let mut scene = Scene::default();
+        let id = add_cube(&mut scene, "Cube");
+        scene
+            .set_transform(
+                id,
+                Transform {
+                    position: [50.0, 50.0, 0.0],
+                    rotation_deg: [45.0, 0.0, 0.0],
+                    ..Transform::default()
+                },
+            )
+            .unwrap();
+        assert!(scene.selected_model().unwrap().world_bounds().0[2] < 0.0);
+        assert!(scene.drop_selected_on_plate().unwrap());
+        assert_vec3_near(
+            scene.selected_model().unwrap().world_bounds().0,
+            [45.0, 39.393_4, 0.0],
+        );
+        assert!(scene.undo());
+        assert!(scene.selected_model().unwrap().world_bounds().0[2] < 0.0);
+        assert!(scene.redo());
+        assert!((scene.selected_model().unwrap().world_bounds().0[2]).abs() < 0.0001);
+    }
+
+    #[test]
+    fn transform_rejects_non_finite_values_and_non_positive_scale() {
+        let mut scene = Scene::default();
+        let id = add_cube(&mut scene, "Cube");
+        let before = scene.selected_model().unwrap().transform;
+        let mut invalid = before;
+        invalid.scale_percent[0] = 0.0;
+        assert!(scene.set_transform(id, invalid).is_err());
+        invalid = before;
+        invalid.position[1] = f32::NAN;
+        assert!(scene.set_transform(id, invalid).is_err());
+        assert_eq!(scene.selected_model().unwrap().transform, before);
+    }
+
+    #[test]
+    fn auto_layout_separates_models_and_keeps_them_inside_the_plate() {
+        let mut scene = Scene::default();
+        for index in 0..4 {
+            add_cube(&mut scene, &format!("Cube {index}"));
+        }
+        scene.auto_arrange([26.0, 40.0]).unwrap();
+        let bounds: Vec<_> = scene
+            .models()
+            .iter()
+            .map(|model| model.world_bounds())
+            .collect();
+        for (lo, hi) in &bounds {
+            assert!(lo[0] >= 0.0 && lo[1] >= 0.0 && lo[2].abs() < 0.0001);
+            assert!(hi[0] <= 26.0 && hi[1] <= 40.0);
+        }
+        for (index, (a_lo, a_hi)) in bounds.iter().enumerate() {
+            for (b_lo, b_hi) in bounds.iter().skip(index + 1) {
+                let separated = a_hi[0] <= b_lo[0]
+                    || b_hi[0] <= a_lo[0]
+                    || a_hi[1] <= b_lo[1]
+                    || b_hi[1] <= a_lo[1];
+                assert!(separated, "models {index} overlap");
+            }
+        }
+    }
+
+    #[test]
+    fn auto_layout_is_one_atomic_undoable_command() {
+        let mut scene = Scene::default();
+        add_cube(&mut scene, "Cube 1");
+        add_cube(&mut scene, "Cube 2");
+        let before: Vec<_> = scene.models().iter().map(|model| model.transform).collect();
+        scene.auto_arrange([30.0, 30.0]).unwrap();
+        let arranged: Vec<_> = scene.models().iter().map(|model| model.transform).collect();
+        assert!(scene.undo());
+        assert_eq!(
+            scene
+                .models()
+                .iter()
+                .map(|model| model.transform)
+                .collect::<Vec<_>>(),
+            before
+        );
+        assert!(scene.redo());
+        assert_eq!(
+            scene
+                .models()
+                .iter()
+                .map(|model| model.transform)
+                .collect::<Vec<_>>(),
+            arranged
+        );
+    }
+
+    #[test]
+    fn failed_auto_layout_does_not_modify_models_or_history() {
+        let mut scene = Scene::default();
+        add_cube(&mut scene, "Cube 1");
+        add_cube(&mut scene, "Cube 2");
+        let before: Vec<_> = scene.models().iter().map(|model| model.transform).collect();
+        assert!(scene.auto_arrange([12.0, 12.0]).is_err());
+        assert_eq!(
+            scene
+                .models()
+                .iter()
+                .map(|model| model.transform)
+                .collect::<Vec<_>>(),
+            before
+        );
+        assert!(!scene.can_redo());
+        assert!(scene.undo());
+        assert_eq!(scene.models().len(), 1);
+    }
+
+    #[test]
+    fn add_duplicate_delete_and_selection_survive_undo_and_redo() {
+        let mut scene = Scene::default();
+        let original = add_cube(&mut scene, "Cube");
+        let duplicate = scene.duplicate_selected().unwrap();
+        assert_ne!(original, duplicate);
+        assert_eq!(scene.selected(), Some(duplicate));
+        assert!(scene.undo());
+        assert_eq!(scene.models().len(), 1);
+        assert_eq!(scene.selected(), Some(original));
+        assert!(scene.redo());
+        assert_eq!(scene.models().len(), 2);
+        assert_eq!(scene.selected(), Some(duplicate));
+        assert!(scene.remove_selected());
+        assert_eq!(scene.models().len(), 1);
+        assert_eq!(scene.selected(), Some(original));
+        assert!(scene.undo());
+        assert_eq!(scene.models().len(), 2);
+        assert_eq!(scene.selected(), Some(duplicate));
+        assert_eq!(scene.models()[1].id, duplicate);
+        assert!(scene.redo());
+        assert_eq!(scene.models().len(), 1);
+    }
+
+    #[test]
+    fn transform_undo_redo_coalesces_drag_and_new_action_clears_redo() {
+        let mut scene = Scene::default();
+        let id = add_cube(&mut scene, "Cube");
+        let original = scene.selected_model().unwrap().transform;
+        let mut first = original;
+        first.position[0] = 40.0;
+        scene.set_transform_coalesced(id, first).unwrap();
+        let mut second = first;
+        second.position[0] = 45.0;
+        scene.set_transform_coalesced(id, second).unwrap();
+        assert!(scene.undo());
+        assert_eq!(scene.selected_model().unwrap().transform, original);
+        assert!(scene.redo());
+        assert_eq!(scene.selected_model().unwrap().transform, second);
+        assert!(scene.undo());
+        scene.set_transform(id, first).unwrap();
+        assert!(!scene.can_redo());
+        assert!(scene.undo());
+        assert_eq!(scene.selected_model().unwrap().transform, original);
+        assert!(scene.redo());
+        assert_eq!(scene.selected_model().unwrap().transform, first);
+    }
+}

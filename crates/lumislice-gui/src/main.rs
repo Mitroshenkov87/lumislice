@@ -3,6 +3,7 @@ mod branding;
 mod engine;
 mod i18n;
 mod mesh_io;
+mod scene;
 mod theme;
 mod viewport;
 

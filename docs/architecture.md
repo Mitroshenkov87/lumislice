@@ -21,14 +21,13 @@ Existing crates:
 | `lumislice-mesh-ops` | Manifold mesh import/export, hollowing and drain holes through `manifold-rust`. |
 | `lumislice-supports` | Overhang/island detection, profile-driven support geometry and boolean union. |
 | `lumislice-cli` | Command-line front end. |
-| `lumislice-gui` | Desktop application, localized controls, model import, printer selection, GPU viewport, slicing and CTB export. |
+| `lumislice-gui` | Desktop application, localized controls, multi-model scene editing, GPU viewport, slicing and native-format export. Scene state and undoable commands live in `scene.rs`. |
 
 Planned crates *(planned)*:
 
 | Crate | Role |
 | --- | --- |
 | `lumislice-printers` | Built-in printer database (TOML data embedded at build time), lookup, validation, import from an existing print file. |
-| `lumislice-scene` | The plate: models, transforms, copies, the selected printer profile. |
 | `lumislice-formats-ext` | Further output formats as they are added. |
 
 ## Pipeline
@@ -50,7 +49,7 @@ model file ─► import ─► repair ─► scale ─► orient
 6. **Infill.** Fill the hollow interior with a lattice at a chosen density *(planned)*. The CLI accepts `--infill-density` (default 30%) but the lattice stage is not implemented yet.
 7. **Drain holes.** Find each enclosed internal surface and subtract a vertical cylinder at its lowest point, opening the cavity below the model. Default hole diameter 5 mm. After subtraction, surface connectivity and orientation validate that no enclosed cavity remains; an unresolved cavity stops the job with an error.
 8. **Supports:** island and overhang detection, then contact-tip, pillar and raft geometry, with Light, Medium and Heavy presets built from our extracted defaults. The union uses `manifold-rust`.
-9. **Layout.** Place and copy models on the plate, sized from the selected printer's build volume *(planned for the GUI; the CLI slices one model)*.
+9. **Layout.** Place, copy, and automatically arrange models on the plate, sized from the selected printer's build volume. The GUI applies one undoable layout command; the CLI slices one model.
 10. **Slice.** Intersect the mesh with each layer plane at mid-height, build contours, rasterise to a grayscale layer image. Exists on the CPU.
 11. **Anti-aliasing.** Grayscale edge coverage, level selectable (the `--anti-alias-level` option exists).
 12. **Previews.** 200×125 and 400×300 preview images in the file (exists).
@@ -85,10 +84,11 @@ The first desktop application uses `eframe` and `egui` for controls and `wgpu` f
 
 - Printer selection and vendor filtering use `PrinterDatabase::built_in` directly.
 - STL, OBJ, and 3MF import produces the same `Mesh` used by the CLI. 3MF units are converted to millimetres.
-- Hollowing, drainage, support generation, slicing, and CTB export call the existing engine crates. Long operations run on worker threads.
-- Russian and English interface strings and short tooltips are built in. The default Passion Fruit theme uses the application palette.
+- Hollowing, drainage, support generation, slicing, and native-format export call the existing engine crates. Long operations run on worker threads.
+- Russian and English interface strings and short tooltips are built in. The default Passion Fruit theme uses the application palette and ivory `#F1EADC` text.
 - The startup screen and About window use the current branding assets and application version.
-- Model transforms, copies, layer preview, and additional viewport tools are planned.
+- Multiple models can be selected in the list or by viewport picking. Numeric transforms, duplication, deletion, plate dropping, automatic layout, and undo/redo operate on the shared scene; slicing accepts the active model or all models.
+- Interactive 3D transform gizmos and layer preview are planned.
 
 ## Command-line tool
 

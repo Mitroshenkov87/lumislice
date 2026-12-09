@@ -1,9 +1,8 @@
+use crate::scene::{ModelId, Scene, SceneModel};
 use crate::theme;
 use eframe::egui::{self, PaintCallbackInfo};
 use eframe::egui_wgpu::{self, wgpu};
-use lumislice_slice::Mesh;
 use std::num::NonZeroU64;
-use std::sync::Arc;
 use wgpu::util::DeviceExt as _;
 
 #[derive(Clone, Copy, Debug)]
@@ -132,13 +131,13 @@ pub fn initialize(cc: &eframe::CreationContext<'_>) {
 
 pub fn show(
     ui: &mut egui::Ui,
-    mesh: Option<&Arc<Mesh>>,
+    scene: &Scene,
     plate: [f32; 2],
     orbit: &mut Orbit,
     hover_text: &str,
-) {
+) -> Option<ModelId> {
     let available = ui.available_size().max(egui::vec2(240.0, 240.0));
-    let (rect, response) = ui.allocate_exact_size(available, egui::Sense::drag());
+    let (rect, response) = ui.allocate_exact_size(available, egui::Sense::click_and_drag());
     let drag = response.drag_motion();
     orbit.yaw += drag.x * 0.008;
     orbit.pitch = (orbit.pitch - drag.y * 0.008).clamp(0.12, 1.45);
@@ -146,21 +145,37 @@ pub fn show(
         let scroll = ui.input(|input| input.smooth_scroll_delta.y);
         orbit.zoom = (orbit.zoom * (scroll * 0.001).exp()).clamp(0.35, 4.0);
     }
-    response.on_hover_text(hover_text);
+    response.clone().on_hover_text(hover_text);
+    let camera = Camera::new(
+        plate,
+        scene.models(),
+        *orbit,
+        rect.width() / rect.height().max(1.0),
+    );
+    let picked = if response.clicked() {
+        response
+            .interact_pointer_pos()
+            .and_then(|position| pick_model(scene.models(), &camera, rect, position))
+    } else {
+        None
+    };
     ui.painter().rect_filled(rect, 10.0, theme::VIEWPORT);
     ui.painter().add(egui_wgpu::Callback::new_paint_callback(
         rect,
         ViewportCallback {
-            mesh: mesh.cloned(),
+            models: scene.models().to_vec(),
+            selected: scene.selected(),
             plate,
             orbit: *orbit,
             aspect: rect.width() / rect.height().max(1.0),
         },
     ));
+    picked
 }
 
 struct ViewportCallback {
-    mesh: Option<Arc<Mesh>>,
+    models: Vec<SceneModel>,
+    selected: Option<ModelId>,
     plate: [f32; 2],
     orbit: Orbit,
     aspect: f32,
@@ -175,7 +190,7 @@ impl egui_wgpu::CallbackTrait for ViewportCallback {
         _egui_encoder: &mut wgpu::CommandEncoder,
         resources: &mut egui_wgpu::CallbackResources,
     ) -> Vec<wgpu::CommandBuffer> {
-        let camera = Camera::new(self.plate, self.mesh.as_deref(), self.orbit, self.aspect);
+        let camera = Camera::new(self.plate, &self.models, self.orbit, self.aspect);
         if let Some(viewport) = resources.get::<ViewportResources>() {
             queue.write_buffer(
                 &viewport.camera_buffer,
@@ -183,7 +198,7 @@ impl egui_wgpu::CallbackTrait for ViewportCallback {
                 bytemuck::cast_slice(&camera.view_projection),
             );
         }
-        let vertices = build_vertices(self.plate, self.mesh.as_deref(), &camera);
+        let vertices = build_vertices(self.plate, &self.models, self.selected, &camera);
         if !vertices.is_empty() {
             let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: Some("Lumislice frame geometry"),
@@ -221,15 +236,18 @@ impl egui_wgpu::CallbackTrait for ViewportCallback {
 struct Camera {
     eye: [f32; 3],
     forward: [f32; 3],
+    right: [f32; 3],
+    up: [f32; 3],
+    fov_y: f32,
     view_projection: [f32; 16],
 }
 
 impl Camera {
-    fn new(plate: [f32; 2], mesh: Option<&Mesh>, orbit: Orbit, aspect: f32) -> Self {
-        let model_height = mesh.map_or(0.0, |mesh| {
-            let (lo, hi) = mesh.bounds();
-            hi[2] - lo[2]
-        });
+    fn new(plate: [f32; 2], models: &[SceneModel], orbit: Orbit, aspect: f32) -> Self {
+        let model_height = models
+            .iter()
+            .map(|model| model.world_bounds().1[2])
+            .fold(0.0_f32, f32::max);
         let scene_size = plate[0].max(plate[1]).max(model_height * 1.5);
         let target = [plate[0] * 0.5, plate[1] * 0.5, model_height * 0.15];
         let distance = scene_size * 1.75 / orbit.zoom;
@@ -242,16 +260,17 @@ impl Camera {
             ],
         );
         let forward = normalize(sub(target, eye));
+        let right = normalize(cross(forward, [0.0, 0.0, 1.0]));
+        let up = cross(right, forward);
+        let fov_y = 45.0_f32.to_radians();
         let view = look_at(eye, target, [0.0, 0.0, 1.0]);
-        let projection = perspective(
-            45.0_f32.to_radians(),
-            aspect,
-            distance * 0.001,
-            distance * 8.0,
-        );
+        let projection = perspective(fov_y, aspect, distance * 0.001, distance * 8.0);
         Self {
             eye,
             forward,
+            right,
+            up,
+            fov_y,
             view_projection: multiply(projection, view),
         }
     }
@@ -259,9 +278,66 @@ impl Camera {
     fn depth(&self, point: [f32; 3]) -> f32 {
         dot(sub(point, self.eye), self.forward)
     }
+
+    fn ray(&self, rect: egui::Rect, position: egui::Pos2, aspect: f32) -> [f32; 3] {
+        let ndc_x = (position.x - rect.left()) / rect.width().max(1.0) * 2.0 - 1.0;
+        let ndc_y = 1.0 - (position.y - rect.top()) / rect.height().max(1.0) * 2.0;
+        let half_fov = (self.fov_y * 0.5).tan();
+        normalize(add(
+            self.forward,
+            add(
+                scale(self.right, ndc_x * half_fov * aspect),
+                scale(self.up, ndc_y * half_fov),
+            ),
+        ))
+    }
 }
 
-fn build_vertices(plate: [f32; 2], mesh: Option<&Mesh>, camera: &Camera) -> Vec<Vertex> {
+fn pick_model(
+    models: &[SceneModel],
+    camera: &Camera,
+    rect: egui::Rect,
+    position: egui::Pos2,
+) -> Option<ModelId> {
+    let aspect = rect.width() / rect.height().max(1.0);
+    let direction = camera.ray(rect, position, aspect);
+    models
+        .iter()
+        .filter_map(|model| {
+            let (lo, hi) = model.world_bounds();
+            ray_aabb(camera.eye, direction, lo, hi).map(|distance| (distance, model.id))
+        })
+        .min_by(|left, right| left.0.total_cmp(&right.0))
+        .map(|(_, id)| id)
+}
+
+fn ray_aabb(origin: [f32; 3], direction: [f32; 3], lo: [f32; 3], hi: [f32; 3]) -> Option<f32> {
+    let mut near = f32::NEG_INFINITY;
+    let mut far = f32::INFINITY;
+    for axis in 0..3 {
+        if direction[axis].abs() < f32::EPSILON {
+            if origin[axis] < lo[axis] || origin[axis] > hi[axis] {
+                return None;
+            }
+            continue;
+        }
+        let first = (lo[axis] - origin[axis]) / direction[axis];
+        let second = (hi[axis] - origin[axis]) / direction[axis];
+        near = near.max(first.min(second));
+        far = far.min(first.max(second));
+        if near > far {
+            return None;
+        }
+    }
+    (far >= 0.0).then_some(near.max(0.0))
+}
+
+fn build_vertices(
+    plate: [f32; 2],
+    models: &[SceneModel],
+    selected: Option<ModelId>,
+    camera: &Camera,
+) -> Vec<Vertex> {
     let mut vertices = Vec::new();
     push_quad(
         &mut vertices,
@@ -298,32 +374,29 @@ fn build_vertices(plate: [f32; 2], mesh: Option<&Mesh>, camera: &Camera) -> Vec<
             color,
         );
     }
-    let Some(mesh) = mesh else {
-        return vertices;
-    };
-    let (lo, hi) = mesh.bounds();
-    let offset = [
-        plate[0] * 0.5 - (lo[0] + hi[0]) * 0.5,
-        plate[1] * 0.5 - (lo[1] + hi[1]) * 0.5,
-        -lo[2],
-    ];
-    let mut triangles = Vec::with_capacity(mesh.tris.len());
-    for triangle in &mesh.tris {
-        let triangle = triangle.map(|vertex| add(vertex, offset));
-        let normal = normalize(cross(
-            sub(triangle[1], triangle[0]),
-            sub(triangle[2], triangle[0]),
-        ));
-        let center = scale(add(add(triangle[0], triangle[1]), triangle[2]), 1.0 / 3.0);
-        triangles.push((camera.depth(center), triangle, normal));
+    let mut triangles = Vec::new();
+    for model in models {
+        let color = if selected == Some(model.id) {
+            [0.95, 0.70, 0.20, 1.0]
+        } else {
+            [0.61, 0.29, 0.88, 1.0]
+        };
+        for triangle in &model.world_mesh().tris {
+            let normal = normalize(cross(
+                sub(triangle[1], triangle[0]),
+                sub(triangle[2], triangle[0]),
+            ));
+            let center = scale(add(add(triangle[0], triangle[1]), triangle[2]), 1.0 / 3.0);
+            triangles.push((camera.depth(center), *triangle, normal, color));
+        }
     }
     triangles.sort_by(|left, right| right.0.total_cmp(&left.0));
-    for (_, triangle, normal) in triangles {
+    for (_, triangle, normal, color) in triangles {
         for position in triangle {
             vertices.push(Vertex {
                 position,
                 normal,
-                color: [0.61, 0.29, 0.88, 1.0],
+                color,
             });
         }
     }
@@ -436,4 +509,29 @@ fn multiply(left: [f32; 16], right: [f32; 16]) -> [f32; 16] {
         }
     }
     output
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ray_aabb_returns_the_nearest_intersection_and_rejects_misses() {
+        let distance = ray_aabb(
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [2.0, -1.0, -1.0],
+            [4.0, 1.0, 1.0],
+        );
+        assert_eq!(distance, Some(2.0));
+        assert_eq!(
+            ray_aabb(
+                [0.0, 2.0, 0.0],
+                [1.0, 0.0, 0.0],
+                [2.0, -1.0, -1.0],
+                [4.0, 1.0, 1.0],
+            ),
+            None
+        );
+    }
 }
