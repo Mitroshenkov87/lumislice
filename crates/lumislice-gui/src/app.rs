@@ -1056,6 +1056,20 @@ impl LumisliceApp {
         });
     }
 
+    fn command_hint(&self, command: Command, default: Text) -> String {
+        if command == Command::Export {
+            let format = engine::OutputFormat::native(self.printer());
+            if !format.is_supported() {
+                return format!(
+                    "{}: .{}",
+                    self.t(Text::UnsupportedExportHint),
+                    format.extension()
+                );
+            }
+        }
+        self.t(default).to_owned()
+    }
+
     fn menu_command(
         &mut self,
         ui: &mut egui::Ui,
@@ -1065,12 +1079,13 @@ impl LumisliceApp {
         hint: Text,
         shortcut: &str,
     ) {
+        let hint = self.command_hint(command, hint);
         let response = ui
             .add_enabled(
                 self.command_enabled(command),
                 egui::Button::new(self.t(label)).shortcut_text(shortcut),
             )
-            .on_hover_text(self.t(hint));
+            .on_hover_text(hint);
         if response.clicked() {
             ui.close();
             self.execute_command(command, ctx);
@@ -1107,13 +1122,14 @@ impl LumisliceApp {
                                 continue;
                             }
                             for tool in tools {
+                                let hint = self.command_hint(tool.command(), tool.hint());
                                 let response = ui
                                     .add_enabled(
                                         self.command_enabled(tool.command()),
                                         egui::Button::new(self.t(tool.label()))
                                             .shortcut_text(tool.shortcut()),
                                     )
-                                    .on_hover_text(self.t(tool.hint()));
+                                    .on_hover_text(hint);
                                 if response.clicked() {
                                     ui.close();
                                     self.execute_command(tool.command(), &ctx);
@@ -1136,7 +1152,7 @@ impl LumisliceApp {
         let hint = format!(
             "{}\n{}\n{}",
             self.t(tool.label()),
-            self.t(tool.hint()),
+            self.command_hint(tool.command(), tool.hint()),
             tool.shortcut()
         );
         let enabled = self.command_enabled(tool.command());
