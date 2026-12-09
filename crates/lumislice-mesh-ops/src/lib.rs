@@ -83,7 +83,7 @@ pub fn drain_holes(mesh: &Mesh, diameter_mm: f32, holes: &[DrainHole]) -> Result
     from_manifold(&result, "drain holes")
 }
 
-fn to_manifold(mesh: &Mesh) -> Result<Manifold> {
+pub fn to_manifold(mesh: &Mesh) -> Result<Manifold> {
     if mesh.tris.is_empty() {
         return Err(Error::Invalid("the input mesh has no triangles".into()));
     }
@@ -121,7 +121,7 @@ fn to_manifold(mesh: &Mesh) -> Result<Manifold> {
     Ok(manifold)
 }
 
-fn from_manifold(manifold: &Manifold, operation: &str) -> Result<Mesh> {
+pub fn from_manifold(manifold: &Manifold, operation: &str) -> Result<Mesh> {
     check_manifold(manifold, operation)?;
     if manifold.is_empty() {
         return Err(Error::Invalid(format!(
@@ -144,7 +144,7 @@ fn from_manifold(manifold: &Manifold, operation: &str) -> Result<Mesh> {
     Ok(Mesh { tris })
 }
 
-fn check_manifold(manifold: &Manifold, operation: &str) -> Result<()> {
+pub fn check_manifold(manifold: &Manifold, operation: &str) -> Result<()> {
     if manifold.status() != ManifoldError::NoError {
         return Err(Error::Invalid(format!(
             "{operation} failed with manifold status {:?}",

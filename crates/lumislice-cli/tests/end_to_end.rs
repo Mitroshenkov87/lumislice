@@ -1,6 +1,7 @@
 use lumislice_core::PrinterDatabase;
 use lumislice_fileformats::{ctb, ctb_encrypted, profile};
 use std::fs;
+use std::io::Write;
 use std::path::PathBuf;
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -257,5 +258,97 @@ fn hollow_cube_slices_after_drain_hole_subtraction() {
             ctb::decode_rle(&bytes[data_offset..data_offset + data_len], 64 * 64).unwrap();
         assert!(decoded.iter().any(|&pixel| pixel == 0xFF));
     }
+    fs::remove_file(output_path).unwrap();
+}
+
+fn write_cube_stl(file: &mut dyn Write, size: f32, z: f32) {
+    let a = [0.0, 0.0, z];
+    let b = [size, 0.0, z];
+    let c = [size, size, z];
+    let d = [0.0, size, z];
+    let e = [0.0, 0.0, z + size];
+    let f = [size, 0.0, z + size];
+    let g = [size, size, z + size];
+    let h = [0.0, size, z + size];
+    let triangles = [
+        [a, c, b],
+        [a, d, c],
+        [e, f, g],
+        [e, g, h],
+        [a, b, f],
+        [a, f, e],
+        [b, c, g],
+        [b, g, f],
+        [c, d, h],
+        [c, h, g],
+        [d, a, e],
+        [d, e, h],
+    ];
+    for triangle in triangles {
+        writeln!(file, "facet normal 0 0 0").unwrap();
+        writeln!(file, "outer loop").unwrap();
+        for vertex in triangle {
+            writeln!(file, "vertex {} {} {}", vertex[0], vertex[1], vertex[2]).unwrap();
+        }
+        writeln!(file, "endloop").unwrap();
+        writeln!(file, "endfacet").unwrap();
+    }
+}
+
+#[test]
+fn overhang_with_medium_supports_slices_to_valid_ctb() {
+    let (_, stl_path) = workspace_and_temp("stl");
+    let (workspace, output_path) = workspace_and_temp("ctb");
+    let mut file = fs::File::create(&stl_path).unwrap();
+    writeln!(file, "solid overhang").unwrap();
+    write_cube_stl(&mut file, 4.0, 0.0);
+    write_cube_stl(&mut file, 1.0, 6.0);
+    writeln!(file, "endsolid overhang").unwrap();
+    drop(file);
+
+    let result = Command::new(env!("CARGO_BIN_EXE_lumislice"))
+        .current_dir(&workspace)
+        .arg(&stl_path)
+        .arg(&output_path)
+        .args([
+            "--supports",
+            "medium",
+            "--resolution-x",
+            "64",
+            "--resolution-y",
+            "64",
+            "--display-mm-x",
+            "12.8",
+            "--display-mm-y",
+            "12.8",
+            "--machine-z",
+            "20",
+            "--layer-height",
+            "0.25",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "supports CLI failed\nstdout:\n{}\nstderr:\n{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+
+    let bytes = fs::read(&output_path).unwrap();
+    assert_eq!(read_u32(&bytes, 0), ctb::MAGIC_CTB_V4);
+    let layer_count = read_u32(&bytes, 0x44);
+    assert_eq!(layer_count, 28);
+    let table_offset = read_u32(&bytes, 0x40) as usize;
+    for layer_index in 0..layer_count as usize {
+        let entry = table_offset + layer_index * 36;
+        let data_offset = read_u32(&bytes, entry + 12) as usize;
+        let data_len = read_u32(&bytes, entry + 16) as usize;
+        let decoded =
+            ctb::decode_rle(&bytes[data_offset..data_offset + data_len], 64 * 64).unwrap();
+        assert!(decoded.iter().any(|&pixel| pixel == 0xFF));
+    }
+
+    fs::remove_file(stl_path).unwrap();
     fs::remove_file(output_path).unwrap();
 }

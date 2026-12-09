@@ -175,6 +175,7 @@ dependencies = [
  "lumislice-fileformats",
  "lumislice-mesh-ops",
  "lumislice-slice",
+ "lumislice-supports",
 ]
 
 [[package]]
@@ -212,6 +213,17 @@ version = "10.11.0"
 dependencies = [
  "lumislice-core",
  "thiserror",
+]
+
+[[package]]
+name = "lumislice-supports"
+version = "10.11.0"
+dependencies = [
+ "lumislice-core",
+ "lumislice-mesh-ops",
+ "lumislice-slice",
+ "manifold-rust",
+ "toml",
 ]
 
 [[package]]

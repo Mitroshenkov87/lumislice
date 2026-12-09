@@ -18,3 +18,4 @@ lumislice-core = { path = "../lumislice-core" }
 lumislice-fileformats = { path = "../lumislice-fileformats" }
 lumislice-mesh-ops = { path = "../lumislice-mesh-ops" }
 lumislice-slice = { path = "../lumislice-slice" }
+lumislice-supports = { path = "../lumislice-supports" }

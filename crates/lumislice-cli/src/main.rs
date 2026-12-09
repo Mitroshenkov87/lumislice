@@ -32,6 +32,8 @@ Options:
   --drain-hole-diameter <mm>
                           Vertical drain-hole diameter (default: 5.0)
   --infill-density <%>    Infill density for the planned lattice stage (default: 30)
+  --supports <light|medium|heavy>
+                          Add supports before slicing
   --list-printers [vendor]
                           List printer vendor, model, and id
   --format <ctb|ctb-encrypted|cbddlp>
@@ -75,6 +77,7 @@ struct Config {
     drain_holes: bool,
     drain_hole_diameter_mm: f32,
     infill_density_percent: f32,
+    supports: Option<lumislice_supports::SupportLevel>,
     format: OutputFormat,
     encryption_material: Option<PathBuf>,
 }
@@ -106,6 +109,7 @@ impl Default for Config {
             drain_holes: false,
             drain_hole_diameter_mm: 5.0,
             infill_density_percent: 30.0,
+            supports: None,
             format: OutputFormat::Ctb,
             encryption_material: None,
         }
@@ -133,6 +137,7 @@ struct ArgumentOverrides {
     drain_holes: bool,
     drain_hole_diameter_mm: Option<f32>,
     infill_density_percent: Option<f32>,
+    supports: Option<lumislice_supports::SupportLevel>,
     format: Option<OutputFormat>,
     encryption_material: Option<PathBuf>,
 }
@@ -189,6 +194,9 @@ fn run() -> Result<(), Box<dyn Error>> {
         ];
         let hole = lumislice_mesh_ops::DrainHole::new(center, hole_lo[2] - 1.0, hole_hi[2] + 1.0);
         mesh = lumislice_mesh_ops::drain_holes(&mesh, config.drain_hole_diameter_mm, &[hole])?;
+    }
+    if let Some(level) = config.supports {
+        mesh = lumislice_supports::add_supports(&mesh, level)?;
     }
     let (lo, hi) = mesh.bounds();
     let size = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
@@ -369,6 +377,13 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Option<Config>, 
                 "--infill-density" => {
                     overrides.infill_density_percent = Some(percentage_f32(name, &value)?)
                 }
+                "--supports" => {
+                    overrides.supports = Some(
+                        value
+                            .parse()
+                            .map_err(|error: lumislice_core::Error| error.to_string())?,
+                    );
+                }
                 "--printer" => overrides.printer = Some(value),
                 "--printer-file" => overrides.printer_file = Some(PathBuf::from(value)),
                 "--format" => {
@@ -484,6 +499,9 @@ fn resolve_profiles(config: &mut Config, overrides: ArgumentOverrides) -> Result
     }
     if let Some(value) = overrides.infill_density_percent {
         config.infill_density_percent = value;
+    }
+    if overrides.supports.is_some() {
+        config.supports = overrides.supports;
     }
     if overrides.encryption_material.is_some() {
         config.encryption_material = overrides.encryption_material;
@@ -774,6 +792,8 @@ mod tests {
             "4".into(),
             "--infill-density".into(),
             "35".into(),
+            "--supports".into(),
+            "medium".into(),
         ])
         .unwrap()
         .unwrap();
@@ -782,6 +802,10 @@ mod tests {
         assert_eq!(configured.wall_thickness_mm, 2.5);
         assert_eq!(configured.drain_hole_diameter_mm, 4.0);
         assert_eq!(configured.infill_density_percent, 35.0);
+        assert_eq!(
+            configured.supports,
+            Some(lumislice_supports::SupportLevel::Medium)
+        );
     }
 
     #[test]

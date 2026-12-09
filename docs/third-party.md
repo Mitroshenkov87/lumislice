@@ -41,6 +41,10 @@ These versions come from `Cargo.lock` and `cargo tree --format "{p} {l}"`. Licen
 
 An automated `cargo deny check licenses` run was attempted, but cargo-deny could not be compiled in this environment because the Rust GNU linker could not find `dlltool.exe`. The verified fallback is `cargo tree --format "{p} {l}"` plus the complete license list above; no MSYS2 or other toolchain components are required by the project.
 
+## Support generation
+
+`lumislice-supports` uses the same **manifold-rust** component for support-body and raft boolean unions. Support profiles are loaded from the repository's deduplicated TOML tables; no additional geometry package is required. The detection code uses triangle normals, centroid contact points, and connected components instead of a ray-casting library, so `parry3d` is not added.
+
 ## Existing workspace dependencies
 
 The workspace also uses `byteorder`, `thiserror`, `aes`, `sha2`, `serde`, and `toml`, together with their transitive dependencies. Their package metadata lists MIT OR Apache-2.0, MIT, Apache-2.0, Unlicense OR MIT, and Unicode-3.0 license terms. The complete dependency tree is checked in every dependency update.

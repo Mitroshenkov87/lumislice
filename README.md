@@ -111,6 +111,14 @@ cargo run --release -p lumislice-cli -- assets/cube.stl hollow-cube.ctb --hollow
 
 `--infill-density` accepts a percentage for the planned lattice-infill stage. The current mesh pipeline performs hollowing and drain-hole subtraction before layer generation.
 
+Add medium supports using the embedded support profiles:
+
+```sh
+cargo run --release -p lumislice-cli -- model.stl supported.ctb --supports medium
+```
+
+`light` and `heavy` select the corresponding profile dimensions.
+
 ## Encrypted CTB
 
 Use `--format ctb-encrypted` to write a self-contained encrypted CTB v5 file that
