@@ -68,9 +68,9 @@ default_light_off_delay_s = 0.5
 default_resin_density_g_ml = 1.1
 default_resin_cost_per_kg = 30
 [[printer]]
-id = "anycubic-default"
+id = "anycubic-photon-m3-premium"
 vendor = "Anycubic"
-model = "Default"
+model = "Photon M3 Premium"
 resolution_x = 7680
 resolution_y = 4320
 display_mm_x = 218.88
