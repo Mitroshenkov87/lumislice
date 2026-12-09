@@ -30,14 +30,6 @@ enum SliceScope {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum TransformMode {
-    #[default]
-    Move,
-    Rotate,
-    Scale,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum ViewMode {
     #[default]
     Model,
@@ -80,8 +72,9 @@ pub struct LumisliceApp {
     scene: Scene,
     slice_scope: SliceScope,
     transform_edit_active: bool,
-    transform_mode: TransformMode,
-    open_transform_section: bool,
+    transform_mode: viewport::GizmoMode,
+    gizmo_state: viewport::GizmoState,
+    panels: layout::EditorPanels,
     wall_thickness: f32,
     drain: bool,
     drain_diameter: f32,
@@ -154,8 +147,9 @@ impl LumisliceApp {
             scene: Scene::default(),
             slice_scope: SliceScope::default(),
             transform_edit_active: false,
-            transform_mode: TransformMode::default(),
-            open_transform_section: false,
+            transform_mode: viewport::GizmoMode::default(),
+            gizmo_state: viewport::GizmoState::default(),
+            panels: layout::EditorPanels::default(),
             wall_thickness: 2.0,
             drain: true,
             drain_diameter: 5.0,
@@ -312,6 +306,34 @@ impl LumisliceApp {
         }
     }
 
+    fn auto_orient_selected(&mut self) {
+        let result = self.scene.auto_orient_selected();
+        self.finish_transform(result);
+    }
+
+    fn fit_selected_to_plate(&mut self) {
+        let plate = [self.printer().display_mm_x, self.printer().display_mm_y];
+        let result = self.scene.fit_selected_to_plate(plate);
+        self.finish_transform(result);
+    }
+
+    fn rotate_selected_90(&mut self, axis: usize) {
+        let result = self.scene.rotate_selected_90(axis);
+        self.finish_transform(result);
+    }
+
+    fn finish_transform(&mut self, result: Result<bool, String>) {
+        match result {
+            Ok(true) => {
+                self.invalidate_job();
+                self.status = self.t(Text::Ready).to_owned();
+                self.status_is_error = false;
+            }
+            Ok(false) => {}
+            Err(error) => self.set_error(error),
+        }
+    }
+
     fn auto_arrange(&mut self) {
         let plate = [self.printer().display_mm_x, self.printer().display_mm_y];
         match self.scene.auto_arrange(plate) {
@@ -364,12 +386,11 @@ impl LumisliceApp {
             Command::Delete => self.delete_selected(),
             Command::Move | Command::Rotate | Command::Scale => {
                 self.transform_mode = match command {
-                    Command::Move => TransformMode::Move,
-                    Command::Rotate => TransformMode::Rotate,
-                    Command::Scale => TransformMode::Scale,
+                    Command::Move => viewport::GizmoMode::Move,
+                    Command::Rotate => viewport::GizmoMode::Rotate,
+                    Command::Scale => viewport::GizmoMode::Scale,
                     _ => unreachable!(),
                 };
-                self.open_transform_section = true;
             }
             Command::DropOnPlate => self.drop_selected_on_plate(),
             Command::AutoArrange => self.auto_arrange(),
@@ -707,7 +728,7 @@ impl LumisliceApp {
     fn menu_bar(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         layout::menu_bar().show(ui, |ui| {
-            ui.horizontal(|ui| {
+            egui::MenuBar::new().ui(ui, |ui| {
                 ui.label(
                     RichText::new("Lumislice")
                         .size(18.0)
@@ -965,8 +986,39 @@ impl LumisliceApp {
 
     fn controls(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
-        let open_transform = std::mem::take(&mut self.open_transform_section).then_some(true);
-        layout::controls().show(ui, |ui| {
+        let mut panel_open = self.panels.right_open;
+        let mut toggle_panel = false;
+        layout::controls(ui, &mut panel_open, |ui, expanded| {
+            if !expanded {
+                ui.vertical_centered(|ui| {
+                    ui.add_space(10.0);
+                    if ui
+                        .button(RichText::new("◀").size(20.0).color(theme::TEXT))
+                        .on_hover_text(self.t(Text::ShowPanel))
+                        .clicked()
+                    {
+                        toggle_panel = true;
+                    }
+                });
+                return;
+            }
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(self.t(Text::Settings))
+                        .color(theme::TEXT)
+                        .strong(),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui
+                        .button(RichText::new("→").color(theme::TEXT))
+                        .on_hover_text(self.t(Text::HidePanel))
+                        .clicked()
+                    {
+                        toggle_panel = true;
+                    }
+                });
+            });
+            ui.separator();
             egui::ScrollArea::vertical()
                 .id_salt("controls-scroll")
                 .auto_shrink([false, false])
@@ -974,86 +1026,119 @@ impl LumisliceApp {
                     layout::section(
                         ui,
                         "scene-section",
-                        RichText::new(self.t(Text::ModelScene))
+                        RichText::new(self.t(Text::Models))
                             .color(theme::TEXT)
                             .strong(),
                         true,
                         None,
                         |ui| self.scene_controls(ui),
                     );
-                    layout::section(
+                    self.printer_simple_controls(ui);
+                    ui.add_space(8.0);
+                    self.primary_actions(ui, &ctx);
+                    ui.add_space(8.0);
+                    let advanced_open = self.panels.advanced_open;
+                    let response = layout::section(
                         ui,
-                        "transform-section",
-                        RichText::new(self.t(Text::Transform))
-                            .color(theme::TEXT)
-                            .strong(),
-                        true,
-                        open_transform,
-                        |ui| self.transform_section(ui),
-                    );
-                    layout::section(
-                        ui,
-                        "printer-section",
-                        RichText::new(self.t(Text::Printer))
+                        "advanced-section",
+                        RichText::new(self.t(Text::Advanced))
                             .color(theme::TEXT)
                             .strong(),
                         false,
-                        None,
-                        |ui| self.printer_controls(ui),
+                        Some(advanced_open),
+                        |ui| self.advanced_controls(ui, &ctx),
                     );
-                    layout::section(
-                        ui,
-                        "hollow-section",
-                        RichText::new(self.t(Text::Hollow))
-                            .color(theme::TEXT)
-                            .strong(),
-                        false,
-                        None,
-                        |ui| self.hollow_controls(ui, &ctx),
-                    );
-                    layout::section(
-                        ui,
-                        "supports-section",
-                        RichText::new(self.t(Text::Supports))
-                            .color(theme::TEXT)
-                            .strong(),
-                        false,
-                        None,
-                        |ui| self.supports_controls(ui, &ctx),
-                    );
-                    layout::section(
-                        ui,
-                        "overhang-section",
-                        RichText::new(self.t(Text::ShowOverhangs))
-                            .color(theme::TEXT)
-                            .strong(),
-                        true,
-                        None,
-                        |ui| self.overhang_controls(ui),
-                    );
-                    layout::section(
-                        ui,
-                        "print-settings-section",
-                        RichText::new(self.t(Text::PrintSettings))
-                            .color(theme::TEXT)
-                            .strong(),
-                        false,
-                        None,
-                        |ui| self.print_settings_controls(ui),
-                    );
-                    layout::section(
-                        ui,
-                        "slice-export-section",
-                        RichText::new(self.t(Text::SliceExport))
-                            .color(theme::TEXT)
-                            .strong(),
-                        true,
-                        None,
-                        |ui| self.output_controls(ui, &ctx),
-                    );
+                    if response.header_response.clicked() {
+                        self.panels.toggle_advanced();
+                    }
                     ui.add_space(12.0);
                 });
         });
+        if toggle_panel {
+            panel_open = !panel_open;
+        }
+        self.panels.right_open = panel_open;
+    }
+
+    fn primary_actions(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        for (label, hint, command) in [
+            (Text::Hollow, Text::HollowHint, Command::Hollow),
+            (Text::Supports, Text::SupportsHint, Command::Supports),
+            (Text::Slice, Text::SliceHint, Command::Slice),
+        ] {
+            if theme::primary_button(
+                ui,
+                self.t(label),
+                self.command_enabled(command),
+                Some(egui::vec2(ui.available_width(), 38.0)),
+            )
+            .on_hover_text(self.t(hint))
+            .clicked()
+            {
+                self.execute_command(command, ctx);
+            }
+        }
+    }
+
+    fn advanced_controls(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        layout::section(
+            ui,
+            "transform-section",
+            self.t(Text::Transform),
+            false,
+            None,
+            |ui| self.transform_section(ui),
+        );
+        layout::section(
+            ui,
+            "printer-details-section",
+            self.t(Text::PrinterDetails),
+            false,
+            None,
+            |ui| self.printer_controls(ui),
+        );
+        layout::section(
+            ui,
+            "hollow-section",
+            self.t(Text::HollowDetails),
+            false,
+            None,
+            |ui| {
+                self.hollow_controls(ui, ctx);
+            },
+        );
+        layout::section(
+            ui,
+            "supports-section",
+            self.t(Text::SupportDetails),
+            false,
+            None,
+            |ui| self.supports_controls(ui, ctx),
+        );
+        layout::section(
+            ui,
+            "print-settings-section",
+            self.t(Text::PrintSettings),
+            false,
+            None,
+            |ui| self.print_settings_controls(ui),
+        );
+        layout::section(
+            ui,
+            "overhang-section",
+            self.t(Text::PreviewOptions),
+            false,
+            None,
+            |ui| self.overhang_controls(ui),
+        );
+        layout::section(
+            ui,
+            "slice-export-section",
+            self.t(Text::SliceExport),
+            false,
+            None,
+            |ui| self.output_controls(ui, ctx),
+        );
     }
 
     fn scene_controls(&mut self, ui: &mut egui::Ui) {
@@ -1101,25 +1186,6 @@ impl LumisliceApp {
                     }
                 });
         }
-        if let Some(model) = self.scene.selected_model() {
-            let (lo, hi) = model.world_bounds();
-            ui.label(format!("{}: {}", self.t(Text::Model), model.name));
-            if let Some(source) = &model.source {
-                ui.label(RichText::new(source.display().to_string()).color(theme::MUTED));
-            }
-            ui.label(format!(
-                "{}: {}",
-                self.t(Text::Triangles),
-                model.mesh.tris.len()
-            ));
-            ui.label(format!(
-                "{}: {:.1} × {:.1} × {:.1}",
-                self.t(Text::Dimensions),
-                hi[0] - lo[0],
-                hi[1] - lo[1],
-                hi[2] - lo[2]
-            ));
-        }
         let has_active = self.scene.selected_model().is_some();
         let can_edit = has_active && self.busy.is_none();
         ui.horizontal(|ui| {
@@ -1138,36 +1204,59 @@ impl LumisliceApp {
         });
     }
 
-    fn transform_section(&mut self, ui: &mut egui::Ui) {
-        let can_edit = self.scene.selected_model().is_some() && self.busy.is_none();
-        if theme::secondary_button(
-            ui,
-            self.t(Text::DropOnPlate),
-            can_edit,
-            Some(egui::vec2(ui.available_width(), 30.0)),
-        )
-        .on_hover_text(self.t(Text::DropOnPlateHint))
-        .clicked()
-        {
-            self.drop_selected_on_plate();
+    fn model_details_controls(&self, ui: &mut egui::Ui) {
+        let Some(model) = self.scene.selected_model() else {
+            return;
+        };
+        let (lo, hi) = model.world_bounds();
+        ui.label(format!("{}: {}", self.t(Text::Model), model.name));
+        if let Some(source) = &model.source {
+            ui.label(RichText::new(source.display().to_string()).color(theme::MUTED));
         }
+        ui.label(format!(
+            "{}: {}",
+            self.t(Text::Triangles),
+            model.mesh.tris.len()
+        ));
+        ui.label(format!(
+            "{}: {:.1} × {:.1} × {:.1}",
+            self.t(Text::Dimensions),
+            hi[0] - lo[0],
+            hi[1] - lo[1],
+            hi[2] - lo[2]
+        ));
+        ui.add_space(8.0);
+    }
+
+    fn transform_section(&mut self, ui: &mut egui::Ui) {
+        self.model_details_controls(ui);
+        let can_edit = self.scene.selected_model().is_some() && self.busy.is_none();
         if theme::secondary_button(
             ui,
             self.t(Text::AutoArrange),
             !self.scene.models().is_empty() && self.busy.is_none(),
-            Some(egui::vec2(ui.available_width(), 30.0)),
+            Some(egui::vec2(ui.available_width(), 32.0)),
         )
         .on_hover_text(self.t(Text::AutoArrangeHint))
         .clicked()
         {
             self.auto_arrange();
         }
-        ui.add_space(8.0);
-        self.transform_controls(ui, can_edit);
+        let exact_open = self.panels.exact_values_open;
+        let response = layout::section(
+            ui,
+            "exact-values-section",
+            self.t(Text::ExactValues),
+            false,
+            Some(exact_open),
+            |ui| self.transform_controls(ui, can_edit),
+        );
+        if response.header_response.clicked() {
+            self.panels.toggle_exact_values();
+        }
     }
 
     fn transform_controls(&mut self, ui: &mut egui::Ui, enabled: bool) {
-        // TODO: Add interactive translate, rotate, and scale gizmos to the 3D viewport.
         let Some(model) = self.scene.selected_model() else {
             return;
         };
@@ -1175,21 +1264,6 @@ impl LumisliceApp {
         let original = model.transform;
         let mut transform = original;
         let mut changed = false;
-        let move_label = self.t(Text::Move);
-        let rotate_label = self.t(Text::Rotate);
-        let scale_label = self.t(Text::Scale);
-        ui.horizontal(|ui| {
-            ui.selectable_value(&mut self.transform_mode, TransformMode::Move, move_label)
-                .on_hover_text("M");
-            ui.selectable_value(
-                &mut self.transform_mode,
-                TransformMode::Rotate,
-                rotate_label,
-            )
-            .on_hover_text("R");
-            ui.selectable_value(&mut self.transform_mode, TransformMode::Scale, scale_label)
-                .on_hover_text("S");
-        });
         ui.add_enabled_ui(enabled, |ui| {
             ui.label(self.t(Text::Position));
             changed |= vector_fields(
@@ -1289,6 +1363,33 @@ impl LumisliceApp {
             self.transform_edit_active = true;
         } else {
             self.transform_edit_active = false;
+        }
+    }
+
+    fn printer_simple_controls(&mut self, ui: &mut egui::Ui) {
+        ui.label(
+            RichText::new(self.t(Text::Printer))
+                .color(theme::TEXT)
+                .strong(),
+        );
+        let previous_printer = self.selected_printer;
+        let selected_name = self.printer().full_name();
+        egui::ComboBox::from_id_salt("simple-printer")
+            .selected_text(RichText::new(selected_name).color(theme::TEXT))
+            .width(ui.available_width())
+            .show_ui(ui, |ui| {
+                for index in self.visible_printers() {
+                    ui.selectable_value(
+                        &mut self.selected_printer,
+                        index,
+                        RichText::new(self.printers[index].full_name()).color(theme::TEXT),
+                    );
+                }
+            })
+            .response
+            .on_hover_text(self.t(Text::PrinterHint));
+        if previous_printer != self.selected_printer {
+            self.reload_printer_profile();
         }
     }
 
@@ -1825,6 +1926,53 @@ impl LumisliceApp {
         }
     }
 
+    fn transform_helpers(&mut self, ui: &mut egui::Ui) {
+        let enabled = self.scene.selected_model().is_some() && self.busy.is_none();
+        ui.horizontal_wrapped(|ui| {
+            if theme::secondary_button(
+                ui,
+                self.t(Text::DropOnPlate),
+                enabled,
+                Some(egui::vec2(0.0, 34.0)),
+            )
+            .on_hover_text(self.t(Text::DropOnPlateHint))
+            .clicked()
+            {
+                self.drop_selected_on_plate();
+            }
+            if theme::secondary_button(
+                ui,
+                self.t(Text::BestOrientation),
+                enabled,
+                Some(egui::vec2(0.0, 34.0)),
+            )
+            .on_hover_text(self.t(Text::BestOrientationHint))
+            .clicked()
+            {
+                self.auto_orient_selected();
+            }
+            for (axis, label) in ["X +90°", "Y +90°", "Z +90°"].into_iter().enumerate() {
+                if theme::secondary_button(ui, label, enabled, Some(egui::vec2(0.0, 34.0)))
+                    .on_hover_text(self.t(Text::Rotate90Hint))
+                    .clicked()
+                {
+                    self.rotate_selected_90(axis);
+                }
+            }
+            if theme::secondary_button(
+                ui,
+                self.t(Text::FitToPlate),
+                enabled,
+                Some(egui::vec2(0.0, 34.0)),
+            )
+            .on_hover_text(self.t(Text::FitToPlateHint))
+            .clicked()
+            {
+                self.fit_selected_to_plate();
+            }
+        });
+    }
+
     fn visible_printers(&self) -> Vec<usize> {
         self.printers
             .iter()
@@ -1913,15 +2061,35 @@ impl eframe::App for LumisliceApp {
             ui.separator();
             match self.view_mode {
                 ViewMode::Model => {
+                    self.transform_helpers(ui);
+                    ui.add_space(6.0);
                     let plate = [self.printer().display_mm_x, self.printer().display_mm_y];
-                    if let Some(id) = viewport::show(
+                    let event = viewport::show(
                         ui,
                         &self.scene,
                         plate,
                         &self.overhang_highlights,
                         &mut self.orbit,
-                    ) {
+                        self.transform_mode,
+                        &mut self.gizmo_state,
+                    );
+                    if let Some(id) = event.selected {
                         self.select_model(id);
+                    }
+                    if let Some(edit) = event.transform {
+                        let changed = self
+                            .scene
+                            .model(edit.id)
+                            .is_some_and(|model| model.transform != edit.transform);
+                        if changed {
+                            let result =
+                                self.scene.set_transform_coalesced(edit.id, edit.transform);
+                            if let Err(error) = result {
+                                self.set_error(error);
+                            } else {
+                                self.invalidate_job();
+                            }
+                        }
                     }
                 }
                 ViewMode::Layers => self.layer_preview_view(ui),

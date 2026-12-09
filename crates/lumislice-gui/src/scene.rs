@@ -257,6 +257,44 @@ impl Scene {
         Ok(true)
     }
 
+    pub fn rotate_selected_90(&mut self, axis: usize) -> Result<bool, String> {
+        if axis >= 3 {
+            return Err("Invalid rotation axis".into());
+        }
+        let Some(model) = self.selected_model() else {
+            return Ok(false);
+        };
+        let id = model.id;
+        let mut transform = model.transform;
+        transform.rotation_deg[axis] += 90.0;
+        self.set_transform(id, transform)?;
+        Ok(true)
+    }
+
+    pub fn auto_orient_selected(&mut self) -> Result<bool, String> {
+        let Some(model) = self.selected_model() else {
+            return Ok(false);
+        };
+        let id = model.id;
+        let mut transform = model.transform;
+        transform.rotation_deg = best_orientation(&model.mesh);
+        let oriented = transform_mesh(&model.mesh, transform);
+        let (lo, _) = oriented.bounds();
+        transform.position[2] -= lo[2];
+        self.set_transform(id, transform)?;
+        Ok(true)
+    }
+
+    pub fn fit_selected_to_plate(&mut self, plate: [f32; 2]) -> Result<bool, String> {
+        let Some(model) = self.selected_model() else {
+            return Ok(false);
+        };
+        let id = model.id;
+        let transform = fit_to_plate(&model.mesh, model.transform, plate)?;
+        self.set_transform(id, transform)?;
+        Ok(true)
+    }
+
     pub fn auto_arrange(&mut self, plate: [f32; 2]) -> Result<(), String> {
         if !plate
             .iter()
@@ -404,6 +442,121 @@ impl Scene {
         self.next_id += 1;
         self.next_id
     }
+}
+
+fn fit_to_plate(mesh: &Mesh, original: Transform, plate: [f32; 2]) -> Result<Transform, String> {
+    if !plate
+        .iter()
+        .all(|dimension| dimension.is_finite() && *dimension > LAYOUT_MARGIN_MM * 2.0)
+    {
+        return Err("The build plate is too small".into());
+    }
+    let (lo, hi) = bounds_for_transform(mesh, original);
+    let size = [hi[0] - lo[0], hi[1] - lo[1]];
+    if !size
+        .iter()
+        .all(|dimension| dimension.is_finite() && *dimension >= 0.0)
+    {
+        return Err("The model has invalid bounds".into());
+    }
+    let available = [
+        plate[0] - LAYOUT_MARGIN_MM * 2.0,
+        plate[1] - LAYOUT_MARGIN_MM * 2.0,
+    ];
+    let scale_factor = (0..2)
+        .filter(|axis| size[*axis] > BOUNDS_EPSILON_MM)
+        .map(|axis| available[axis] / size[axis])
+        .fold(f32::INFINITY, f32::min);
+    let scale_factor = if scale_factor.is_finite() {
+        scale_factor
+    } else {
+        1.0
+    };
+    let mut transform = original;
+    for scale in &mut transform.scale_percent {
+        *scale *= scale_factor;
+    }
+    transform.validate()?;
+    let (fitted_lo, fitted_hi) = bounds_for_transform(mesh, transform);
+    transform.position[0] += plate[0] * 0.5 - (fitted_lo[0] + fitted_hi[0]) * 0.5;
+    transform.position[1] += plate[1] * 0.5 - (fitted_lo[1] + fitted_hi[1]) * 0.5;
+    transform.position[2] -= fitted_lo[2];
+    Ok(transform)
+}
+
+fn best_orientation(mesh: &Mesh) -> Vec3 {
+    let mut candidates = vec![[0.0; 3]];
+    for axis in 0..2 {
+        for angle in [-60.0, -45.0, -30.0, 30.0, 45.0, 60.0, 90.0, 180.0] {
+            let mut rotation = [0.0; 3];
+            rotation[axis] = angle;
+            candidates.push(rotation);
+        }
+    }
+    for (x, y) in [(45.0, 45.0), (45.0, -45.0), (-45.0, 45.0), (-45.0, -45.0)] {
+        candidates.push([x, y, 0.0]);
+    }
+
+    let mut best = [0.0; 3];
+    let mut best_score = f32::INFINITY;
+    for rotation in candidates {
+        let transform = Transform {
+            rotation_deg: rotation,
+            ..Transform::default()
+        };
+        let score = orientation_score(&transform_mesh(mesh, transform));
+        if score < best_score {
+            best = rotation;
+            best_score = score;
+        }
+    }
+    best
+}
+
+fn orientation_score(mesh: &Mesh) -> f32 {
+    if mesh.tris.is_empty() {
+        return 0.0;
+    }
+    let (lo, hi) = mesh.bounds();
+    let height = (hi[2] - lo[2]).max(1.0);
+    mesh.tris
+        .iter()
+        .map(|triangle| {
+            let normal = cross_product(
+                subtract(triangle[1], triangle[0]),
+                subtract(triangle[2], triangle[0]),
+            );
+            let double_area = vector_length(normal);
+            if double_area <= f32::EPSILON {
+                return 0.0;
+            }
+            let downward = -normal[2] / double_area;
+            let center_z = (triangle[0][2] + triangle[1][2] + triangle[2][2]) / 3.0;
+            let above_plate = (center_z - lo[2] - 0.05).max(0.0) / height;
+            let area = double_area * 0.5;
+            area * downward.max(0.0).powi(2) * above_plate * (1.0 + above_plate)
+        })
+        .sum()
+}
+
+fn subtract(a: Vec3, b: Vec3) -> Vec3 {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+
+fn cross_product(a: Vec3, b: Vec3) -> Vec3 {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
+
+fn vector_length(value: Vec3) -> f32 {
+    value
+        .iter()
+        .map(|component| component * component)
+        .sum::<f32>()
+        .sqrt()
 }
 
 pub fn transform_mesh(mesh: &Mesh, transform: Transform) -> Mesh {
@@ -682,5 +835,61 @@ mod tests {
         assert_eq!(scene.selected_model().unwrap().transform, original);
         assert!(scene.redo());
         assert_eq!(scene.selected_model().unwrap().transform, first);
+    }
+
+    #[test]
+    fn fit_to_plate_scales_uniformly_centers_and_drops_the_model() {
+        let mut scene = Scene::default();
+        let id = add_cube(&mut scene, "Cube");
+        let mut transform = scene.selected_model().unwrap().transform;
+        transform.scale_percent = [200.0, 100.0, 50.0];
+        transform.position[2] = 8.0;
+        scene.set_transform(id, transform).unwrap();
+        assert!(scene.fit_selected_to_plate([12.0, 14.0]).unwrap());
+        let model = scene.selected_model().unwrap();
+        assert_eq!(model.transform.scale_percent, [80.0, 40.0, 20.0]);
+        let (lo, hi) = model.world_bounds();
+        assert_vec3_near(lo, [2.0, 5.0, 0.0]);
+        assert_vec3_near(hi, [10.0, 9.0, 2.0]);
+        assert!(scene.undo());
+        assert_eq!(scene.selected_model().unwrap().transform, transform);
+    }
+
+    #[test]
+    fn quarter_turn_helpers_rotate_the_requested_axis() {
+        let mut scene = Scene::default();
+        let id = add_cube(&mut scene, "Cube");
+        for axis in 0..3 {
+            assert!(scene.rotate_selected_90(axis).unwrap());
+            assert_eq!(
+                scene.selected_model().unwrap().transform.rotation_deg[axis],
+                90.0
+            );
+            assert!(scene.undo());
+        }
+        assert!(scene.rotate_selected_90(3).is_err());
+        assert!(scene.model(id).is_some());
+    }
+
+    #[test]
+    fn auto_orientation_reduces_weighted_overhangs_and_rests_on_plate() {
+        let mesh = Arc::new(Mesh {
+            tris: vec![
+                [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0]],
+                [[0.0, 0.0, 10.0], [0.0, 10.0, 10.0], [10.0, 0.0, 10.0]],
+            ],
+        });
+        let before = orientation_score(&mesh);
+        let mut scene = Scene::default();
+        scene.add_model("Overhang".into(), None, mesh, [100.0, 100.0]);
+        assert!(scene.auto_orient_selected().unwrap());
+        let model = scene.selected_model().unwrap();
+        let after = orientation_score(&model.world_mesh());
+        assert!(after < before, "score did not improve: {before} -> {after}");
+        assert!(model.world_bounds().0[2].abs() < 0.0001);
+        assert!(
+            model.transform.rotation_deg[0].abs() > 0.0
+                || model.transform.rotation_deg[1].abs() > 0.0
+        );
     }
 }

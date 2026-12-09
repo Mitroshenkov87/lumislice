@@ -1,5 +1,5 @@
 use crate::analysis::{FaceHighlight, HighlightMap};
-use crate::scene::{ModelId, Scene, SceneModel};
+use crate::scene::{ModelId, Scene, SceneModel, Transform};
 use crate::theme;
 use eframe::egui::{self, PaintCallbackInfo};
 use eframe::egui_wgpu::{self, wgpu};
@@ -12,6 +12,7 @@ pub struct Orbit {
     pub yaw: f32,
     pub pitch: f32,
     pub zoom: f32,
+    pub pan: [f32; 3],
 }
 
 impl Default for Orbit {
@@ -20,8 +21,64 @@ impl Default for Orbit {
             yaw: -2.35,
             pitch: 0.65,
             zoom: 1.0,
+            pan: [0.0; 3],
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum GizmoMode {
+    #[default]
+    Move,
+    Rotate,
+    Scale,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct TransformEdit {
+    pub id: ModelId,
+    pub transform: Transform,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ViewportEvent {
+    pub selected: Option<ModelId>,
+    pub transform: Option<TransformEdit>,
+}
+
+#[derive(Clone, Copy, Debug)]
+enum GizmoHit {
+    Move(Option<usize>),
+    Rotate(usize),
+    Scale,
+}
+
+#[derive(Clone, Copy, Debug)]
+enum GizmoDrag {
+    Move {
+        id: ModelId,
+        original: Transform,
+        start: [f32; 3],
+        axis: Option<usize>,
+    },
+    Rotate {
+        id: ModelId,
+        original: Transform,
+        axis: usize,
+        center: [f32; 3],
+        start_angle: f32,
+    },
+    Scale {
+        id: ModelId,
+        original: Transform,
+        center: egui::Pos2,
+        start_distance: f32,
+    },
+}
+
+#[derive(Default)]
+pub struct GizmoState {
+    drag: Option<GizmoDrag>,
 }
 
 #[repr(C)]
@@ -137,29 +194,84 @@ pub fn show(
     plate: [f32; 2],
     highlights: &Arc<HighlightMap>,
     orbit: &mut Orbit,
-) -> Option<ModelId> {
+    mode: GizmoMode,
+    state: &mut GizmoState,
+) -> ViewportEvent {
     let available = ui.available_size().max(egui::vec2(240.0, 240.0));
     let (rect, response) = ui.allocate_exact_size(available, egui::Sense::click_and_drag());
+    let aspect = rect.width() / rect.height().max(1.0);
+    let previous_camera = Camera::new(plate, scene.models(), *orbit, aspect);
     let drag = response.drag_motion();
-    orbit.yaw += drag.x * 0.008;
-    orbit.pitch = (orbit.pitch - drag.y * 0.008).clamp(0.12, 1.45);
+    if response.dragged_by(egui::PointerButton::Secondary) {
+        orbit.yaw += drag.x * 0.008;
+        orbit.pitch = (orbit.pitch - drag.y * 0.008).clamp(0.12, 1.45);
+    }
+    if response.dragged_by(egui::PointerButton::Middle) {
+        let world_per_pixel = previous_camera.world_per_pixel(rect);
+        orbit.pan = add(
+            orbit.pan,
+            add(
+                scale(previous_camera.right, -drag.x * world_per_pixel),
+                scale(previous_camera.up, drag.y * world_per_pixel),
+            ),
+        );
+    }
+    let camera = Camera::new(plate, scene.models(), *orbit, aspect);
+    let modifiers = ui.input(|input| input.modifiers);
+    let mut event = ViewportEvent::default();
+
     if response.hovered() {
         let scroll = ui.input(|input| input.smooth_scroll_delta.y);
-        orbit.zoom = (orbit.zoom * (scroll * 0.001).exp()).clamp(0.35, 4.0);
-    }
-    let camera = Camera::new(
-        plate,
-        scene.models(),
-        *orbit,
-        rect.width() / rect.height().max(1.0),
-    );
-    let picked = if response.clicked() {
-        response
-            .interact_pointer_pos()
+        let pointer = ui.input(|input| input.pointer.latest_pos());
+        let over_selected = pointer
             .and_then(|position| pick_model(scene.models(), &camera, rect, position))
-    } else {
-        None
-    };
+            .is_some_and(|id| scene.selected() == Some(id));
+        if modifiers.ctrl && over_selected && scroll.abs() > f32::EPSILON {
+            if let Some(model) = scene.selected_model() {
+                let mut transform = model.transform;
+                transform.scale_percent =
+                    uniform_scale(1.0, (scroll * 0.002).exp(), transform.scale_percent);
+                event.transform = Some(TransformEdit {
+                    id: model.id,
+                    transform,
+                });
+            }
+        } else {
+            orbit.zoom = (orbit.zoom * (scroll * 0.001).exp()).clamp(0.35, 4.0);
+        }
+    }
+
+    let camera = Camera::new(plate, scene.models(), *orbit, aspect);
+    let gizmo = GizmoGeometry::new(scene.selected_model(), &camera, rect, mode, modifiers.shift);
+    if response.drag_started_by(egui::PointerButton::Primary) {
+        if let Some(position) = response.interact_pointer_pos() {
+            begin_gizmo_drag(
+                scene,
+                &camera,
+                rect,
+                mode,
+                modifiers.shift,
+                gizmo.as_ref(),
+                position,
+                state,
+                &mut event,
+            );
+        }
+    }
+    if response.dragged_by(egui::PointerButton::Primary) {
+        if let (Some(drag), Some(position)) = (state.drag, response.interact_pointer_pos()) {
+            event.transform = update_gizmo_drag(drag, &camera, rect, position);
+        }
+    }
+    if response.clicked() {
+        event.selected = response
+            .interact_pointer_pos()
+            .and_then(|position| pick_model(scene.models(), &camera, rect, position));
+    }
+    if response.drag_stopped_by(egui::PointerButton::Primary) {
+        state.drag = None;
+    }
+
     ui.painter().rect_filled(rect, 10.0, theme::VIEWPORT);
     ui.painter().add(egui_wgpu::Callback::new_paint_callback(
         rect,
@@ -169,10 +281,13 @@ pub fn show(
             plate,
             highlights: Arc::clone(highlights),
             orbit: *orbit,
-            aspect: rect.width() / rect.height().max(1.0),
+            aspect,
         },
     ));
-    picked
+    if let Some(gizmo) = gizmo {
+        paint_gizmo(ui.painter(), &gizmo, mode, modifiers.shift);
+    }
+    event
 }
 
 struct ViewportCallback {
@@ -247,6 +362,7 @@ struct Camera {
     forward: [f32; 3],
     right: [f32; 3],
     up: [f32; 3],
+    distance: f32,
     fov_y: f32,
     view_projection: [f32; 16],
 }
@@ -258,7 +374,10 @@ impl Camera {
             .map(|model| model.world_bounds().1[2])
             .fold(0.0_f32, f32::max);
         let scene_size = plate[0].max(plate[1]).max(model_height * 1.5);
-        let target = [plate[0] * 0.5, plate[1] * 0.5, model_height * 0.15];
+        let target = add(
+            [plate[0] * 0.5, plate[1] * 0.5, model_height * 0.15],
+            orbit.pan,
+        );
         let distance = scene_size * 1.75 / orbit.zoom;
         let eye = add(
             target,
@@ -279,6 +398,7 @@ impl Camera {
             forward,
             right,
             up,
+            distance,
             fov_y,
             view_projection: multiply(projection, view),
         }
@@ -286,6 +406,26 @@ impl Camera {
 
     fn depth(&self, point: [f32; 3]) -> f32 {
         dot(sub(point, self.eye), self.forward)
+    }
+
+    fn world_per_pixel(&self, rect: egui::Rect) -> f32 {
+        2.0 * self.distance * (self.fov_y * 0.5).tan() / rect.height().max(1.0)
+    }
+
+    fn project(&self, rect: egui::Rect, point: [f32; 3]) -> Option<egui::Pos2> {
+        let matrix = self.view_projection;
+        let clip = [
+            matrix[0] * point[0] + matrix[4] * point[1] + matrix[8] * point[2] + matrix[12],
+            matrix[1] * point[0] + matrix[5] * point[1] + matrix[9] * point[2] + matrix[13],
+            matrix[3] * point[0] + matrix[7] * point[1] + matrix[11] * point[2] + matrix[15],
+        ];
+        if clip[2] <= f32::EPSILON {
+            return None;
+        }
+        Some(egui::pos2(
+            rect.left() + (clip[0] / clip[2] * 0.5 + 0.5) * rect.width(),
+            rect.top() + (0.5 - clip[1] / clip[2] * 0.5) * rect.height(),
+        ))
     }
 
     fn ray(&self, rect: egui::Rect, position: egui::Pos2, aspect: f32) -> [f32; 3] {
@@ -300,6 +440,373 @@ impl Camera {
             ),
         ))
     }
+}
+
+struct GizmoGeometry {
+    center_world: [f32; 3],
+    center_screen: egui::Pos2,
+    mode: GizmoMode,
+    shift: bool,
+    rings: [Vec<egui::Pos2>; 3],
+    arrows: [[egui::Pos2; 2]; 2],
+    handles: Vec<egui::Pos2>,
+}
+
+impl GizmoGeometry {
+    fn new(
+        model: Option<&SceneModel>,
+        camera: &Camera,
+        rect: egui::Rect,
+        mode: GizmoMode,
+        shift: bool,
+    ) -> Option<Self> {
+        let model = model?;
+        let center_world = model.transform.position;
+        let center_screen = camera.project(rect, center_world)?;
+        let (lo, hi) = model.world_bounds();
+        let model_size = (0..3)
+            .map(|axis| hi[axis] - lo[axis])
+            .fold(0.0_f32, f32::max);
+        let radius =
+            (model_size * 0.75).max(camera.depth(center_world) * (camera.fov_y * 0.5).tan() * 0.22);
+        let rings = std::array::from_fn(|axis| {
+            let (_, u, v) = axis_basis(axis);
+            (0..=64)
+                .filter_map(|index| {
+                    let angle = index as f32 / 64.0 * std::f32::consts::TAU;
+                    let point = add(
+                        center_world,
+                        add(
+                            scale(u, radius * angle.cos()),
+                            scale(v, radius * angle.sin()),
+                        ),
+                    );
+                    camera.project(rect, point)
+                })
+                .collect()
+        });
+        let arrows = std::array::from_fn(|axis| {
+            let mut direction = [0.0; 3];
+            direction[axis] = radius;
+            let end = camera
+                .project(rect, add(center_world, direction))
+                .unwrap_or(center_screen);
+            [center_screen, end]
+        });
+        let mut handles = Vec::with_capacity(8);
+        for x in [lo[0], hi[0]] {
+            for y in [lo[1], hi[1]] {
+                for z in [lo[2], hi[2]] {
+                    if let Some(position) = camera.project(rect, [x, y, z]) {
+                        handles.push(position);
+                    }
+                }
+            }
+        }
+        Some(Self {
+            center_world,
+            center_screen,
+            mode,
+            shift,
+            rings,
+            arrows,
+            handles,
+        })
+    }
+
+    fn hit(&self, position: egui::Pos2) -> Option<GizmoHit> {
+        if self.mode != GizmoMode::Rotate
+            && !self.shift
+            && self
+                .handles
+                .iter()
+                .any(|handle| handle.distance(position) <= 11.0)
+        {
+            return Some(GizmoHit::Scale);
+        }
+        if self.mode == GizmoMode::Rotate || self.shift {
+            let ring_hit = self
+                .rings
+                .iter()
+                .enumerate()
+                .filter_map(|(axis, points)| {
+                    points
+                        .windows(2)
+                        .map(|segment| line_distance(position, segment[0], segment[1]))
+                        .min_by(f32::total_cmp)
+                        .map(|distance| (distance, axis))
+                })
+                .min_by(|left, right| left.0.total_cmp(&right.0));
+            if let Some((distance, axis)) = ring_hit {
+                if distance <= 10.0 {
+                    return Some(GizmoHit::Rotate(axis));
+                }
+            }
+        }
+        if self.mode == GizmoMode::Move && !self.shift {
+            for (axis, arrow) in self.arrows.iter().enumerate() {
+                if line_distance(position, arrow[0], arrow[1]) <= 10.0 {
+                    return Some(GizmoHit::Move(Some(axis)));
+                }
+            }
+        }
+        None
+    }
+}
+
+fn paint_gizmo(painter: &egui::Painter, gizmo: &GizmoGeometry, mode: GizmoMode, shift: bool) {
+    if mode == GizmoMode::Move && !shift {
+        for (axis, arrow) in gizmo.arrows.iter().enumerate() {
+            paint_arrow(painter, arrow[0], arrow[1], axis_color(axis));
+        }
+    }
+    if mode == GizmoMode::Rotate || shift {
+        for (axis, points) in gizmo.rings.iter().enumerate() {
+            painter.add(egui::Shape::line(
+                points.clone(),
+                egui::Stroke::new(3.0, axis_color(axis)),
+            ));
+        }
+        painter.circle_filled(gizmo.center_screen, 5.0, theme::TEXT);
+    }
+    if mode != GizmoMode::Rotate && !shift {
+        for handle in &gizmo.handles {
+            painter.rect_filled(
+                egui::Rect::from_center_size(*handle, egui::vec2(13.0, 13.0)),
+                2.0,
+                theme::TEXT,
+            );
+            painter.rect_stroke(
+                egui::Rect::from_center_size(*handle, egui::vec2(13.0, 13.0)),
+                2.0,
+                egui::Stroke::new(1.5, theme::GOLD_DARK),
+                egui::StrokeKind::Inside,
+            );
+        }
+    }
+}
+
+fn paint_arrow(painter: &egui::Painter, start: egui::Pos2, end: egui::Pos2, color: egui::Color32) {
+    let stroke = egui::Stroke::new(3.0, color);
+    painter.line_segment([start, end], stroke);
+    let direction = (end - start).normalized();
+    let side = egui::vec2(-direction.y, direction.x);
+    painter.line_segment([end, end - direction * 13.0 + side * 6.0], stroke);
+    painter.line_segment([end, end - direction * 13.0 - side * 6.0], stroke);
+}
+
+fn axis_color(axis: usize) -> egui::Color32 {
+    match axis {
+        0 => egui::Color32::from_rgb(0xF0, 0x9A, 0x88),
+        1 => egui::Color32::from_rgb(0xB4, 0xD6, 0x8A),
+        _ => egui::Color32::from_rgb(0x91, 0xB7, 0xE3),
+    }
+}
+
+fn line_distance(point: egui::Pos2, start: egui::Pos2, end: egui::Pos2) -> f32 {
+    let segment = end - start;
+    let fraction = if segment.length_sq() > f32::EPSILON {
+        ((point - start).dot(segment) / segment.length_sq()).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    (point - (start + segment * fraction)).length()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn begin_gizmo_drag(
+    scene: &Scene,
+    camera: &Camera,
+    rect: egui::Rect,
+    mode: GizmoMode,
+    shift: bool,
+    gizmo: Option<&GizmoGeometry>,
+    position: egui::Pos2,
+    state: &mut GizmoState,
+    event: &mut ViewportEvent,
+) {
+    let hit = gizmo.and_then(|gizmo| gizmo.hit(position));
+    let picked = if hit.is_some() {
+        scene.selected()
+    } else {
+        pick_model(scene.models(), camera, rect, position)
+    };
+    let Some(id) = picked else {
+        return;
+    };
+    let Some(model) = scene.model(id) else {
+        return;
+    };
+    event.selected = Some(id);
+    let original = model.transform;
+    let operation = if shift {
+        Some(GizmoHit::Rotate(match hit {
+            Some(GizmoHit::Rotate(axis)) => axis,
+            _ => 2,
+        }))
+    } else {
+        hit.or(match mode {
+            GizmoMode::Move => Some(GizmoHit::Move(None)),
+            GizmoMode::Rotate => Some(GizmoHit::Rotate(2)),
+            GizmoMode::Scale => Some(GizmoHit::Scale),
+        })
+    };
+    state.drag = match operation {
+        Some(GizmoHit::Move(axis)) => ray_plane(camera, rect, position, [0.0, 0.0, 1.0], [0.0; 3])
+            .map(|start| GizmoDrag::Move {
+                id,
+                original,
+                start,
+                axis,
+            }),
+        Some(GizmoHit::Rotate(axis)) => {
+            let center = gizmo.map_or(original.position, |gizmo| gizmo.center_world);
+            rotation_pointer_angle(camera, rect, position, center, axis).map(|start_angle| {
+                GizmoDrag::Rotate {
+                    id,
+                    original,
+                    axis,
+                    center,
+                    start_angle,
+                }
+            })
+        }
+        Some(GizmoHit::Scale) => {
+            let center = gizmo.map_or(rect.center(), |gizmo| gizmo.center_screen);
+            Some(GizmoDrag::Scale {
+                id,
+                original,
+                center,
+                start_distance: center.distance(position).max(1.0),
+            })
+        }
+        None => None,
+    };
+}
+
+fn update_gizmo_drag(
+    drag: GizmoDrag,
+    camera: &Camera,
+    rect: egui::Rect,
+    position: egui::Pos2,
+) -> Option<TransformEdit> {
+    match drag {
+        GizmoDrag::Move {
+            id,
+            original,
+            start,
+            axis,
+        } => {
+            let current = ray_plane(camera, rect, position, [0.0, 0.0, 1.0], [0.0; 3])?;
+            let mut transform = original;
+            transform.position = table_drag_position(start, current, original.position, axis);
+            Some(TransformEdit { id, transform })
+        }
+        GizmoDrag::Rotate {
+            id,
+            original,
+            axis,
+            center,
+            start_angle,
+        } => {
+            let angle = rotation_pointer_angle(camera, rect, position, center, axis)?;
+            let delta = normalize_angle(angle - start_angle).to_degrees();
+            let mut transform = original;
+            transform.rotation_deg[axis] += snap_rotation(delta, 15.0);
+            Some(TransformEdit { id, transform })
+        }
+        GizmoDrag::Scale {
+            id,
+            original,
+            center,
+            start_distance,
+        } => {
+            let mut transform = original;
+            transform.scale_percent = uniform_scale(
+                start_distance,
+                center.distance(position),
+                original.scale_percent,
+            );
+            Some(TransformEdit { id, transform })
+        }
+    }
+}
+
+fn table_drag_position(
+    start: [f32; 3],
+    current: [f32; 3],
+    original: [f32; 3],
+    axis: Option<usize>,
+) -> [f32; 3] {
+    let delta = sub(current, start);
+    let mut position = original;
+    match axis {
+        Some(axis) if axis < 2 => position[axis] += delta[axis],
+        Some(_) => {}
+        None => {
+            position[0] += delta[0];
+            position[1] += delta[1];
+        }
+    }
+    position
+}
+
+fn snap_rotation(angle_degrees: f32, increment_degrees: f32) -> f32 {
+    if increment_degrees > 0.0 && increment_degrees.is_finite() {
+        (angle_degrees / increment_degrees).round() * increment_degrees
+    } else {
+        angle_degrees
+    }
+}
+
+fn uniform_scale(start_distance: f32, current_distance: f32, original: [f32; 3]) -> [f32; 3] {
+    let ratio = if start_distance > f32::EPSILON {
+        current_distance / start_distance
+    } else {
+        1.0
+    };
+    original.map(|scale| (scale * ratio).clamp(1.0, 10000.0))
+}
+
+fn ray_plane(
+    camera: &Camera,
+    rect: egui::Rect,
+    position: egui::Pos2,
+    normal: [f32; 3],
+    center: [f32; 3],
+) -> Option<[f32; 3]> {
+    let direction = camera.ray(rect, position, rect.width() / rect.height().max(1.0));
+    let denominator = dot(direction, normal);
+    if denominator.abs() <= f32::EPSILON {
+        return None;
+    }
+    let distance = dot(sub(center, camera.eye), normal) / denominator;
+    (distance >= 0.0).then(|| add(camera.eye, scale(direction, distance)))
+}
+
+fn rotation_pointer_angle(
+    camera: &Camera,
+    rect: egui::Rect,
+    position: egui::Pos2,
+    center: [f32; 3],
+    axis: usize,
+) -> Option<f32> {
+    let (normal, u, v) = axis_basis(axis);
+    let point = ray_plane(camera, rect, position, normal, center)?;
+    let relative = sub(point, center);
+    Some(dot(relative, v).atan2(dot(relative, u)))
+}
+
+fn axis_basis(axis: usize) -> ([f32; 3], [f32; 3], [f32; 3]) {
+    match axis {
+        0 => ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]),
+        1 => ([0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]),
+        _ => ([0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),
+    }
+}
+
+fn normalize_angle(angle: f32) -> f32 {
+    (angle + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI
 }
 
 fn pick_model(
@@ -554,5 +1061,40 @@ mod tests {
             ),
             None
         );
+    }
+
+    #[test]
+    fn table_drag_maps_screen_plane_hits_to_xy_without_changing_height() {
+        let original = [40.0, 30.0, 7.0];
+        let position = table_drag_position([10.0, 12.0, 0.0], [17.5, 8.0, 0.0], original, None);
+        assert_eq!(position, [47.5, 26.0, 7.0]);
+        let x_only = table_drag_position([10.0, 12.0, 0.0], [17.5, 8.0, 0.0], original, Some(0));
+        assert_eq!(x_only, [47.5, 30.0, 7.0]);
+    }
+
+    #[test]
+    fn rotation_snaps_to_fifteen_degrees_in_both_directions() {
+        for (input, expected) in [
+            (0.0, 0.0),
+            (7.49, 0.0),
+            (7.5, 15.0),
+            (14.0, 15.0),
+            (16.0, 15.0),
+            (44.0, 45.0),
+            (-8.0, -15.0),
+            (-22.4, -15.0),
+        ] {
+            assert_eq!(snap_rotation(input, 15.0), expected, "input {input}");
+        }
+    }
+
+    #[test]
+    fn corner_scale_is_uniform_and_respects_limits() {
+        assert_eq!(
+            uniform_scale(20.0, 30.0, [80.0, 90.0, 100.0]),
+            [120.0, 135.0, 150.0]
+        );
+        assert_eq!(uniform_scale(20.0, 0.0, [80.0, 90.0, 100.0]), [1.0; 3]);
+        assert_eq!(uniform_scale(0.0, 20.0, [100.0; 3]), [100.0; 3]);
     }
 }

@@ -4,7 +4,8 @@ use eframe::egui;
 pub const MENU_HEIGHT: f32 = 34.0;
 pub const TOOLBAR_HEIGHT: f32 = 48.0;
 pub const STATUS_HEIGHT: f32 = 32.0;
-pub const LEFT_PANEL_WIDTH: f32 = 360.0;
+pub const RIGHT_PANEL_WIDTH: f32 = 340.0;
+pub const COLLAPSED_PANEL_WIDTH: f32 = 48.0;
 pub const TOOL_BUTTON_SIZE: egui::Vec2 = egui::Vec2::new(38.0, 32.0);
 pub const TOOLBAR_GROUP_COUNT: usize = 5;
 
@@ -37,10 +38,50 @@ fn bar_frame(vertical_margin: i8) -> egui::Frame {
         .inner_margin(egui::Margin::symmetric(12, vertical_margin))
 }
 
-pub fn controls() -> egui::Panel {
-    egui::Panel::left("controls")
-        .resizable(false)
-        .exact_size(LEFT_PANEL_WIDTH)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EditorPanels {
+    pub right_open: bool,
+    pub advanced_open: bool,
+    pub exact_values_open: bool,
+}
+
+impl Default for EditorPanels {
+    fn default() -> Self {
+        Self {
+            right_open: true,
+            advanced_open: false,
+            exact_values_open: false,
+        }
+    }
+}
+
+impl EditorPanels {
+    pub fn toggle_advanced(&mut self) {
+        self.advanced_open = !self.advanced_open;
+        if !self.advanced_open {
+            self.exact_values_open = false;
+        }
+    }
+
+    pub fn toggle_exact_values(&mut self) {
+        self.exact_values_open = !self.exact_values_open;
+    }
+}
+
+pub fn controls<R>(
+    ui: &mut egui::Ui,
+    expanded: &mut bool,
+    add_contents: impl FnOnce(&mut egui::Ui, bool) -> R,
+) -> egui::InnerResponse<R> {
+    let collapsed = egui::Panel::right("controls-collapsed")
+        .resizable(true)
+        .exact_size(COLLAPSED_PANEL_WIDTH)
+        .max_size(COLLAPSED_PANEL_WIDTH + 8.0);
+    let expanded_panel = egui::Panel::right("controls")
+        .resizable(true)
+        .default_size(RIGHT_PANEL_WIDTH)
+        .size_range(280.0..=560.0);
+    egui::Panel::show_switched(ui, expanded, collapsed, expanded_panel, add_contents)
 }
 
 pub fn section<R>(
@@ -117,6 +158,19 @@ mod tests {
     }
 
     #[test]
+    fn advanced_and_exact_sections_start_closed_and_close_together() {
+        let mut panels = EditorPanels::default();
+        assert!(panels.right_open);
+        assert!(!panels.advanced_open);
+        assert!(!panels.exact_values_open);
+        panels.toggle_advanced();
+        panels.toggle_exact_values();
+        assert!(panels.advanced_open && panels.exact_values_open);
+        panels.toggle_advanced();
+        assert!(!panels.advanced_open && !panels.exact_values_open);
+    }
+
+    #[test]
     fn shell_layout_does_not_panic_at_target_and_small_sizes() {
         for size in [egui::vec2(1280.0, 800.0), egui::vec2(640.0, 480.0)] {
             let ctx = egui::Context::default();
@@ -126,7 +180,7 @@ mod tests {
             };
             let output = ctx.run_ui(input, |ui| {
                 menu_bar().show(ui, |ui| {
-                    ui.horizontal(|ui| {
+                    egui::MenuBar::new().ui(ui, |ui| {
                         ui.menu_button("Файл", |ui| {
                             ui.label("Открыть");
                         });
@@ -144,23 +198,26 @@ mod tests {
                     });
                 });
                 status_bar().show(ui, |ui| {
-                    ui.label("Клик — выбрать, перетаскивание — вращение, колесо — масштаб");
+                    ui.label("ЛКМ — модель, ПКМ — орбита, СКМ — сдвиг");
                 });
-                controls().show(ui, |ui| {
-                    egui::ScrollArea::vertical().show(ui, |ui| {
-                        for index in 0..7 {
-                            section(
-                                ui,
-                                "test-section",
-                                format!("Section {index}"),
-                                true,
-                                None,
-                                |ui| {
-                                    ui.label("Content");
-                                },
-                            );
-                        }
-                    });
+                let mut expanded = true;
+                controls(ui, &mut expanded, |ui, expanded| {
+                    if expanded {
+                        egui::ScrollArea::vertical().show(ui, |ui| {
+                            for index in 0..7 {
+                                section(
+                                    ui,
+                                    "test-section",
+                                    format!("Section {index}"),
+                                    index == 0,
+                                    None,
+                                    |ui| {
+                                        ui.label("Content");
+                                    },
+                                );
+                            }
+                        });
+                    }
                 });
                 egui::CentralPanel::default().show(ui, |ui| {
                     ui.label("Viewport");
