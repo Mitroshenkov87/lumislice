@@ -1,4 +1,6 @@
+use crate::analysis::{FaceHighlight, HighlightMap};
 use crate::i18n::{Language, Text};
+use crate::layer_preview::LayerSelection;
 use crate::print_settings::{PrintSettings, ProjectPrintProfile};
 use crate::scene::{ModelId, Scene, SceneModel};
 use crate::tools::{Command, ToolbarTool, TOOLBAR_GROUPS, TOOLBAR_GROUP_SIZES};
@@ -35,6 +37,13 @@ enum TransformMode {
     Scale,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum ViewMode {
+    #[default]
+    Model,
+    Layers,
+}
+
 enum WorkerResult {
     Mesh {
         operation: Operation,
@@ -52,6 +61,11 @@ enum WorkerResult {
     Failed {
         error: String,
     },
+}
+
+struct HighlightWorkerResult {
+    revision: u64,
+    highlights: HighlightMap,
 }
 
 pub struct LumisliceApp {
@@ -74,6 +88,17 @@ pub struct LumisliceApp {
     support_level: SupportLevel,
     job: Option<PrintJob>,
     revision: u64,
+    view_mode: ViewMode,
+    layer_selection: LayerSelection,
+    layer_texture: Option<egui::TextureHandle>,
+    layer_texture_number: Option<u32>,
+    overhangs_enabled: bool,
+    overhang_angle_degrees: f32,
+    overhang_highlights: Arc<HighlightMap>,
+    highlight_revision: u64,
+    highlight_dirty: bool,
+    highlight_busy: bool,
+    highlight_worker_rx: Option<Receiver<HighlightWorkerResult>>,
     orbit: viewport::Orbit,
     splash_texture: Option<egui::TextureHandle>,
     splash_started: Instant,
@@ -137,6 +162,17 @@ impl LumisliceApp {
             support_level: SupportLevel::Medium,
             job: None,
             revision: 0,
+            view_mode: ViewMode::default(),
+            layer_selection: LayerSelection::default(),
+            layer_texture: None,
+            layer_texture_number: None,
+            overhangs_enabled: true,
+            overhang_angle_degrees: 45.0,
+            overhang_highlights: Arc::new(HighlightMap::new()),
+            highlight_revision: 0,
+            highlight_dirty: false,
+            highlight_busy: false,
+            highlight_worker_rx: None,
             orbit: viewport::Orbit::default(),
             splash_texture: branding::splash_texture(&cc.egui_ctx),
             splash_started: Instant::now(),
@@ -180,6 +216,17 @@ impl LumisliceApp {
     fn invalidate_job(&mut self) {
         self.job = None;
         self.revision = self.revision.wrapping_add(1);
+        self.view_mode = ViewMode::Model;
+        self.layer_selection = LayerSelection::default();
+        self.layer_texture = None;
+        self.layer_texture_number = None;
+        self.invalidate_highlights();
+    }
+
+    fn invalidate_highlights(&mut self) {
+        self.highlight_revision = self.highlight_revision.wrapping_add(1);
+        self.highlight_dirty = true;
+        self.overhang_highlights = Arc::new(HighlightMap::new());
     }
 
     fn open_model(&mut self) {
@@ -465,6 +512,69 @@ impl LumisliceApp {
         self.status_is_error = false;
     }
 
+    fn ensure_overhang_detection(&mut self, ctx: &egui::Context) {
+        if !self.overhangs_enabled || !self.highlight_dirty || self.highlight_busy {
+            return;
+        }
+        if self.scene.models().is_empty() {
+            self.highlight_dirty = false;
+            return;
+        }
+        self.start_overhang_detection(ctx);
+    }
+
+    fn start_overhang_detection(&mut self, ctx: &egui::Context) {
+        let models = self.scene.models().to_vec();
+        let revision = self.highlight_revision;
+        let angle = self.overhang_angle_degrees;
+        let layer_height = self.print_profile.settings().layer_height_mm;
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let highlights = models
+                .into_iter()
+                .map(|model| {
+                    let mesh = model.world_mesh();
+                    let faces = crate::analysis::highlight_faces(&mesh, angle, layer_height);
+                    (model.id, faces)
+                })
+                .collect();
+            let _ = sender.send(HighlightWorkerResult {
+                revision,
+                highlights,
+            });
+            ctx.request_repaint();
+        });
+        self.highlight_worker_rx = Some(receiver);
+        self.highlight_busy = true;
+    }
+
+    fn poll_overhang_worker(&mut self) {
+        let result = match self.highlight_worker_rx.as_ref() {
+            Some(receiver) => match receiver.try_recv() {
+                Ok(result) => Some(result),
+                Err(TryRecvError::Empty) => None,
+                Err(TryRecvError::Disconnected) => {
+                    self.highlight_busy = false;
+                    self.highlight_worker_rx = None;
+                    self.highlight_dirty = false;
+                    self.set_error("The overhang worker stopped without a result".into());
+                    return;
+                }
+            },
+            None => None,
+        };
+        let Some(result) = result else {
+            return;
+        };
+        self.highlight_busy = false;
+        self.highlight_worker_rx = None;
+        if result.revision == self.highlight_revision && self.overhangs_enabled {
+            self.overhang_highlights = Arc::new(result.highlights);
+            self.highlight_dirty = false;
+        }
+    }
+
     fn start_export(&mut self, ctx: &egui::Context) {
         let Some(job) = self.job.clone() else {
             return;
@@ -550,6 +660,10 @@ impl LumisliceApp {
                 if revision == self.revision {
                     self.status = format!("{}: {}", self.t(Text::SliceDone), job.layers.len());
                     self.status_is_error = false;
+                    self.layer_selection = LayerSelection::default();
+                    self.layer_texture = None;
+                    self.layer_texture_number = None;
+                    self.view_mode = ViewMode::Layers;
                     self.job = Some(job);
                 } else {
                     self.status = self.t(Text::Ready).to_owned();
@@ -906,6 +1020,16 @@ impl LumisliceApp {
                         false,
                         None,
                         |ui| self.supports_controls(ui, &ctx),
+                    );
+                    layout::section(
+                        ui,
+                        "overhang-section",
+                        RichText::new(self.t(Text::ShowOverhangs))
+                            .color(theme::TEXT)
+                            .strong(),
+                        true,
+                        None,
+                        |ui| self.overhang_controls(ui),
                     );
                     layout::section(
                         ui,
@@ -1468,6 +1592,55 @@ impl LumisliceApp {
         }
     }
 
+    fn overhang_controls(&mut self, ui: &mut egui::Ui) {
+        let show_overhangs = self.t(Text::ShowOverhangs);
+        if ui
+            .checkbox(&mut self.overhangs_enabled, show_overhangs)
+            .on_hover_text(self.t(Text::ShowOverhangsHint))
+            .changed()
+        {
+            self.invalidate_highlights();
+        }
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(self.t(Text::OverhangAngle)).color(theme::TEXT));
+            if ui
+                .add_enabled(
+                    self.overhangs_enabled,
+                    egui::DragValue::new(&mut self.overhang_angle_degrees)
+                        .range(0.0..=89.0)
+                        .speed(1.0)
+                        .fixed_decimals(0),
+                )
+                .on_hover_text(self.t(Text::OverhangAngleHint))
+                .changed()
+            {
+                self.invalidate_highlights();
+            }
+        });
+        if self.overhangs_enabled && self.highlight_busy {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label(RichText::new(self.t(Text::DetectingOverhangs)).color(theme::MUTED));
+            });
+            ui.ctx().request_repaint_after(Duration::from_millis(100));
+        } else if self.overhangs_enabled && !self.scene.models().is_empty() {
+            let mut overhangs = 0_usize;
+            let mut islands = 0_usize;
+            for faces in self.overhang_highlights.values() {
+                overhangs += faces
+                    .iter()
+                    .filter(|face| **face == FaceHighlight::Overhang)
+                    .count();
+                islands += faces
+                    .iter()
+                    .filter(|face| **face == FaceHighlight::Island)
+                    .count();
+            }
+            ui.label(format!("{}: {overhangs}", self.t(Text::Overhangs)));
+            ui.label(format!("{}: {islands}", self.t(Text::Islands)));
+        }
+    }
+
     fn output_controls(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         ui.horizontal(|ui| {
             ui.label(self.t(Text::SliceScope));
@@ -1511,6 +1684,17 @@ impl LumisliceApp {
         {
             self.start_slicing(ctx);
         }
+        if theme::secondary_button(
+            ui,
+            self.t(Text::LayerPreview),
+            self.job.is_some(),
+            Some(egui::vec2(ui.available_width(), 36.0)),
+        )
+        .on_hover_text(self.t(Text::LayerPreviewHint))
+        .clicked()
+        {
+            self.view_mode = ViewMode::Layers;
+        }
         let format = engine::OutputFormat::native(self.printer());
         let export_label = format!(
             "{} .{}",
@@ -1547,6 +1731,97 @@ impl LumisliceApp {
                 ui.label(self.t(Text::Working));
             });
             ui.ctx().request_repaint_after(Duration::from_millis(100));
+        }
+    }
+
+    fn layer_preview_view(&mut self, ui: &mut egui::Ui) {
+        let Some(job) = self.job.as_ref() else {
+            ui.centered_and_justified(|ui| {
+                ui.label(RichText::new(self.t(Text::NoLayerPreview)).color(theme::MUTED));
+            });
+            return;
+        };
+        let layer_count = job.layers.len();
+        let Some(mut number) = self.layer_selection.number(layer_count) else {
+            ui.label(RichText::new(self.t(Text::NoLayerPreview)).color(theme::MUTED));
+            return;
+        };
+        let max_layer = u32::try_from(layer_count).unwrap_or(u32::MAX);
+        let mut changed = false;
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(self.t(Text::LayerNumber)).color(theme::TEXT));
+            let slider_width = (ui.available_width() - 90.0).max(60.0);
+            changed |= ui
+                .add_sized(
+                    [slider_width, 24.0],
+                    egui::Slider::new(&mut number, 1..=max_layer).show_value(false),
+                )
+                .on_hover_text(self.t(Text::LayerPreviewHint))
+                .changed();
+            changed |= ui
+                .add(egui::DragValue::new(&mut number).range(1..=max_layer))
+                .on_hover_text(self.t(Text::LayerPreviewHint))
+                .changed();
+        });
+        if changed {
+            self.layer_selection.set_number(number, layer_count);
+        }
+        let number = self.layer_selection.number(layer_count).unwrap_or(1);
+        let index = self.layer_selection.index(layer_count).unwrap_or(0);
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new(format!(
+                    "{} {number}/{layer_count}",
+                    self.t(Text::LayerNumber)
+                ))
+                .color(theme::TEXT)
+                .strong(),
+            );
+            ui.separator();
+            ui.label(
+                RichText::new(format!("Z: {:.3} mm", job.layers[index].z_mm)).color(theme::GOLD),
+            );
+            ui.separator();
+            ui.label(
+                RichText::new(format!(
+                    "{} × {} px",
+                    job.layers[index].image.width, job.layers[index].image.height
+                ))
+                .color(theme::MUTED),
+            );
+        });
+        ui.separator();
+
+        if self.layer_texture_number != Some(number) {
+            self.layer_texture =
+                crate::layer_preview::selected_layer(&job.layers, self.layer_selection)
+                    .and_then(crate::layer_preview::layer_color_image)
+                    .map(|image| {
+                        ui.ctx().load_texture(
+                            format!("layer-preview-{}", self.revision),
+                            image,
+                            egui::TextureOptions::NEAREST,
+                        )
+                    });
+            self.layer_texture_number = Some(number);
+        }
+        if let Some(texture) = &self.layer_texture {
+            let available = ui.available_size().max(egui::vec2(120.0, 120.0));
+            let (rect, response) = ui.allocate_exact_size(available, egui::Sense::hover());
+            let texture_size = texture.resolution_vec2();
+            let scale = (rect.width() / texture_size.x.max(1.0))
+                .min(rect.height() / texture_size.y.max(1.0));
+            let image_rect = egui::Rect::from_center_size(rect.center(), texture_size * scale);
+            ui.painter().rect_filled(rect, 6.0, theme::FIELD);
+            ui.painter().image(
+                texture.id(),
+                image_rect,
+                egui::Rect::from_min_max(egui::Pos2::ZERO, egui::Pos2::new(1.0, 1.0)),
+                egui::Color32::WHITE,
+            );
+            response.on_hover_text(self.t(Text::LayerPreviewHint));
+        } else {
+            ui.label(RichText::new(self.t(Text::LayerImageInvalid)).color(theme::MUTED));
         }
     }
 
@@ -1587,20 +1862,22 @@ impl LumisliceApp {
 impl eframe::App for LumisliceApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.poll_worker();
+        self.poll_overhang_worker();
         if self.splash_started.elapsed() < self.splash_duration {
             self.splash(ui);
             return;
         }
         self.handle_shortcuts(ui.ctx());
+        self.ensure_overhang_detection(ui.ctx());
         self.menu_bar(ui);
         self.toolbar(ui);
         layout::status_bar().show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(self.t(Text::ViewportHint))
-                        .color(theme::MUTED)
-                        .small(),
-                );
+                let hint = match self.view_mode {
+                    ViewMode::Model => Text::ViewportHint,
+                    ViewMode::Layers => Text::LayerPreviewHint,
+                };
+                ui.label(RichText::new(self.t(hint)).color(theme::MUTED).small());
                 ui.separator();
                 let color = if self.status_is_error {
                     egui::Color32::from_rgb(255, 135, 125)
@@ -1612,9 +1889,42 @@ impl eframe::App for LumisliceApp {
         });
         self.controls(ui);
         egui::CentralPanel::default().show(ui, |ui| {
-            let plate = [self.printer().display_mm_x, self.printer().display_mm_y];
-            if let Some(id) = viewport::show(ui, &self.scene, plate, &mut self.orbit) {
-                self.select_model(id);
+            let model_view = self.t(Text::ModelView);
+            let layer_preview = self.t(Text::LayerPreview);
+            let viewport_hint = self.t(Text::ViewportHint);
+            let preview_hint = self.t(Text::LayerPreviewHint);
+            let has_layers = self.job.is_some();
+            ui.horizontal(|ui| {
+                ui.selectable_value(
+                    &mut self.view_mode,
+                    ViewMode::Model,
+                    RichText::new(model_view).color(theme::TEXT),
+                )
+                .on_hover_text(viewport_hint);
+                ui.add_enabled_ui(has_layers, |ui| {
+                    ui.selectable_value(
+                        &mut self.view_mode,
+                        ViewMode::Layers,
+                        RichText::new(layer_preview).color(theme::TEXT),
+                    )
+                    .on_hover_text(preview_hint);
+                });
+            });
+            ui.separator();
+            match self.view_mode {
+                ViewMode::Model => {
+                    let plate = [self.printer().display_mm_x, self.printer().display_mm_y];
+                    if let Some(id) = viewport::show(
+                        ui,
+                        &self.scene,
+                        plate,
+                        &self.overhang_highlights,
+                        &mut self.orbit,
+                    ) {
+                        self.select_model(id);
+                    }
+                }
+                ViewMode::Layers => self.layer_preview_view(ui),
             }
         });
         self.about(ui);

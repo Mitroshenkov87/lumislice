@@ -1,8 +1,10 @@
+use crate::analysis::{FaceHighlight, HighlightMap};
 use crate::scene::{ModelId, Scene, SceneModel};
 use crate::theme;
 use eframe::egui::{self, PaintCallbackInfo};
 use eframe::egui_wgpu::{self, wgpu};
 use std::num::NonZeroU64;
+use std::sync::Arc;
 use wgpu::util::DeviceExt as _;
 
 #[derive(Clone, Copy, Debug)]
@@ -133,6 +135,7 @@ pub fn show(
     ui: &mut egui::Ui,
     scene: &Scene,
     plate: [f32; 2],
+    highlights: &Arc<HighlightMap>,
     orbit: &mut Orbit,
 ) -> Option<ModelId> {
     let available = ui.available_size().max(egui::vec2(240.0, 240.0));
@@ -164,6 +167,7 @@ pub fn show(
             models: scene.models().to_vec(),
             selected: scene.selected(),
             plate,
+            highlights: Arc::clone(highlights),
             orbit: *orbit,
             aspect: rect.width() / rect.height().max(1.0),
         },
@@ -175,6 +179,7 @@ struct ViewportCallback {
     models: Vec<SceneModel>,
     selected: Option<ModelId>,
     plate: [f32; 2],
+    highlights: Arc<HighlightMap>,
     orbit: Orbit,
     aspect: f32,
 }
@@ -196,7 +201,13 @@ impl egui_wgpu::CallbackTrait for ViewportCallback {
                 bytemuck::cast_slice(&camera.view_projection),
             );
         }
-        let vertices = build_vertices(self.plate, &self.models, self.selected, &camera);
+        let vertices = build_vertices(
+            self.plate,
+            &self.models,
+            self.selected,
+            &self.highlights,
+            &camera,
+        );
         if !vertices.is_empty() {
             let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: Some("Lumislice frame geometry"),
@@ -334,6 +345,7 @@ fn build_vertices(
     plate: [f32; 2],
     models: &[SceneModel],
     selected: Option<ModelId>,
+    highlights: &HighlightMap,
     camera: &Camera,
 ) -> Vec<Vertex> {
     let mut vertices = Vec::new();
@@ -374,12 +386,23 @@ fn build_vertices(
     }
     let mut triangles = Vec::new();
     for model in models {
-        let color = if selected == Some(model.id) {
+        let base_color = if selected == Some(model.id) {
             [0.95, 0.70, 0.20, 1.0]
         } else {
             [0.61, 0.29, 0.88, 1.0]
         };
-        for triangle in &model.world_mesh().tris {
+        let world_mesh = model.world_mesh();
+        for (index, triangle) in world_mesh.tris.iter().enumerate() {
+            let color = match highlights
+                .get(&model.id)
+                .and_then(|faces| faces.get(index))
+                .copied()
+                .unwrap_or_default()
+            {
+                FaceHighlight::None => base_color,
+                FaceHighlight::Overhang => [1.0, 0.32, 0.08, 1.0],
+                FaceHighlight::Island => [1.0, 0.08, 0.18, 1.0],
+            };
             let normal = normalize(cross(
                 sub(triangle[1], triangle[0]),
                 sub(triangle[2], triangle[0]),

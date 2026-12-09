@@ -129,6 +129,19 @@ pub enum Text {
     OperationFailed,
     Layers,
     Plate,
+    ModelView,
+    LayerPreview,
+    LayerPreviewHint,
+    NoLayerPreview,
+    LayerNumber,
+    LayerImageInvalid,
+    ShowOverhangs,
+    ShowOverhangsHint,
+    OverhangAngle,
+    OverhangAngleHint,
+    DetectingOverhangs,
+    Overhangs,
+    Islands,
 }
 
 impl Text {
@@ -283,6 +296,25 @@ impl Text {
             Self::OperationFailed => "Операция не выполнена",
             Self::Layers => "Слоёв",
             Self::Plate => "Платформа, мм",
+            Self::ModelView => "3D-модель",
+            Self::LayerPreview => "Предпросмотр слоёв",
+            Self::LayerPreviewHint => {
+                "Выберите слой слайдером или числовым полем; изображение декодируется по запросу"
+            }
+            Self::NoLayerPreview => "Сначала нарежьте модель, чтобы просмотреть слои",
+            Self::LayerNumber => "Слой",
+            Self::LayerImageInvalid => "Изображение выбранного слоя повреждено",
+            Self::ShowOverhangs => "Подсветка нависаний",
+            Self::ShowOverhangsHint => {
+                "Показать нависающие грани оранжевым, а отсоединённые острова красным"
+            }
+            Self::OverhangAngle => "Порог нависания, °",
+            Self::OverhangAngleHint => {
+                "Грани с углом нависания больше порога подсвечиваются оранжевым; 45° — стандартный порог"
+            }
+            Self::DetectingOverhangs => "Анализ нависаний и островов…",
+            Self::Overhangs => "Нависающие грани",
+            Self::Islands => "Острова",
         }
     }
 
@@ -426,6 +458,25 @@ impl Text {
             Self::OperationFailed => "Operation failed",
             Self::Layers => "Layers",
             Self::Plate => "Build plate, mm",
+            Self::ModelView => "3D model",
+            Self::LayerPreview => "Layer preview",
+            Self::LayerPreviewHint => {
+                "Choose a layer with the slider or number field; its image is decoded on demand"
+            }
+            Self::NoLayerPreview => "Slice a model first to preview its layers",
+            Self::LayerNumber => "Layer",
+            Self::LayerImageInvalid => "The selected layer image is invalid",
+            Self::ShowOverhangs => "Overhang highlighting",
+            Self::ShowOverhangsHint => {
+                "Show overhanging faces in orange and disconnected islands in red"
+            }
+            Self::OverhangAngle => "Overhang threshold, °",
+            Self::OverhangAngleHint => {
+                "Faces overhanging more than this angle turn orange; 45° is the standard threshold"
+            }
+            Self::DetectingOverhangs => "Detecting overhangs and islands…",
+            Self::Overhangs => "Overhanging faces",
+            Self::Islands => "Island faces",
         }
     }
 }

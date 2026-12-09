@@ -1,8 +1,10 @@
+mod analysis;
 mod app;
 mod branding;
 mod engine;
 mod i18n;
 mod icons;
+mod layer_preview;
 mod layout;
 mod mesh_io;
 mod print_settings;
