@@ -3,3 +3,13 @@
 *.ctb
 *.stl
 /evidence
+
+# Build-session artifacts
+investigation.cany/
+craft.json
+feed.json
+inbox/
+transcript.json
+usage.json
+build-activity.log
+capture/

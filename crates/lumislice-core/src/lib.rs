@@ -11,7 +11,46 @@ pub struct LayerImage {
 
 impl LayerImage {
     pub fn new(width: u32, height: u32) -> Self {
-        Self { width, height, pixels: vec![0u8; (width as usize) * (height as usize)] }
+        Self::try_new(width, height).expect("LayerImage dimensions overflow usize")
+    }
+
+    /// Construct a zeroed `LayerImage`, returning `Error::Invalid` if
+    /// `width * height` overflows `u32` or `usize`.
+    pub fn try_new(width: u32, height: u32) -> Result<Self> {
+        let len = Self::checked_len(width, height)?;
+        Ok(Self {
+            width,
+            height,
+            pixels: vec![0u8; len],
+        })
+    }
+
+    /// Verify that `width * height` does not overflow `u32` or `usize` and that
+    /// `self.pixels.len() == width * height`.
+    pub fn validate(&self) -> Result<()> {
+        let expected = Self::checked_len(self.width, self.height)?;
+        if self.pixels.len() != expected {
+            return Err(Error::Invalid(format!(
+                "LayerImage pixel buffer length {} does not match {}x{} ({})",
+                self.pixels.len(),
+                self.width,
+                self.height,
+                expected
+            )));
+        }
+        Ok(())
+    }
+
+    fn checked_len(width: u32, height: u32) -> Result<usize> {
+        width
+            .checked_mul(height)
+            .and_then(|n| usize::try_from(n).ok())
+            .ok_or_else(|| {
+                Error::Invalid(format!(
+                    "LayerImage dimensions {}x{} overflow pixel count",
+                    width, height
+                ))
+            })
     }
 
     /// Non-zero (cured) pixel count, used for layer area/exposure stats.
@@ -64,3 +103,43 @@ pub enum Error {
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn try_new_succeeds_for_valid_dimensions() {
+        let img = LayerImage::try_new(16, 8).unwrap();
+        assert_eq!(img.width, 16);
+        assert_eq!(img.height, 8);
+        assert_eq!(img.pixels.len(), 128);
+        assert!(img.validate().is_ok());
+    }
+
+    #[test]
+    fn try_new_rejects_overflow() {
+        let err = LayerImage::try_new(u32::MAX, u32::MAX);
+        assert!(err.is_err());
+    }
+
+    #[test]
+    fn validate_rejects_length_mismatch() {
+        let img = LayerImage {
+            width: 4,
+            height: 4,
+            pixels: vec![0; 10],
+        };
+        assert!(img.validate().is_err());
+    }
+
+    #[test]
+    fn validate_rejects_dimension_overflow() {
+        let img = LayerImage {
+            width: u32::MAX,
+            height: 2,
+            pixels: Vec::new(),
+        };
+        assert!(img.validate().is_err());
+    }
+}
