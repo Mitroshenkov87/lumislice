@@ -137,8 +137,10 @@ fn run() -> Result<(), Box<dyn Error>> {
 
     let mut layers = Vec::with_capacity(layer_count as usize);
     for index in 1..=layer_count {
-        let z = (index as f32 * config.layer_height).min(size[2]);
-        let segments = slice_at_z(&mesh, z);
+        let z_top = (index as f32 * config.layer_height).min(size[2]);
+        let z_bottom = (index - 1) as f32 * config.layer_height;
+        let slice_z = (z_bottom + z_top) * 0.5;
+        let segments = slice_at_z(&mesh, slice_z);
         let image = rasterize(
             &segments,
             config.resolution_x,
@@ -148,7 +150,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         );
         layers.push(Layer {
             image,
-            z_mm: z,
+            z_mm: z_top,
             params: if index <= config.bottom_layers {
                 bottom
             } else {

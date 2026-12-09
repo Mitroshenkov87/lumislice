@@ -60,11 +60,21 @@ fn sample_cube_produces_valid_ctb_v4() {
     assert_eq!(layer_count, 200);
 
     let table_offset = read_u32(&bytes, 0x40) as usize;
-    let data_offset = read_u32(&bytes, table_offset + 12) as usize;
-    let data_len = read_u32(&bytes, table_offset + 16) as usize;
-    let encoded = &bytes[data_offset..data_offset + data_len];
-    let decoded = ctb::decode_rle(encoded, 64 * 64).unwrap();
-    assert!(decoded.iter().any(|&pixel| pixel == 0xFF));
+    for layer_index in 0..layer_count as usize {
+        let entry = table_offset + layer_index * 36;
+        let data_offset = read_u32(&bytes, entry + 12) as usize;
+        let data_len = read_u32(&bytes, entry + 16) as usize;
+        let encoded = &bytes[data_offset..data_offset + data_len];
+        let decoded = ctb::decode_rle(encoded, 64 * 64).unwrap();
+        assert!(
+            decoded.iter().any(|&pixel| pixel == 0xFF),
+            "layer {layer_index} is empty"
+        );
+    }
+
+    let last_entry = table_offset + (layer_count as usize - 1) * 36;
+    let last_z = f32::from_le_bytes(bytes[last_entry..last_entry + 4].try_into().unwrap());
+    assert_eq!(last_z, 10.0);
 
     for (header_field, width, height) in [(0x48, 200, 125), (0x3C, 400, 300)] {
         let preview_offset = read_u32(&bytes, header_field) as usize;
