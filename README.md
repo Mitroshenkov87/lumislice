@@ -6,6 +6,8 @@
 
 Open-source slicer for resin (MSLA/LCD/DLP) 3D printers that print from CTB and CBDDLP files. An open alternative for preparing prints on printers that use these formats, with the files the printers accept as-is (including encrypted CTB).
 
+Works with resin printers built on ChituSystems (Chitu) mainboards, which read CTB/CBDDLP files natively. This covers many models from Elegoo, Anycubic, Phrozen, Creality, EPAX and others.
+
 ## Supported formats
 
 - CTB v4
