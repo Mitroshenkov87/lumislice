@@ -1,13 +1,6 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-pub fn initial_model_from_env() -> Result<Option<PathBuf>, String> {
-    initial_model(
-        std::env::args_os().skip(1),
-        std::env::var_os("LUMISLICE_OPEN"),
-    )
-}
-
 pub fn initial_model(
     args: impl IntoIterator<Item = OsString>,
     environment: Option<OsString>,

@@ -3,6 +3,7 @@ mod app;
 mod branding;
 mod custom_printer;
 mod engine;
+mod headless;
 mod i18n;
 mod icons;
 mod layer_preview;
@@ -18,10 +19,26 @@ mod viewport;
 use eframe::egui;
 
 fn main() -> eframe::Result {
-    let initial_model = startup::initial_model_from_env().unwrap_or_else(|error| {
-        eprintln!("Lumislice: {error}");
-        std::process::exit(2);
-    });
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if headless::is_headless(&args) {
+        let config = headless::parse_args(args).unwrap_or_else(|error| {
+            eprintln!("Lumislice: {error}");
+            std::process::exit(2);
+        });
+        match headless::run(&config) {
+            Ok(report) => headless::print_report(&report),
+            Err(error) => {
+                eprintln!("Lumislice: {error}");
+                std::process::exit(1);
+            }
+        }
+        return Ok(());
+    }
+    let initial_model = startup::initial_model(args, std::env::var_os("LUMISLICE_OPEN"))
+        .unwrap_or_else(|error| {
+            eprintln!("Lumislice: {error}");
+            std::process::exit(2);
+        });
     let viewport = egui::ViewportBuilder::default()
         .with_inner_size([1440.0, 900.0])
         .with_min_inner_size([1100.0, 700.0]);

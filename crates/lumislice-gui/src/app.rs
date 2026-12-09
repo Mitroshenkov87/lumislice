@@ -8,7 +8,7 @@ use crate::tools::{
     Command, ToolbarTool, ViewMode, TOOLBAR_GROUPS, TOOLBAR_GROUP_SIZES, VIEWPORT_TOOLS,
 };
 use crate::viewport::SupportSelection;
-use crate::{branding, custom_printer, engine, icons, layout, mesh_io, theme, viewport};
+use crate::{branding, custom_printer, engine, icons, layout, theme, viewport};
 use eframe::egui::{self, RichText};
 use lumislice_core::{
     PrintEstimate, PrintJob, Printer, PrinterDatabase, ResinDatabase, ResinProfile,
@@ -325,14 +325,8 @@ impl LumisliceApp {
     }
 
     fn load_path(&mut self, path: PathBuf) -> Result<(), String> {
-        let mesh = mesh_io::load_model(&path)?;
-        let name = path
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_else(|| self.t(Text::Model).into());
-        let plate = [self.printer().display_mm_x, self.printer().display_mm_y];
-        self.scene
-            .add_model(name, Some(path), Arc::new(mesh), plate);
+        let printer = self.printer().clone();
+        engine::load_model_into_scene(&mut self.scene, &printer, path)?;
         self.invalidate_job();
         Ok(())
     }
@@ -787,11 +781,7 @@ impl LumisliceApp {
         let Some(path) = path else {
             return;
         };
-        let path = if path.extension().is_none() {
-            path.with_extension(format.extension())
-        } else {
-            path
-        };
+        let path = engine::native_export_path(path, &printer);
         let (sender, receiver) = std::sync::mpsc::channel();
         let ctx = ctx.clone();
         std::thread::spawn(move || {

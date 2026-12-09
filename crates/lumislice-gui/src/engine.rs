@@ -1,11 +1,26 @@
-use crate::scene::SceneModel;
+use crate::scene::{ModelId, Scene, SceneModel};
 use lumislice_core::{Layer, MachineProfile, PrintJob, Printer};
 use lumislice_fileformats::{anycubic, cbddlp, ctb, ctb_encrypted};
 use lumislice_slice::{rasterize, slice_at_z, Mesh};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const BOUNDS_EPSILON_MM: f32 = 0.0001;
+
+pub fn load_model_into_scene(
+    scene: &mut Scene,
+    printer: &Printer,
+    path: PathBuf,
+) -> Result<ModelId, String> {
+    let mesh = crate::mesh_io::load_model(&path)?;
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "Model".into());
+    let plate = [printer.display_mm_x, printer.display_mm_y];
+    Ok(scene.add_model(name, Some(path), Arc::new(mesh), plate))
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OutputFormat {
@@ -271,6 +286,13 @@ fn blur_image(image: &mut lumislice_core::LayerImage, radius: u32) {
             }
         }
     }
+}
+
+pub fn native_export_path(mut path: PathBuf, printer: &Printer) -> PathBuf {
+    if path.extension().is_none() {
+        path.set_extension(OutputFormat::native(printer).extension());
+    }
+    path
 }
 
 pub fn export_native(job: &PrintJob, printer: &Printer, path: &Path) -> Result<usize, String> {
