@@ -52,13 +52,14 @@ fn sample_cube_produces_valid_ctb_v4() {
     assert!(String::from_utf8_lossy(&result.stdout).contains("Layers: 200"));
 
     let bytes = fs::read(&output_path).unwrap();
-    assert_eq!(read_u32(&bytes, 0), 0x12FD0086);
+    assert_eq!(read_u32(&bytes, 0), ctb::MAGIC_CTB_V4);
+    assert_eq!(read_u32(&bytes, 0x64), 0);
     assert_eq!(read_u32(&bytes, 4), 4);
-    let layer_count = read_u32(&bytes, 0x40);
+    let layer_count = read_u32(&bytes, 0x44);
     assert!(layer_count > 0);
     assert_eq!(layer_count, 200);
 
-    let table_offset = read_u32(&bytes, 0x3C) as usize;
+    let table_offset = read_u32(&bytes, 0x40) as usize;
     let data_offset = read_u32(&bytes, table_offset + 12) as usize;
     let data_len = read_u32(&bytes, table_offset + 16) as usize;
     let encoded = &bytes[data_offset..data_offset + data_len];

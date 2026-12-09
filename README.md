@@ -14,6 +14,9 @@ Open-source slicer for resin (MSLA/LCD/DLP) 3D printers that print from CTB and 
 - `lumislice-fileformats` — readers/writers for resin printer files (CTB, …).
 - `lumislice-slice` — STL loading, mesh → contours → rasterized layer images.
 
+The CTB v4 structures, compatibility caveats, and RLE vectors are
+documented in [`docs/ctb-v4-format.md`](docs/ctb-v4-format.md).
+
 ## Run the sample cube
 
 From the workspace root, slice the original 10 mm cube in `assets/cube.stl` to
@@ -27,7 +30,7 @@ Expected output summary:
 
 ```text
 Layers: 200
-Output size: 48088 bytes
+Output size: 65676 bytes
 Output: cube.ctb
 ```
 
