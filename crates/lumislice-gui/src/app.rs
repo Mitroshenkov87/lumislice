@@ -290,7 +290,7 @@ impl LumisliceApp {
                 let width = ui.available_width();
                 let image_width = width.min(960.0);
                 let image_height = image_width * 9.0 / 16.0;
-                ui.add_space(((ui.available_height() - image_height - 100.0) * 0.5).max(20.0));
+                ui.add_space(((ui.available_height() - image_height) * 0.5).max(20.0));
                 ui.vertical_centered(|ui| {
                     if let Some(texture) = &self.splash_texture {
                         ui.add(
@@ -298,18 +298,6 @@ impl LumisliceApp {
                                 .fit_to_exact_size(egui::vec2(image_width, image_height)),
                         );
                     }
-                    ui.add_space(20.0);
-                    ui.label(
-                        RichText::new("Lumislice")
-                            .size(54.0)
-                            .color(theme::TEXT)
-                            .strong(),
-                    );
-                    ui.label(
-                        RichText::new(env!("CARGO_PKG_VERSION"))
-                            .size(24.0)
-                            .color(theme::GOLD),
-                    );
                 });
             });
         ctx.request_repaint_after(Duration::from_millis(16));
@@ -335,6 +323,7 @@ impl LumisliceApp {
                     {
                         self.show_about = true;
                     }
+                    let previous_language = self.language;
                     egui::ComboBox::from_id_salt("language")
                         .selected_text(self.language.name())
                         .show_ui(ui, |ui| {
@@ -353,6 +342,10 @@ impl LumisliceApp {
                         })
                         .response
                         .on_hover_text(self.t(Text::LanguageHint));
+                    if previous_language != self.language {
+                        self.status = self.t(Text::Ready).to_owned();
+                        self.status_is_error = false;
+                    }
                     if ui
                         .button(self.t(Text::ResetView))
                         .on_hover_text(self.t(Text::ResetViewHint))
@@ -372,13 +365,14 @@ impl LumisliceApp {
             .default_size(310.0)
             .show(ui, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| {
-                    if ui
-                        .add_sized(
-                            [ui.available_width(), 36.0],
-                            egui::Button::new(self.t(Text::OpenModel)),
-                        )
-                        .on_hover_text(self.t(Text::OpenModelHint))
-                        .clicked()
+                    if theme::secondary_button(
+                        ui,
+                        self.t(Text::OpenModel),
+                        true,
+                        Some(egui::vec2(ui.available_width(), 36.0)),
+                    )
+                    .on_hover_text(self.t(Text::OpenModelHint))
+                    .clicked()
                     {
                         self.open_model();
                     }
@@ -499,13 +493,14 @@ impl LumisliceApp {
                         )
                         .on_hover_text(self.t(Text::DrainHint));
                     });
-                    if ui
-                        .add_enabled(
-                            self.model.is_some() && self.busy.is_none(),
-                            egui::Button::new(self.t(Text::Hollow)),
-                        )
-                        .on_hover_text(self.t(Text::HollowHint))
-                        .clicked()
+                    if theme::secondary_button(
+                        ui,
+                        self.t(Text::Hollow),
+                        self.model.is_some() && self.busy.is_none(),
+                        None,
+                    )
+                    .on_hover_text(self.t(Text::HollowHint))
+                    .clicked()
                     {
                         self.start_mesh_operation(Operation::Hollow, &ctx);
                     }
@@ -541,13 +536,14 @@ impl LumisliceApp {
                             .response
                             .on_hover_text(self.t(Text::SupportLevelHint));
                     });
-                    if ui
-                        .add_enabled(
-                            self.model.is_some() && self.busy.is_none(),
-                            egui::Button::new(self.t(Text::Supports)),
-                        )
-                        .on_hover_text(self.t(Text::SupportsHint))
-                        .clicked()
+                    if theme::secondary_button(
+                        ui,
+                        self.t(Text::Supports),
+                        self.model.is_some() && self.busy.is_none(),
+                        None,
+                    )
+                    .on_hover_text(self.t(Text::SupportsHint))
+                    .clicked()
                     {
                         self.start_mesh_operation(Operation::Supports, &ctx);
                     }
@@ -567,25 +563,27 @@ impl LumisliceApp {
                             self.invalidate_job();
                         }
                     });
-                    if ui
-                        .add_sized(
-                            [ui.available_width(), 36.0],
-                            egui::Button::new(self.t(Text::Slice)),
-                        )
-                        .on_hover_text(self.t(Text::SliceHint))
-                        .clicked()
-                        && self.model.is_some()
-                        && self.busy.is_none()
+                    let can_slice = self.model.is_some() && self.busy.is_none();
+                    if theme::primary_button(
+                        ui,
+                        self.t(Text::Slice),
+                        can_slice,
+                        Some(egui::vec2(ui.available_width(), 36.0)),
+                    )
+                    .on_hover_text(self.t(Text::SliceHint))
+                    .clicked()
+                        && can_slice
                     {
                         self.start_slicing(&ctx);
                     }
-                    if ui
-                        .add_enabled(
-                            self.job.is_some() && self.busy.is_none(),
-                            egui::Button::new(self.t(Text::Export)),
-                        )
-                        .on_hover_text(self.t(Text::ExportHint))
-                        .clicked()
+                    if theme::secondary_button(
+                        ui,
+                        self.t(Text::Export),
+                        self.job.is_some() && self.busy.is_none(),
+                        None,
+                    )
+                    .on_hover_text(self.t(Text::ExportHint))
+                    .clicked()
                     {
                         self.start_export(&ctx);
                     }
