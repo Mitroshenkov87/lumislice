@@ -1,12 +1,6 @@
 # Lumislice
 
-Open-source slicer for resin (MSLA/LCD/DLP) 3D printers that print from CTB and CBDDLP files. An open alternative for preparing prints on printers that use these formats, with the files the printers accept as-is (including encrypted CTB).
-
-## Supported formats
-
-- CTB v4
-- Encrypted CTB v5
-- CBDDLP
+Open-source slicer for resin 3D printers.
 
 ## Workspace
 - `lumislice-cli` — the `lumislice` end-to-end command-line slicer.
@@ -37,10 +31,8 @@ Output: cube.ctb
 ```
 
 The default layer height is 0.05 mm, normal exposure is 2.5 s, bottom exposure
-is 30 s, and the first 5 layers are bottom layers. The demo resolution and
-display dimensions keep this example fast; replace them with your printer's
-values. Run `cargo run -p lumislice-cli -- --help` for every option, including
-`--format cbddlp`.
+is 30 s, and the first 5 layers are bottom layers. The demo resolution and display dimensions keep this example fast.
+Run `cargo run -p lumislice-cli -- --help` for every option, including `--format cbddlp`.
 
 ## Encrypted CTB
 
