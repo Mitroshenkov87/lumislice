@@ -1,0 +1,122 @@
+# Lumislice architecture
+
+This document describes how Lumislice is organised, which parts exist today, and how the remaining parts are planned. It is a plan, not a record of finished work; sections marked *(planned)* are not implemented yet.
+
+## Goals
+
+- Pick a printer from the built-in list and print: no manual parameter entry.
+- Write the files the printers read as-is: CTB v4, encrypted CTB v5, CBDDLP, and later other resin formats.
+- One engine shared by the command-line tool and the desktop application.
+- Slicing on the CPU by default, with an optional GPU mode.
+
+## Workspace layout
+
+Existing crates:
+
+| Crate | Role |
+| --- | --- |
+| `lumislice-core` | Shared data model: `PrintJob`, `Layer`, `LayerImage`, `LayerParams`, print settings. |
+| `lumislice-slice` | STL loading, plane/mesh intersection (`slice_at_z`), rasterisation of contours into layer images. |
+| `lumislice-fileformats` | Readers and writers: CTB v4, encrypted CTB v5, CBDDLP, layer RLE, previews. |
+| `lumislice-cli` | Command-line front end. |
+
+Planned crates *(planned)*:
+
+| Crate | Role |
+| --- | --- |
+| `lumislice-printers` | Built-in printer database (TOML data embedded at build time), lookup, validation, import from an existing print file. |
+| `lumislice-scene` | The plate: models, transforms, copies, the selected printer profile. |
+| `lumislice-mesh-ops` | Repair, orientation helpers, hollowing, drain holes. |
+| `lumislice-supports` | Support generation and editing. |
+| `lumislice-formats-ext` | Further output formats as they are added. |
+| `lumislice-gui` | Desktop application. |
+
+## Pipeline
+
+Lumislice processes a job in a fixed order. Each stage reads the result of the previous one, so the same order is used by the command-line tool and the desktop application.
+
+```
+model file ─► import ─► repair ─► scale ─► orient
+           ─► hollow ─► infill ─► drain holes ─► supports
+           ─► layout ─► slice ─► anti-aliasing ─► previews
+           ─► file writer ─► printer file
+```
+
+1. **Import.** STL today. OBJ and 3MF are planned through the `mesh` crate of craft-libs (STL, OBJ/MTL, glTF, 3MF, PLY readers behind one neutral mesh model).
+2. **Repair.** Weld vertices, fix normals and orientation, close holes, detect non-manifold edges *(planned)*.
+3. **Scale.** Apply model and unit scaling.
+4. **Orient.** Manual rotation and an auto-orient helper *(planned)*.
+5. **Hollow.** Offset an inner wall to a chosen thickness and remove the interior *(planned)*. Default wall thickness 2 mm.
+6. **Infill.** Fill the hollow interior with a lattice at a chosen density *(planned)*. Default density 30%.
+7. **Drain holes.** Drill holes through the wall so uncured resin can escape *(planned)*. Default hole diameter 5 mm.
+8. **Supports** *(planned)*: island and overhang detection, then contact-point, pillar and base geometry, with Light, Medium and Heavy presets built from our extracted defaults.
+9. **Layout.** Place and copy models on the plate, sized from the selected printer's build volume *(planned for the GUI; the CLI slices one model)*.
+10. **Slice.** Intersect the mesh with each layer plane at mid-height, build contours, rasterise to a grayscale layer image. Exists on the CPU.
+11. **Anti-aliasing.** Grayscale edge coverage, level selectable (the `--anti-alias-level` option exists).
+12. **Previews.** 200×125 and 400×300 preview images in the file (exists).
+13. **File writer.** CTB v4, encrypted CTB v5, CBDDLP (exists), chosen through the format-writer registry below.
+
+## Slicing: CPU reference and optional GPU mode
+
+- **CPU is the default and the reference path.** It is deterministic and runs everywhere.
+- **GPU slicing is an optional extra mode** *(planned)*, built on wgpu compute/raster passes: rasterise triangle cross-sections or coverage per layer into a texture, then read back the layer image.
+- **Equivalence rule:** both paths must produce identical layers within an anti-aliasing tolerance. A test slices the same model through both paths and compares every layer pixel by pixel, allowing a small per-pixel grayscale difference only on edge pixels. The CPU result is the oracle.
+- Selection: `--slicer cpu|gpu` on the CLI and a setting in the GUI; if no suitable GPU is available the GPU mode falls back to the CPU.
+
+## Printer database
+
+- Open data files in the repository (TOML, one per vendor), embedded in the binary so the tools work offline.
+- Entry fields: id, vendor, model, resolution X/Y, display size X/Y in mm, build height, output format and version, encryption required, mirror, default exposure/lift values where known, and the source of the entry.
+- `--printer "<model>"` fills all machine parameters; `--list-printers` lists the database; explicit flags override.
+- Import of machine parameters from an existing .ctb/.cbddlp file.
+
+## Format-writer registry
+
+Each printer database entry lists the output formats that model accepts. Lumislice keeps a registry that maps a format name to the writer that produces it, so the writer is chosen from the printer, not from a file extension guessed at write time.
+
+- The selected printer entry carries its allowed output formats and a default format.
+- The registry resolves that format name, plus any aliases, to one writer (for example `ctb` to the encrypted CTB v5 writer, `cbddlp` to the CBDDLP writer).
+- Adding a format means registering a new writer under its name; callers do not change.
+- When a printer accepts several formats, the default is used unless the caller asks for another allowed one.
+
+## Desktop application and 3D viewport *(planned)*
+
+The GUI is built on the Craft stack, reused directly (craft-libs and cadcraft are MIT OR Apache-2.0, texturecraft is Apache-2.0; their attribution and NOTICE files are kept):
+
+| Need | Craft crate |
+| --- | --- |
+| App shell, title bar, eframe/wgpu entry point | `ui-shell` |
+| Buttons, fields, lists, menus, tabs, tables | `ui-widgets` |
+| Sections, docking, rails, dialogs | `ui-panels`, `dialogs` |
+| Canvas, tools and controls | `ui-canvas` |
+| Settings storage (config.toml, atomic saves, migration) | `settings` |
+| Theme tokens, light/dark | `theme` |
+| RU/EN translations, fallback, plurals, number formats | `i18n` |
+| Mesh file formats (STL, OBJ, 3MF, glTF, PLY) | `mesh` |
+| Mesh operations, BVH, orbit camera, rays | `mesh-ops` |
+| GPU device selection and health | `gpu-device`, `gpu-wgpu` |
+| CPU 3D rasteriser (software fallback for the viewport and previews) | `raster3d` |
+
+- **3D viewport:** orbit camera (`mesh_ops::OrbitCamera`), ray picking through a BVH (`mesh_ops::Bvh`), transform gizmos for move/rotate/scale, a build-plate grid sized from the printer entry, and a layer-preview slider that shows one sliced layer over the model. TextureCraft's viewport (orbit camera, picking, gizmos) is the working reference for these interactions.
+- **App-shell patterns:** CADcraft is the reference for window layout, docking panels, menus, title bar and options dialogs.
+- **Internationalisation:** RU and EN from the start, with tooltips on every control; terminology checked against common resin-printing usage.
+
+## Command-line tool
+
+`lumislice` slices a model and writes the printer file. It stays a thin front end over the same engine the GUI uses, so both produce the same output.
+
+## Testing
+
+- Unit tests per crate; round-trip tests for every file format.
+- End-to-end tests: slice the sample cube, write each format, read it back.
+- External check with the UVtools command-line tool on produced files.
+- CPU/GPU layer equivalence test once the GPU mode exists.
+- Printer database integrity test: unique ids, positive dimensions, a source on every entry.
+
+## Roadmap
+
+1. Printer database, `--printer`, `--list-printers`, import from file.
+2. Architecture notes and data inventory.
+3. Supports and hollowing.
+4. GUI with RU/EN and tooltips.
+5. Optional GPU slicing.
