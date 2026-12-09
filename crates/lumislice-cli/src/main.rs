@@ -1,7 +1,7 @@
 use lumislice_core::{
     Layer, LayerParams, MachineProfile, PrintJob, PrinterDatabase, PrinterDefaults,
 };
-use lumislice_fileformats::{cbddlp, ctb, ctb_encrypted, profile};
+use lumislice_fileformats::{anycubic, cbddlp, ctb, ctb_encrypted, profile};
 use lumislice_slice::{rasterize, slice_at_z, stl};
 use std::env;
 use std::error::Error;
@@ -36,7 +36,7 @@ Options:
                           Add supports before slicing
   --list-printers [vendor]
                           List printer vendor, model, and id
-  --format <ctb|ctb-encrypted|cbddlp>
+  --format <ctb|ctb-encrypted|cbddlp|pm4u|pm7|pm7m|pwsz|pp1|pp1m>
                           Output format (default: printer profile or ctb)
   --encryption-material <path>
                           Optional 52-byte key/IV/layer-seed override for
@@ -49,6 +49,7 @@ enum OutputFormat {
     Ctb,
     CtbEncrypted,
     Cbddlp,
+    Anycubic(&'static str),
 }
 
 #[derive(Debug)]
@@ -293,6 +294,7 @@ fn run() -> Result<(), Box<dyn Error>> {
             ctb_encrypted::write(&job, &material)?
         }
         OutputFormat::Cbddlp => cbddlp::write(&job)?,
+        OutputFormat::Anycubic(suffix) => anycubic::write(&job, suffix)?,
     };
     fs::write(&config.output, &bytes)?;
 
@@ -382,6 +384,12 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Option<Config>, 
                         "ctb" => OutputFormat::Ctb,
                         "ctb-encrypted" => OutputFormat::CtbEncrypted,
                         "cbddlp" => OutputFormat::Cbddlp,
+                        "pm4u" => OutputFormat::Anycubic("pm4u"),
+                        "pm7" => OutputFormat::Anycubic("pm7"),
+                        "pm7m" => OutputFormat::Anycubic("pm7m"),
+                        "pwsz" => OutputFormat::Anycubic("pwsz"),
+                        "pp1" => OutputFormat::Anycubic("pp1"),
+                        "pp1m" => OutputFormat::Anycubic("pp1m"),
                         _ => return Err(format!("unsupported format: {value}")),
                     });
                 }
@@ -552,8 +560,14 @@ fn output_format_for_profile(profile: &MachineProfile) -> Result<OutputFormat, S
             }
         }
         "cbddlp" => Ok(OutputFormat::Cbddlp),
+        "pm4u" => Ok(OutputFormat::Anycubic("pm4u")),
+        "pm7" => Ok(OutputFormat::Anycubic("pm7")),
+        "pm7m" => Ok(OutputFormat::Anycubic("pm7m")),
+        "pwsz" => Ok(OutputFormat::Anycubic("pwsz")),
+        "pp1" => Ok(OutputFormat::Anycubic("pp1")),
+        "pp1m" => Ok(OutputFormat::Anycubic("pp1m")),
         format => Err(format!(
-            "printer uses .{format} output; choose --format ctb, ctb-encrypted, or cbddlp to write with Lumislice"
+            "printer uses .{format} output; its binary Anycubic container is not implemented; choose --format ctb, ctb-encrypted, or cbddlp"
         )),
     }
 }

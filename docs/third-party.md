@@ -77,6 +77,16 @@ Sources:
 
 The complete workspace tree was checked with `cargo tree --format "{p} {l}"`. The 239 package/version/license rows for the Windows build use MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, Zlib, ISC, BSL-1.0, CC0-1.0, MIT-0, Unlicense, Unicode-3.0, OFL-1.1, and Ubuntu-font-1.0 terms. `self_cell` offers Apache-2.0 OR GPL-2.0-only and is used under Apache-2.0. The font licenses apply to the fonts embedded by `egui`. No GUI dependency uses a copyleft-only license.
 
+## Anycubic output support
+
+| Crate | Use | License | Adoption evidence |
+| --- | --- | --- | --- |
+| `serde_json` 1.0.157 | Photon Workshop machine and layer manifests | MIT OR Apache-2.0 | 1,776,665,386 crates.io downloads; maintained in the serde project. |
+| `zip` 9.9.0 | ZIP container assembly and test reading | MIT | 380,820,541 downloads; stored entries avoid a compression-code dependency. |
+| `png` 0.18.1 | RGB preview encoding | MIT OR Apache-2.0 | 343,868,956 downloads; pure Rust PNG codec. |
+
+Sources: <https://crates.io/crates/serde_json>, <https://crates.io/crates/zip>, and <https://crates.io/crates/png>. Their versions and transitive licenses were checked in the updated workspace `cargo tree` output.
+
 ## Existing workspace dependencies
 
 The workspace also uses `byteorder`, `thiserror`, `aes`, `sha2`, `serde`, and `toml`, together with their transitive dependencies. Their package metadata lists MIT OR Apache-2.0, MIT, Apache-2.0, Unlicense OR MIT, and Unicode-3.0 license terms. The complete dependency tree is checked in every dependency update.

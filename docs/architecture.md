@@ -17,7 +17,7 @@ Existing crates:
 | --- | --- |
 | `lumislice-core` | Shared data model: `PrintJob`, `Layer`, `LayerImage`, `LayerParams`, print settings. |
 | `lumislice-slice` | STL loading, plane/mesh intersection (`slice_at_z`), rasterisation of contours into layer images. |
-| `lumislice-fileformats` | Readers and writers: CTB v4, encrypted CTB v5, CBDDLP, layer RLE, previews. |
+| `lumislice-fileformats` | Readers and writers: CTB v4, encrypted CTB v5, CBDDLP, Anycubic ZIP, layer RLE, previews. |
 | `lumislice-mesh-ops` | Manifold mesh import/export, hollowing and drain holes through `manifold-rust`. |
 | `lumislice-supports` | Overhang/island detection, profile-driven support geometry and boolean union. |
 | `lumislice-cli` | Command-line front end. |
@@ -54,7 +54,7 @@ model file ─► import ─► repair ─► scale ─► orient
 10. **Slice.** Intersect the mesh with each layer plane at mid-height, build contours, rasterise to a grayscale layer image. Exists on the CPU.
 11. **Anti-aliasing.** Grayscale edge coverage, level selectable (the `--anti-alias-level` option exists).
 12. **Previews.** 200×125 and 400×300 preview images in the file (exists).
-13. **File writer.** CTB v4, encrypted CTB v5, CBDDLP (exists), chosen through the format-writer registry below.
+13. **File writer.** CTB v4, encrypted CTB v5, CBDDLP, and Anycubic ZIP (exists), chosen through the format-writer registry below.
 
 ## Slicing: CPU reference and optional GPU mode
 
@@ -75,7 +75,7 @@ model file ─► import ─► repair ─► scale ─► orient
 Each printer database entry lists the output formats that model accepts. Lumislice keeps a registry that maps a format name to the writer that produces it, so the writer is chosen from the printer, not from a file extension guessed at write time.
 
 - The selected printer entry carries its allowed output formats and a default format.
-- The registry resolves that format name, plus any aliases, to one writer (for example `ctb` to the encrypted CTB v5 writer, `cbddlp` to the CBDDLP writer).
+- The registry resolves that format name, plus any aliases, to one writer (for example `ctb` to the encrypted CTB v5 writer, `cbddlp` to the CBDDLP writer, and `pm4u` to the Anycubic ZIP writer).
 - Adding a format means registering a new writer under its name; callers do not change.
 - When a printer accepts several formats, the default is used unless the caller asks for another allowed one.
 

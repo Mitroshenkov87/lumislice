@@ -1,7 +1,7 @@
 use lumislice_core::PrinterDatabase;
-use lumislice_fileformats::{ctb, ctb_encrypted, profile};
+use lumislice_fileformats::{anycubic, ctb, ctb_encrypted, profile};
 use std::fs;
-use std::io::Write;
+use std::io::{Cursor, Read, Write};
 use std::path::PathBuf;
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -258,6 +258,58 @@ fn hollow_cube_slices_after_drain_hole_subtraction() {
             ctb::decode_rle(&bytes[data_offset..data_offset + data_len], 64 * 64).unwrap();
         assert!(decoded.iter().any(|&pixel| pixel == 0xFF));
     }
+    fs::remove_file(output_path).unwrap();
+}
+
+#[test]
+fn anycubic_profile_writes_native_pm4u_archive() {
+    let (workspace, output_path) = workspace_and_temp("pm4u");
+    let result = run_cli(
+        &workspace,
+        &output_path,
+        &[
+            "--printer",
+            "Anycubic Photon Mono 4 Ultra",
+            "--resolution-x",
+            "64",
+            "--resolution-y",
+            "64",
+            "--display-mm-x",
+            "12.8",
+            "--display-mm-y",
+            "12.8",
+            "--machine-z",
+            "20",
+            "--layer-height",
+            "0.25",
+        ],
+    );
+    assert!(
+        result.status.success(),
+        "PM4U CLI failed\nstdout:\n{}\nstderr:\n{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let bytes = fs::read(&output_path).unwrap();
+    assert_eq!(&bytes[..2], b"PK");
+    let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+    assert_eq!(archive.len(), 46);
+    let mut settings = String::new();
+    archive
+        .by_name("anycubic_photon_resins.pwsp")
+        .unwrap()
+        .read_to_string(&mut settings)
+        .unwrap();
+    assert!(settings.contains("\"key_suffix\": \"pm4u\""));
+    assert!(settings.contains("\"res_x\": 64"));
+    let mut layer = Vec::new();
+    archive
+        .by_name("layer_images/layer_0.pw0Img")
+        .unwrap()
+        .read_to_end(&mut layer)
+        .unwrap();
+    let pixels = anycubic::decode_pw0_rle(&layer, 64 * 64).unwrap();
+    assert!(pixels.iter().any(|pixel| *pixel != 0));
     fs::remove_file(output_path).unwrap();
 }
 

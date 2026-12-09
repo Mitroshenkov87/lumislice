@@ -1,0 +1,446 @@
+//! Anycubic Photon Workshop archive writer and PW0 layer codec.
+//!
+//! PM4U and related current models use a ZIP container with JSON machine
+//! settings, per-layer motion parameters, PNG previews, and nibble RLE images.
+
+use lumislice_core::{Error, PrintJob, Result};
+use serde_json::json;
+use std::io::{Cursor, Write};
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipWriter};
+
+pub const ARCHIVE_FORMATS: &[&str] = &["pm4u", "pm7", "pm7m", "pwsz", "pp1", "pp1m"];
+
+const SETTINGS_FILE: &str = "anycubic_photon_resins.pwsp";
+const LAYERS_FILE: &str = "layers_controller.conf";
+const PRINT_INFO_FILE: &str = "print_info.json";
+const SOFTWARE_INFO_FILE: &str = "software_info.conf";
+const MAX_UNIFORM_RUN: usize = 0x0FFF;
+const MAX_GRAY_RUN: usize = 0x0F;
+
+pub fn write(job: &PrintJob, suffix: &str) -> Result<Vec<u8>> {
+    if !ARCHIVE_FORMATS.contains(&suffix) {
+        return Err(Error::Invalid(format!(
+            "Anycubic .{suffix} uses a binary container that is not implemented; supported archive formats: {}",
+            ARCHIVE_FORMATS.join(", ")
+        )));
+    }
+    if job.layers.is_empty() {
+        return Err(Error::Invalid(
+            "Anycubic output requires at least one layer".into(),
+        ));
+    }
+    for layer in &job.layers {
+        layer.image.validate()?;
+    }
+
+    let cursor = Cursor::new(Vec::new());
+    let mut archive = ZipWriter::new(cursor);
+    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+    add_json_entry(
+        &mut archive,
+        SETTINGS_FILE,
+        &settings_json(job, suffix),
+        options,
+    )?;
+    add_json_entry(&mut archive, LAYERS_FILE, &layers_json(job), options)?;
+    add_json_entry(
+        &mut archive,
+        PRINT_INFO_FILE,
+        &print_info_json(job),
+        options,
+    )?;
+    add_json_entry(
+        &mut archive,
+        SOFTWARE_INFO_FILE,
+        &software_info_json(),
+        options,
+    )?;
+    add_entry(
+        &mut archive,
+        "preview_images/preview_0.png",
+        &preview_png(job, (224, 168))?,
+        options,
+    )?;
+    add_entry(
+        &mut archive,
+        "preview_images/preview_1.png",
+        &preview_png(job, (336, 252))?,
+        options,
+    )?;
+    for (index, layer) in job.layers.iter().enumerate() {
+        add_entry(
+            &mut archive,
+            &format!("layer_images/layer_{index}.pw0Img"),
+            &encode_pw0_rle(&layer.image.pixels),
+            options,
+        )?;
+    }
+    Ok(archive
+        .finish()
+        .map_err(|error| Error::Invalid(format!("failed to finish Anycubic archive: {error}")))?
+        .into_inner())
+}
+
+fn add_json_entry(
+    archive: &mut ZipWriter<Cursor<Vec<u8>>>,
+    name: &str,
+    value: &serde_json::Value,
+    options: SimpleFileOptions,
+) -> Result<()> {
+    let bytes = serde_json::to_vec_pretty(value)
+        .map_err(|error| Error::Invalid(format!("failed to serialize {name}: {error}")))?;
+    add_entry(archive, name, &bytes, options)
+}
+
+fn add_entry(
+    archive: &mut ZipWriter<Cursor<Vec<u8>>>,
+    name: &str,
+    bytes: &[u8],
+    options: SimpleFileOptions,
+) -> Result<()> {
+    archive
+        .start_file(name, options)
+        .map_err(|error| Error::Invalid(format!("failed to start {name}: {error}")))?;
+    archive
+        .write_all(bytes)
+        .map_err(|error| Error::Invalid(format!("failed to write {name}: {error}")))
+}
+
+fn settings_json(job: &PrintJob, suffix: &str) -> serde_json::Value {
+    let pixel_x = job.display_mm.0 * 1000.0 / job.resolution.0 as f32;
+    let pixel_y = job.display_mm.1 * 1000.0 / job.resolution.1 as f32;
+    let picture = format!("{}.png", job.machine_name.replace(' ', ""));
+    json!({
+        "version": "3",
+        "machine_type": {
+            "version": "3",
+            "name": job.machine_name,
+            "key_suffix": suffix,
+            "key_image_format": "pw0Img",
+            "res_x": job.resolution.0,
+            "res_y": job.resolution.1,
+            "xy_pixel": pixel_x,
+            "xy_pixel_y": pixel_y,
+            "rotate_z": 0.0,
+            "max_samples": 16,
+            "property": 119,
+            "print_xsize": job.display_mm.0,
+            "print_ysize": job.display_mm.1,
+            "print_zsize": job.machine_z_mm,
+            "max_file_version": 518,
+            "prev_back_color": [0.0, 0.28, 0.39],
+            "prev_model_color": [0.8, 0.8, 0.8],
+            "prev_supports_color": [0.07, 0.93, 0.93],
+            "prev_image_size": [224, 168],
+            "child_screen": [{ "x": 0, "y": 0, "width": 0, "height": 0 }],
+            "prev2_back_color": [0.08, 0.11, 0.16],
+            "prev2_image_size": [336, 252],
+            "raster_segments_capacity": 0,
+            "raster_antialiasing": 8,
+            "cloudprev_back_color": [0.0, 0.28,0.39],
+            "cloudprev_imag_size": [800, 600],
+            "print_platform_zheights": [0.0]
+        },
+        "machine_extern": {
+            "version": "3",
+            "alias": job.machine_name,
+            "picture": picture,
+            "cloud_property": 0,
+            "device_cn_code": "",
+            "factory_resins": [],
+            "user_resins": [{
+                "version": "3",
+                "property": {
+                    "version": "3",
+                    "code": "10",
+                    "currency": "USD",
+                    "price": job.resin_cost_per_kg,
+                    "type": "Standard resin",
+                    "volume": 1000.0,
+                    "subfunc_code": 0,
+                    "density": job.resin_density_g_ml,
+                    "target_temperature": 25.0,
+                    "film_name": "NFEP",
+                    "name": "default_resin"
+                },
+                "slicepara": {
+                    "anti_count": job.anti_alias_level,
+                    "blur_level": 0,
+                    "bottom_layer_count": job.bottom_layers,
+                    "bottom_wait_time_before_cure": job.bottom.light_off_delay_s,
+                    "bottom_exposure_time": job.bottom.exposure_s,
+                    "bottom_wait_time_after_cure": 0.0,
+                    "bottom_exposure_time_dual": job.bottom.exposure_s,
+                    "exposure_time": job.normal.exposure_s,
+                    "wait_time_after_cure": 0.0,
+                    "gray_level": 0,
+                    "wait_time_before_cure": job.normal.light_off_delay_s,
+                    "use_individual_layer_para": 1,
+                    "use_random_erode": 0,
+                    "layer_height": job.layer_height_mm,
+                    "lift_height": job.normal.lift_height_mm,
+                    "lift_speed": job.normal.lift_speed_mm_min / 60.0,
+                    "zdown_speed": job.normal.retract_speed_mm_min / 60.0,
+                    "bottom_wait_time_after_lift": 0.0,
+                    "wait_time_after_lift": 0.0
+                }
+            }],
+            "active_resins": ["default_resin"],
+            "firmware_calc_print_time": 1
+        }
+    })
+}
+
+fn layers_json(job: &PrintJob) -> serde_json::Value {
+    let layers: Vec<_> = job
+        .layers
+        .iter()
+        .enumerate()
+        .map(|(index, layer)| {
+            json!({
+                "exposure_time": layer.params.exposure_s,
+                "layer_index": index,
+                "layer_minheight": layer.z_mm - job.layer_height_mm,
+                "layer_thickness": job.layer_height_mm,
+                "zup_height": layer.params.lift_height_mm,
+                "zup_speed": layer.params.lift_speed_mm_min / 60.0
+            })
+        })
+        .collect();
+    json!({ "count": layers.len(), "paras": layers })
+}
+
+fn print_info_json(job: &PrintJob) -> serde_json::Value {
+    json!({
+        "model_layers_count": job.layers.len(),
+        "cost": 0.0,
+        "currency": "USD",
+        "print_time": 0.0,
+        "volume": 0.0,
+        "weight": 0.0,
+        "sub_estimated_infos": []
+    })
+}
+
+fn software_info_json() -> serde_json::Value {
+    json!({
+        "mark": "Lumislice",
+        "opengl": "3.3-CoreProfile",
+        "os": std::env::consts::OS,
+        "version": env!("CARGO_PKG_VERSION")
+    })
+}
+
+fn preview_png(job: &PrintJob, size: (u32, u32)) -> Result<Vec<u8>> {
+    let preview = crate::ctb::project_preview(&job.layers, job.resolution, size);
+    let mut rgb = Vec::with_capacity(preview.len() * 3);
+    for pixel in preview {
+        let red = ((pixel >> 11) & 0x1F) as u8;
+        let green = ((pixel >> 5) & 0x3F) as u8;
+        let blue = (pixel & 0x1F) as u8;
+        rgb.extend_from_slice(&[
+            (red << 3) | (red >> 2),
+            (green << 2) | (green >> 4),
+            (blue << 3) | (blue >> 2),
+        ]);
+    }
+    let mut bytes = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(Cursor::new(&mut bytes), size.0, size.1);
+        encoder.set_color(png::ColorType::Rgb);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder
+            .write_header()
+            .map_err(|error| Error::Invalid(format!("failed to write preview header: {error}")))?;
+        writer
+            .write_image_data(&rgb)
+            .map_err(|error| Error::Invalid(format!("failed to write preview pixels: {error}")))?;
+    }
+    Ok(bytes)
+}
+
+pub fn encode_pw0_rle(pixels: &[u8]) -> Vec<u8> {
+    let mut output = Vec::with_capacity(pixels.len() / 16 + 2);
+    let mut index = 0;
+    while index < pixels.len() {
+        let color = pixels[index] >> 4;
+        let mut run = 1;
+        while index + run < pixels.len()
+            && pixels[index + run] >> 4 == color
+            && run < MAX_UNIFORM_RUN
+        {
+            run += 1;
+        }
+        if matches!(color, 0 | 0x0F) {
+            let encoded = ((color as u16) << 12) | run as u16;
+            output.extend_from_slice(&encoded.to_be_bytes());
+        } else {
+            let mut remaining = run;
+            while remaining > 0 {
+                let chunk = remaining.min(MAX_GRAY_RUN);
+                output.push((color << 4) | chunk as u8);
+                remaining -= chunk;
+            }
+        }
+        index += run;
+    }
+    output
+}
+
+pub fn decode_pw0_rle(data: &[u8], expected: usize) -> Result<Vec<u8>> {
+    let mut output = Vec::with_capacity(expected);
+    let mut index = 0;
+    while index < data.len() {
+        let byte = data[index];
+        index += 1;
+        let color_code = byte >> 4;
+        let (color, run) = if matches!(color_code, 0 | 0x0F) {
+            let Some(length_byte) = data.get(index).copied() else {
+                return Err(Error::Invalid("PW0 RLE is missing a length byte".into()));
+            };
+            index += 1;
+            let run = ((byte & 0x0F) as usize) << 8 | length_byte as usize;
+            (if color_code == 0 { 0 } else { 255 }, run)
+        } else {
+            ((color_code << 4) | color_code, (byte & 0x0F) as usize)
+        };
+        if run == 0 {
+            return Err(Error::Invalid("PW0 RLE contains a zero-length run".into()));
+        }
+        if output
+            .len()
+            .checked_add(run)
+            .is_none_or(|length| length > expected)
+        {
+            return Err(Error::Invalid(
+                "PW0 RLE exceeds the layer dimensions".into(),
+            ));
+        }
+        output.extend(std::iter::repeat_n(color, run));
+    }
+    if output.len() != expected {
+        return Err(Error::Invalid(format!(
+            "PW0 RLE produced {} pixels, expected {expected}",
+            output.len()
+        )));
+    }
+    Ok(output)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lumislice_core::{Layer, LayerImage, LayerParams};
+    use std::io::Read;
+    use zip::ZipArchive;
+
+    fn sample_job() -> PrintJob {
+        let params = LayerParams {
+            exposure_s: 2.5,
+            lift_height_mm: 6.0,
+            lift_speed_mm_min: 60.0,
+            retract_speed_mm_min: 150.0,
+            light_off_delay_s: 0.5,
+        };
+        let bottom = LayerParams {
+            exposure_s: 30.0,
+            ..params
+        };
+        PrintJob {
+            machine_name: "Anycubic Photon Mono 4 Ultra".into(),
+            resolution: (4, 4),
+            display_mm: (4.0, 4.0),
+            machine_z_mm: 165.0,
+            layer_height_mm: 0.05,
+            bottom_layers: 1,
+            bottom,
+            normal: params,
+            anti_alias_level: 1,
+            resin_density_g_ml: 1.1,
+            resin_cost_per_kg: 30.0,
+            modified_timestamp_minutes: 0,
+            layers: vec![
+                Layer {
+                    image: LayerImage {
+                        width: 4,
+                        height: 4,
+                        pixels: (0..16).collect(),
+                    },
+                    z_mm: 0.05,
+                    params: bottom,
+                },
+                Layer {
+                    image: LayerImage {
+                        width: 4,
+                        height: 4,
+                        pixels: vec![255; 16],
+                    },
+                    z_mm: 0.1,
+                    params,
+                },
+            ],
+        }
+    }
+
+    #[test]
+    fn pw0_rle_round_trip_handles_colors_and_long_runs() {
+        let mut pixels = vec![0; 5000];
+        pixels.extend_from_slice(&[255; 20]);
+        pixels.extend_from_slice(&[0x11; 16]);
+        pixels.extend_from_slice(&[0x22; 16]);
+        pixels.extend_from_slice(&[0x7F; 3]);
+        let encoded = encode_pw0_rle(&pixels);
+        let decoded = decode_pw0_rle(&encoded, pixels.len()).unwrap();
+        let expected: Vec<u8> = pixels.iter().map(|pixel| (pixel >> 4) * 17).collect();
+        assert_eq!(decoded, expected);
+        assert!(encoded.windows(2).any(|window| window == [0x0F, 0xFF]));
+    }
+
+    #[test]
+    fn pw0_rle_rejects_truncated_input() {
+        assert!(decode_pw0_rle(&[0x01], 100).is_err());
+        assert!(decode_pw0_rle(&[0x00, 0x01, 0x00], 1).is_err());
+    }
+
+    #[test]
+    fn archive_contains_machine_settings_previews_and_layers() {
+        let job = sample_job();
+        let bytes = write(&job, "pm4u").unwrap();
+        assert_eq!(&bytes[..2], b"PK");
+        let mut archive = ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let settings = read_json(&mut archive, SETTINGS_FILE);
+        assert_eq!(settings["machine_type"]["res_x"], 4);
+        assert_eq!(settings["machine_type"]["res_y"], 4);
+        assert_eq!(settings["machine_type"]["print_zsize"], 165.0);
+        assert_eq!(settings["machine_type"]["key_suffix"], "pm4u");
+        let layers = read_json(&mut archive, LAYERS_FILE);
+        assert_eq!(layers["count"], 2);
+        assert_eq!(layers["paras"][0]["exposure_time"], 30.0);
+        assert_eq!(layers["paras"][1]["exposure_time"], 2.5);
+        let layer = read_entry(&mut archive, "layer_images/layer_0.pw0Img");
+        let expected: Vec<u8> = (0..16).map(|pixel| (pixel >> 4) * 17).collect();
+        assert_eq!(decode_pw0_rle(&layer, 16).unwrap(), expected);
+        assert!(read_entry(&mut archive, "preview_images/preview_0.png").starts_with(b"\x89PNG"));
+    }
+
+    #[test]
+    fn binary_suffixes_return_a_clear_error() {
+        let error = write(&sample_job(), "pm5").unwrap_err();
+        assert!(error.to_string().contains("binary container"));
+    }
+
+    fn read_entry(archive: &mut ZipArchive<Cursor<Vec<u8>>>, name: &str) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        archive
+            .by_name(name)
+            .unwrap()
+            .read_to_end(&mut bytes)
+            .unwrap();
+        bytes
+    }
+
+    fn read_json(archive: &mut ZipArchive<Cursor<Vec<u8>>>, name: &str) -> serde_json::Value {
+        serde_json::from_slice(&read_entry(archive, name)).unwrap()
+    }
+}

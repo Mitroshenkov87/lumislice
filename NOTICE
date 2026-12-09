@@ -27,4 +27,12 @@ The graphical application uses these components:
 - bytemuck by Lokathor and contributors, licensed under Zlib OR Apache-2.0 OR MIT.
   https://github.com/Lokathor/bytemuck
 
+Anycubic output uses these components:
+- serde_json by the serde contributors, licensed under MIT OR Apache-2.0.
+  https://github.com/serde-rs/json
+- zip by the Zip Rust contributors, licensed under MIT.
+  https://github.com/zip-rs/zip2
+- png by the image-rs contributors, licensed under MIT OR Apache-2.0.
+  https://github.com/image-rs/image-png
+
 Other Rust crates and embedded fonts retain their own licenses, listed in docs/third-party.md and in each crate's package metadata.
