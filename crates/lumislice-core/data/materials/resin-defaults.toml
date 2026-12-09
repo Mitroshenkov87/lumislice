@@ -1,0 +1,4540 @@
+[[resin_profile]]
+id = "resin-08a1bec8"
+machine_count = 9
+values = [60, 5, 5, 60, 1.5, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-18d651c1"
+machine_count = 9
+values = [60, 5, 5, 60, 2, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-240a4128"
+machine_count = 9
+values = [60, 5, 5, 60, 0.9, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2c8421e3"
+machine_count = 9
+values = [60, 6, 5.02, 60, 2.2, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2cbe3934"
+machine_count = 9
+values = [60, 5, 5, 60, 1.2, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2e24422d"
+machine_count = 9
+values = [150, 30, 7, 30, 4.5, 150, 7, 30, 240, 1.1]
+
+[[resin_profile]]
+id = "resin-3e9c61c1"
+machine_count = 9
+values = [60, 5, 5, 60, 1.3, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3f984873"
+machine_count = 9
+values = [60, 8, 5, 60, 2, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-46c47599"
+machine_count = 9
+values = [60, 8, 5, 60, 3, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4802ddcf"
+machine_count = 9
+values = [60, 5, 5, 60, 2.5, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4cdd81e3"
+machine_count = 9
+values = [150, 18, 7, 40, 2, 150, 7, 60, 40, 1.1]
+
+[[resin_profile]]
+id = "resin-62019bd0"
+machine_count = 9
+values = [60, 6, 5, 60, 1, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-70e05eef"
+machine_count = 9
+values = [60, 4, 5, 60, 0.8, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-815c9904"
+machine_count = 9
+values = [60, 5, 5, 60, 2.4, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8a20b555"
+machine_count = 9
+values = [60, 5, 5, 60, 1.8, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8d73899a"
+machine_count = 9
+values = [60, 8, 5, 60, 2.2, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8f91ab6b"
+machine_count = 9
+values = [60, 5, 5, 60, 3, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9228cfeb"
+machine_count = 9
+values = [60, 5, 5.02, 60, 2.6, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-95f543a9"
+machine_count = 9
+values = [60, 5, 5, 60, 2.1, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9613f732"
+machine_count = 9
+values = [60, 6, 5, 60, 3, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9b0514b7"
+machine_count = 9
+values = [150, 25, 7, 40, 2, 150, 7, 60, 40, 1.1]
+
+[[resin_profile]]
+id = "resin-9f415fb2"
+machine_count = 9
+values = [60, 5, 5, 60, 1, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9f607df7"
+machine_count = 9
+values = [60, 4, 5.02, 60, 1.5, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a3b649c1"
+machine_count = 9
+values = [150, 25, 7, 40, 2, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-ad116e73"
+machine_count = 9
+values = [60, 5, 5, 60, 1.7, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b10be742"
+machine_count = 9
+values = [150, 18, 7, 40, 2, 150, 7, 60, 35, 1.1]
+
+[[resin_profile]]
+id = "resin-bdae1ba9"
+machine_count = 9
+values = [60, 6, 5.02, 60, 3.5, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c3c9aaef"
+machine_count = 9
+values = [60, 6, 5, 60, 2, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d42b6051"
+machine_count = 9
+values = [60, 6, 5, 60, 1.8, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d7ba13c1"
+machine_count = 9
+values = [60, 5, 5, 60, 1.9, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-dc98098b"
+machine_count = 9
+values = [60, 5, 5, 60, 1.6, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-df8a93ea"
+machine_count = 9
+values = [150, 25, 7, 40, 3, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-e1cb38db"
+machine_count = 9
+values = [60, 5, 5, 60, 1.4, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e7bc3fdb"
+machine_count = 9
+values = [60, 5, 5, 60, 0.8, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ec59a24c"
+machine_count = 9
+values = [60, 5, 5.02, 60, 1.9, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ef1d53e9"
+machine_count = 9
+values = [60, 4, 5, 60, 1.1, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f149e4fa"
+machine_count = 9
+values = [60, 5, 5, 60, 1.1, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f5db4411"
+machine_count = 9
+values = [60, 5, 5, 60, 0.6, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-fbc01730"
+machine_count = 9
+values = [60, 8, 5.02, 60, 2.8, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-fe6ff0ce"
+machine_count = 9
+values = [60, 5, 5, 60, 2.2, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b26ade7b"
+machine_count = 7
+values = [150, 25, 7, 40, 3, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-1bd4194b"
+machine_count = 6
+values = [150, 25, 7, 40, 2, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-2554c193"
+machine_count = 5
+values = [60, 6, 5, 60, 2.03, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b58e5fa4"
+machine_count = 5
+values = [60, 6, 5, 60, 2.4, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c88e078d"
+machine_count = 5
+values = [60, 8, 5, 60, 8, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d6f37094"
+machine_count = 5
+values = [60, 6, 5, 60, 2.5, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e63c5127"
+machine_count = 5
+values = [60, 6, 5, 60, 3.5, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ed2151e7"
+machine_count = 5
+values = [60, 6, 5.02, 60, 2.4, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ef655c71"
+machine_count = 5
+values = [60, 6, 5, 60, 6, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-01fbc744"
+machine_count = 4
+values = [180, 35, 3, 65, 2.5, 180, 3, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-09de5f3e"
+machine_count = 4
+values = [150, 18, 5, 40, 2, 150, 5, 60, 35, 1.1]
+
+[[resin_profile]]
+id = "resin-250ebd1e"
+machine_count = 4
+values = [60, 40, 5, 60, 6.5, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-285e82d3"
+machine_count = 4
+values = [150, 35, 6, 60, 10.5, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-34745bee"
+machine_count = 4
+values = [150, 45, 6, 60, 5, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-84081d04"
+machine_count = 4
+values = [150, 35, 6, 60, 6, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a90ba6aa"
+machine_count = 4
+values = [150, 25, 5, 40, 3, 150, 5, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-d83c0356"
+machine_count = 4
+values = [60, 40, 5.02, 60, 7, 60, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e21d958a"
+machine_count = 4
+values = [150, 30, 5, 30, 4.5, 150, 5, 30, 240, 1.1]
+
+[[resin_profile]]
+id = "resin-e77f8811"
+machine_count = 4
+values = [150, 35, 6, 60, 2.5, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ed145170"
+machine_count = 4
+values = [150, 35, 6, 60, 9, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0871b226"
+machine_count = 3
+values = [150, 25, 7, 40, 2.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-09c24c4c"
+machine_count = 3
+values = [150, 25, 7, 40, 5.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-0fac371f"
+machine_count = 3
+values = [150, 25, 7, 40, 7.3, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-14bf5f5f"
+machine_count = 3
+values = [150, 45, 7, 40, 4.6, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-164e2348"
+machine_count = 3
+values = [150, 25, 7, 40, 4.5, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-16bc9f1a"
+machine_count = 3
+values = [150, 12, 8, 40, 12, 150, 8, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-24e495a9"
+machine_count = 3
+values = [150, 25, 7, 40, 4, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-2658f9a1"
+machine_count = 3
+values = [150, 25, 7, 30, 4, 150, 7, 30, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-26865cdd"
+machine_count = 3
+values = [150, 25, 7, 30, 3, 150, 7, 30, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-29d00072"
+machine_count = 3
+values = [150, 25, 7, 40, 7, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-2f93c7ba"
+machine_count = 3
+values = [150, 25, 7, 30, 5.6, 150, 7, 30, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-307531b8"
+machine_count = 3
+values = [150, 25, 7, 40, 7.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-3222607a"
+machine_count = 3
+values = [150, 30, 7, 40, 3, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-3a523c15"
+machine_count = 3
+values = [150, 30, 7, 40, 11, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-3c02fcdd"
+machine_count = 3
+values = [150, 35, 6, 60, 3, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4082de4a"
+machine_count = 3
+values = [150, 35, 6, 60, 2, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-45e4c99d"
+machine_count = 3
+values = [150, 40, 7, 40, 10, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-4682119b"
+machine_count = 3
+values = [150, 15, 7, 40, 7.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-48eea2ad"
+machine_count = 3
+values = [150, 30, 7, 40, 3, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-574227f4"
+machine_count = 3
+values = [150, 40, 7, 40, 5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-586f0644"
+machine_count = 3
+values = [100, 30, 2, 80, 2.5, 200, 2, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-67788f6d"
+machine_count = 3
+values = [150, 25, 7, 30, 2.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-68151c09"
+machine_count = 3
+values = [150, 25, 7, 40, 7.3, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-7280072b"
+machine_count = 3
+values = [150, 25, 7, 30, 4.6, 150, 7, 30, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-7c7e5c12"
+machine_count = 3
+values = [150, 7, 7, 40, 7, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-7e7c9bf0"
+machine_count = 3
+values = [150, 33, 7, 40, 10.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-818515b3"
+machine_count = 3
+values = [150, 80, 4, 90, 8, 150, 2, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8386dc21"
+machine_count = 3
+values = [150, 25, 5, 40, 3, 150, 5, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-8c650899"
+machine_count = 3
+values = [150, 25, 7, 40, 6.2, 150, 7, 50, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-90733b9a"
+machine_count = 3
+values = [150, 25, 7, 40, 4.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-92271d10"
+machine_count = 3
+values = [150, 25, 5, 40, 3, 150, 5, 60, 40, 1.1]
+
+[[resin_profile]]
+id = "resin-950dd8f6"
+machine_count = 3
+values = [150, 25, 7, 40, 6, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-965cf7e0"
+machine_count = 3
+values = [150, 25, 5, 40, 2, 150, 5, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-9da0a0a4"
+machine_count = 3
+values = [150, 30, 7, 40, 10, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-9e21e289"
+machine_count = 3
+values = [240, 30, 4, 240, 2.2, 240, 4, 240, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a209e4f2"
+machine_count = 3
+values = [150, 25, 7, 30, 8.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-a322a768"
+machine_count = 3
+values = [150, 18, 5, 40, 2, 150, 5, 60, 40, 1.1]
+
+[[resin_profile]]
+id = "resin-a6c110e5"
+machine_count = 3
+values = [150, 35, 6, 60, 15, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a73a782f"
+machine_count = 3
+values = [150, 40, 7, 30, 4.5, 150, 7, 30, 240, 1.1]
+
+[[resin_profile]]
+id = "resin-affec5a1"
+machine_count = 3
+values = [230, 32, 2, 75, 2.5, 230, 2, 75, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b7dffc2e"
+machine_count = 3
+values = [150, 40, 6, 60, 11, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b98d1a97"
+machine_count = 3
+values = [150, 15, 7, 40, 6.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-be84b768"
+machine_count = 3
+values = [150, 25, 7, 40, 8, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-bf1f385c"
+machine_count = 3
+values = [150, 25, 7, 30, 3, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-c0fa442c"
+machine_count = 3
+values = [150, 25, 7, 30, 3.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-c4ce232c"
+machine_count = 3
+values = [150, 25, 7, 30, 5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-c5957b40"
+machine_count = 3
+values = [150, 15, 7, 40, 5.5, 150, 7, 50, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-c7893a54"
+machine_count = 3
+values = [150, 30, 7, 40, 4, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-d0faf290"
+machine_count = 3
+values = [150, 30, 7, 40, 7.2, 150, 7, 50, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-d1625581"
+machine_count = 3
+values = [150, 25, 7, 30, 10, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-d4bc4663"
+machine_count = 3
+values = [150, 25, 7, 40, 9, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-d882b314"
+machine_count = 3
+values = [150, 33, 7, 40, 12.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-ddb1acf8"
+machine_count = 3
+values = [150, 25, 7, 40, 3.5, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-de4b1ef7"
+machine_count = 3
+values = [150, 30, 7, 40, 2, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-e7ad8787"
+machine_count = 3
+values = [150, 25, 7, 40, 3.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-ecb9b4c6"
+machine_count = 3
+values = [150, 6, 7, 40, 6, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-f0cbd1f8"
+machine_count = 3
+values = [150, 25, 15, 40, 3, 150, 12, 40, 50, 1.1]
+
+[[resin_profile]]
+id = "resin-fe061f70"
+machine_count = 3
+values = [150, 15, 7, 40, 7, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-0784e94b"
+machine_count = 2
+values = [360, 20, 8, 100, 2.8, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-084c9150"
+machine_count = 2
+values = [300, 30, 8, 300, 3, 300, 8, 300, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0fdce17f"
+machine_count = 2
+values = [720, 20, 8, 150, 2, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-105b7b38"
+machine_count = 2
+values = [240, 30, 5, 120, 3.6, 360, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-144713a8"
+machine_count = 2
+values = [360, 30, 8, 100, 1.7, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-153952f4"
+machine_count = 2
+values = [80, 180, 10, 25, 8, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-17168575"
+machine_count = 2
+values = [180, 35, 2, 100, 4, 180, 2, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1924634e"
+machine_count = 2
+values = [240, 15, 5, 120, 1.4, 900, 2, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1b7693ce"
+machine_count = 2
+values = [360, 30, 8, 100, 2.5, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1c1e2064"
+machine_count = 2
+values = [210, 80, 2, 70, 8, 210, 2, 70, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-20861636"
+machine_count = 2
+values = [250, 40, 2, 80, 6, 250, 2, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-22c807b3"
+machine_count = 2
+values = [180, 80, 2, 70, 7.4, 180, 2, 70, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-29271d7f"
+machine_count = 2
+values = [150, 30, 7, 40, 11.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-29e801f7"
+machine_count = 2
+values = [150, 35, 6, 60, 4.5, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2b561fb4"
+machine_count = 2
+values = [150, 20, 7, 40, 2, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-2d0ac2b2"
+machine_count = 2
+values = [150, 30, 15, 32, 3, 250, 15, 32, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2d82d002"
+machine_count = 2
+values = [150, 12, 8, 30, 9, 150, 8, 30, 240, 1.1]
+
+[[resin_profile]]
+id = "resin-2dcf84c3"
+machine_count = 2
+values = [720, 20, 8, 150, 2.3, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3105a5e0"
+machine_count = 2
+values = [80, 180, 10, 25, 12, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-32022661"
+machine_count = 2
+values = [360, 20, 8, 100, 2.1, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-324aeb65"
+machine_count = 2
+values = [60, 40, 6, 60, 3, 60, 8, 600, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-33a40d5d"
+machine_count = 2
+values = [240, 30, 5, 120, 3.8, 360, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-33dba3b1"
+machine_count = 2
+values = [200, 20, 6, 100, 1, 200, 5, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-38684595"
+machine_count = 2
+values = [0.05, 35, 0.05, 0.05, 2.5, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3bc91d8b"
+machine_count = 2
+values = [120, 30, 7, 60, 2, 120, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3dcd200a"
+machine_count = 2
+values = [150, 80, 4, 90, 12, 150, 2, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-446cacd3"
+machine_count = 2
+values = [150, 60, 5, 90, 8, 150, 5, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-469db4cf"
+machine_count = 2
+values = [60, 40, 6, 60, 3, 60, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-478887b8"
+machine_count = 2
+values = [0.05, 35, 0.05, 0.05, 2, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-48612400"
+machine_count = 2
+values = [300, 70, 10, 180, 2.5, 300, 10, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-51e63242"
+machine_count = 2
+values = [0.05, 60, 0.05, 0.05, 4.5, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-52471d3f"
+machine_count = 2
+values = [360, 35, 8, 100, 1.4, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-54c63996"
+machine_count = 2
+values = [80, 120, 10, 25, 4, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-570f3882"
+machine_count = 2
+values = [720, 20, 8, 150, 2.1, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5a3b5c1d"
+machine_count = 2
+values = [150, 25, 6, 60, 2, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5a5d1d7b"
+machine_count = 2
+values = [150, 40, 7, 40, 3.2, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-5c626eef"
+machine_count = 2
+values = [120, 30, 7, 60, 3, 120, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5cf7d2f7"
+machine_count = 2
+values = [150, 80, 4, 90, 14, 150, 2, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5f0fcdc8"
+machine_count = 2
+values = [150, 30, 7, 40, 12.8, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-602ef459"
+machine_count = 2
+values = [210, 30, 5, 60, 2.5, 210, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6066978b"
+machine_count = 2
+values = [360, 30, 8, 100, 1.8, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-60f08b00"
+machine_count = 2
+values = [360, 30, 8, 100, 1.9, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-62730702"
+machine_count = 2
+values = [150, 30, 8, 40, 3, 150, 8, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-680bab59"
+machine_count = 2
+values = [300, 40, 10, 300, 2.3, 300, 10, 300, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-69a7893b"
+machine_count = 2
+values = [300, 40, 10, 300, 1.8, 300, 10, 300, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6b4b4439"
+machine_count = 2
+values = [360, 40, 6, 240, 2, 360, 6, 240, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6fcf3dbe"
+machine_count = 2
+values = [360, 20, 8, 100, 2, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6ff17820"
+machine_count = 2
+values = [120, 30, 7, 60, 3.5, 120, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7004263d"
+machine_count = 2
+values = [150, 80, 4, 90, 6, 150, 2, 150, 50, 1.1]
+
+[[resin_profile]]
+id = "resin-7360a338"
+machine_count = 2
+values = [150, 35, 6, 60, 4, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-73834699"
+machine_count = 2
+values = [360, 20, 8, 100, 1.7, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-75882513"
+machine_count = 2
+values = [150, 35, 8, 45, 2.7, 150, 7, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-778bedd8"
+machine_count = 2
+values = [150, 80, 4, 90, 9, 150, 2, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-78174178"
+machine_count = 2
+values = [150, 28, 7, 40, 8.4, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-79a65c9f"
+machine_count = 2
+values = [150, 40, 7, 40, 4.7, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-79bd3df9"
+machine_count = 2
+values = [150, 35, 8, 60, 3.5, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7bd75e33"
+machine_count = 2
+values = [210, 30, 7, 70, 2.5, 210, 7, 70, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7f9deabf"
+machine_count = 2
+values = [720, 30, 8, 150, 1.8, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-819a10c2"
+machine_count = 2
+values = [120, 30, 7, 60, 2.5, 120, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8467117a"
+machine_count = 2
+values = [210, 35, 5, 60, 2.5, 210, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-859e48aa"
+machine_count = 2
+values = [720, 20, 8, 150, 2.8, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8b06c8cc"
+machine_count = 2
+values = [300, 30, 8, 300, 2.2, 300, 8, 300, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8b36c350"
+machine_count = 2
+values = [720, 30, 8, 150, 2.1, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8c7bc715"
+machine_count = 2
+values = [150, 30, 5, 60, 2.8, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8cd4af23"
+machine_count = 2
+values = [150, 50, 8, 30, 5.5, 150, 8, 30, 240, 1.1]
+
+[[resin_profile]]
+id = "resin-8fc1d439"
+machine_count = 2
+values = [150, 25, 7, 40, 3.8, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-90647918"
+machine_count = 2
+values = [360, 30, 8, 100, 1.6, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-925b7e83"
+machine_count = 2
+values = [150, 30, 7, 40, 10.6, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-93d19d38"
+machine_count = 2
+values = [300, 40, 10, 300, 1.4, 300, 10, 300, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-94f92582"
+machine_count = 2
+values = [720, 30, 8, 150, 2, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-95167a9c"
+machine_count = 2
+values = [150, 35, 8, 60, 2.5, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-97630c4a"
+machine_count = 2
+values = [360, 30, 8, 100, 2.1, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-978f5282"
+machine_count = 2
+values = [150, 30, 5, 60, 3.5, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-98415791"
+machine_count = 2
+values = [150, 90, 4, 90, 10, 150, 2, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9ecb69f1"
+machine_count = 2
+values = [150, 20, 8, 36, 1.8, 250, 8, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9f69a70b"
+machine_count = 2
+values = [150, 40, 8, 60, 5, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a1a7813c"
+machine_count = 2
+values = [150, 30, 4, 100, 3.5, 150, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a5e51150"
+machine_count = 2
+values = [150, 40, 7, 40, 3.8, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-b12b7c68"
+machine_count = 2
+values = [720, 30, 8, 150, 1.7, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b1c982c8"
+machine_count = 2
+values = [150, 50, 2, 60, 4.9, 150, 2, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b2f883f1"
+machine_count = 2
+values = [360, 30, 8, 100, 2, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b5c98206"
+machine_count = 2
+values = [720, 20, 8, 150, 2.6, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b66e8665"
+machine_count = 2
+values = [160, 35, 5, 80, 1.2, 160, 4, 130, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b75a403c"
+machine_count = 2
+values = [300, 40, 10, 300, 2.5, 300, 10, 300, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b983f775"
+machine_count = 2
+values = [240, 10, 5, 120, 1.9, 360, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b9d2ee4b"
+machine_count = 2
+values = [720, 30, 8, 150, 1.6, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-bd89ce24"
+machine_count = 2
+values = [150, 30, 8, 60, 2.3, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-be27d3b6"
+machine_count = 2
+values = [100, 35, 6, 60, 6, 100, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c0e4339e"
+machine_count = 2
+values = [360, 30, 8, 100, 2.6, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c2d2179f"
+machine_count = 2
+values = [150, 35, 6, 60, 5, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c34ecc64"
+machine_count = 2
+values = [720, 30, 8, 150, 2.6, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c446e59f"
+machine_count = 2
+values = [150, 80, 4, 90, 8, 150, 2, 150, 50, 1.1]
+
+[[resin_profile]]
+id = "resin-c4cb793c"
+machine_count = 2
+values = [360, 30, 8, 100, 2.3, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c5868034"
+machine_count = 2
+values = [150, 70, 5, 90, 15, 150, 5, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ca3462bc"
+machine_count = 2
+values = [150, 25, 10, 32, 2, 250, 10, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d43774a5"
+machine_count = 2
+values = [80, 200, 10, 25, 16, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d4744100"
+machine_count = 2
+values = [720, 20, 8, 150, 1.7, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d58add70"
+machine_count = 2
+values = [720, 35, 8, 150, 1.4, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d739b162"
+machine_count = 2
+values = [150, 75, 5, 90, 15, 150, 5, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d77221f5"
+machine_count = 2
+values = [300, 70, 10, 180, 8, 300, 10, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d7e53340"
+machine_count = 2
+values = [720, 30, 8, 150, 2.3, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-da4448f1"
+machine_count = 2
+values = [720, 30, 8, 150, 2.5, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-de6e035c"
+machine_count = 2
+values = [150, 35, 8, 60, 2, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-dea36ee7"
+machine_count = 2
+values = [150, 70, 5, 90, 12, 150, 5, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e5df1c0f"
+machine_count = 2
+values = [300, 30, 8, 300, 1.5, 300, 8, 300, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e7c500bf"
+machine_count = 2
+values = [360, 20, 8, 100, 2.6, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e8c0ee84"
+machine_count = 2
+values = [720, 30, 8, 150, 1.9, 720, 4, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ee01cf6e"
+machine_count = 2
+values = [360, 20, 8, 100, 2.3, 360, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ee563a65"
+machine_count = 2
+values = [80, 200, 10, 25, 10, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ef5d9216"
+machine_count = 2
+values = [150, 30, 8, 60, 2.9, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f2081731"
+machine_count = 2
+values = [150, 25, 8, 60, 13.5, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f66448c4"
+machine_count = 2
+values = [150, 25, 7, 40, 7.6, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-fcadb285"
+machine_count = 2
+values = [60, 15, 7, 420, 2, 60, 7, 420, 20, 1.1]
+
+[[resin_profile]]
+id = "resin-fee97c40"
+machine_count = 2
+values = [150, 80, 4, 90, 6, 150, 2, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-009e4393"
+machine_count = 1
+values = [150, 40, 8, 100, 6, 150, 6, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-00a3f840"
+machine_count = 1
+values = [200, 30, 4, 100, 3.5, 200, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0140550e"
+machine_count = 1
+values = [150, 25, 6, 80, 2.6, 150, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-017723bd"
+machine_count = 1
+values = [150, 25, 8, 40, 3, 150, 8, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-018d92a2"
+machine_count = 1
+values = [100, 10, 3, 60, 3.8, 150, 4, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-01efb876"
+machine_count = 1
+values = [120, 40, 8, 60, 2.4, 120, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-01f855f8"
+machine_count = 1
+values = [120, 20, 4, 120, 2, 120, 4, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-02ce2806"
+machine_count = 1
+values = [150, 40, 5, 60, 3.8, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-037b5d0e"
+machine_count = 1
+values = [150, 50, 5, 65, 6, 150, 5, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-03973246"
+machine_count = 1
+values = [80, 200, 10, 25, 8, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-046b8ab4"
+machine_count = 1
+values = [180, 23, 2, 60, 2, 90, 2, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-047d63d0"
+machine_count = 1
+values = [180, 25, 5, 60, 2, 180, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-05c8f255"
+machine_count = 1
+values = [150, 25, 8, 60, 4.6, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0656f507"
+machine_count = 1
+values = [240, 25, 5, 180, 1.8, 480, 5, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-076d539a"
+machine_count = 1
+values = [150, 60, 5, 65, 10, 150, 5, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-08b2cf6b"
+machine_count = 1
+values = [80, 120, 10, 25, 18, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-08d9c5df"
+machine_count = 1
+values = [280, 20, 6, 80, 2.3, 280, 6, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-090f8ec1"
+machine_count = 1
+values = [150, 35, 7, 40, 5.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-09eb80f4"
+machine_count = 1
+values = [180, 35, 3, 40, 1.5, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-09f71131"
+machine_count = 1
+values = [150, 40, 8, 65, 4.7, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0a0a0ffa"
+machine_count = 1
+values = [250, 90, 2, 100, 5.5, 250, 2, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0a24a126"
+machine_count = 1
+values = [150, 25, 8, 40, 6, 150, 8, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-0a59cde2"
+machine_count = 1
+values = [240, 20, 5, 120, 1.6, 900, 2, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0a88dc48"
+machine_count = 1
+values = [150, 35, 6, 60, 1.5, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0aa509f5"
+machine_count = 1
+values = [60, 40, 6, 60, 1.2, 60, 8, 1200, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0aa5c2ed"
+machine_count = 1
+values = [150, 24, 7, 40, 5.5, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-0afdc4fe"
+machine_count = 1
+values = [80, 180, 10, 25, 23, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0b1919f7"
+machine_count = 1
+values = [280, 30, 5, 80, 1.8, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0bc4e25f"
+machine_count = 1
+values = [120, 30, 7, 60, 4, 120, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0bf58cef"
+machine_count = 1
+values = [300, 25, 8, 300, 1.8, 300, 5, 600, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0c78718c"
+machine_count = 1
+values = [120, 20, 6, 120, 2.2, 120, 6, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0cefb461"
+machine_count = 1
+values = [220, 30, 5, 100, 2, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0d1220a6"
+machine_count = 1
+values = [150, 35, 2, 60, 3.5, 150, 2, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0d4e7bbe"
+machine_count = 1
+values = [60, 40, 8, 600, 3, 60, 8, 600, 20, 1.1]
+
+[[resin_profile]]
+id = "resin-0d6fd645"
+machine_count = 1
+values = [120, 20, 6, 60, 3.8, 120, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0dbbee27"
+machine_count = 1
+values = [180, 35, 3, 40, 2, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0dee765c"
+machine_count = 1
+values = [180, 25, 2, 100, 1.6, 180, 2, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0eb1e931"
+machine_count = 1
+values = [500, 40, 3, 100, 2.2, 500, 3, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0f0c1916"
+machine_count = 1
+values = [220, 20, 5, 100, 1.7, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-0ffde2a3"
+machine_count = 1
+values = [150, 20, 10, 60, 13.5, 150, 9, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-105d1ad3"
+machine_count = 1
+values = [150, 40, 6, 60, 2, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-10af3789"
+machine_count = 1
+values = [0.05, 60, 0.05, 0.05, 4, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-10df5108"
+machine_count = 1
+values = [120, 30, 7, 80, 2.6, 120, 7, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-112240e0"
+machine_count = 1
+values = [150, 40, 8, 60, 3.5, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1129b936"
+machine_count = 1
+values = [100, 60, 2, 70, 4.5, 100, 2, 70, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-120625b8"
+machine_count = 1
+values = [180, 60, 6, 180, 8, 180, 6, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-13096490"
+machine_count = 1
+values = [230, 35, 3, 75, 2.5, 230, 3, 75, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-13a2814b"
+machine_count = 1
+values = [150, 60, 2, 70, 8.5, 150, 2, 70, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-141ce669"
+machine_count = 1
+values = [150, 50, 5, 40, 10, 150, 5, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-14799227"
+machine_count = 1
+values = [180, 35, 3, 40, 6, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-148f4251"
+machine_count = 1
+values = [150, 35, 6, 60, 2.3, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1513d910"
+machine_count = 1
+values = [150, 30, 6, 80, 4.6, 150, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-15500187"
+machine_count = 1
+values = [150, 20, 3, 100, 3, 150, 3, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1603c885"
+machine_count = 1
+values = [150, 70, 8, 60, 8, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-175e15d0"
+machine_count = 1
+values = [150, 30, 6, 80, 3.7, 150, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-182467e6"
+machine_count = 1
+values = [150, 35, 6, 60, 2.9, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-182f76c0"
+machine_count = 1
+values = [150, 40, 8, 60, 4.5, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1837fd36"
+machine_count = 1
+values = [1000, 35, 2, 300, 1.8, 1000, 2, 300, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1861fc1b"
+machine_count = 1
+values = [150, 40, 2, 60, 4.5, 150, 2, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-18c98fc8"
+machine_count = 1
+values = [280, 30, 5, 80, 1.9, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1a6a1780"
+machine_count = 1
+values = [180, 40, 4, 6, 3, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1b03fa9b"
+machine_count = 1
+values = [180, 15, 4, 6, 1.9, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1bcf0fb7"
+machine_count = 1
+values = [180, 20, 4, 6, 2.8, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1bf04df5"
+machine_count = 1
+values = [150, 50, 8, 30, 3, 150, 8, 30, 240, 1.1]
+
+[[resin_profile]]
+id = "resin-1cc17b55"
+machine_count = 1
+values = [100, 40, 6, 60, 3.5, 100, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1cc6e2e1"
+machine_count = 1
+values = [210, 45, 2, 80, 4.5, 210, 2, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1ce00d00"
+machine_count = 1
+values = [150, 55, 5, 40, 8, 150, 5, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-1df4d2ff"
+machine_count = 1
+values = [180, 35, 3, 60, 2, 180, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1e9821d5"
+machine_count = 1
+values = [120, 60, 2, 90, 5.8, 120, 2, 90, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1ed2e107"
+machine_count = 1
+values = [180, 20, 3, 40, 2, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1f112aea"
+machine_count = 1
+values = [200, 25, 4, 100, 4, 200, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1f55c43c"
+machine_count = 1
+values = [210, 50, 2, 80, 6, 210, 2, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-1fbb8d02"
+machine_count = 1
+values = [150, 70, 2, 60, 8.5, 150, 2, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-201bc1aa"
+machine_count = 1
+values = [150, 30, 8, 60, 2, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-20639cf2"
+machine_count = 1
+values = [240, 25, 5, 120, 1.8, 360, 3, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-209aff7d"
+machine_count = 1
+values = [150, 40, 5, 60, 4, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-20b0e0ff"
+machine_count = 1
+values = [250, 70, 2, 80, 3.8, 250, 2, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-20f2d5ad"
+machine_count = 1
+values = [120, 25, 7, 60, 4, 120, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-218265d9"
+machine_count = 1
+values = [150, 60, 6, 60, 3, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-218a8e87"
+machine_count = 1
+values = [150, 30, 6, 80, 6.2, 150, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2195e0f7"
+machine_count = 1
+values = [150, 25, 7, 40, 5.7, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-21a88acb"
+machine_count = 1
+values = [150, 35, 2, 65, 2.5, 200, 2, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-21c7cb2f"
+machine_count = 1
+values = [150, 35, 6, 60, 1.4, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-21e199f6"
+machine_count = 1
+values = [150, 40, 5, 60, 5.3, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-220f677f"
+machine_count = 1
+values = [100, 30, 2, 80, 1.8, 220, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-224afb95"
+machine_count = 1
+values = [150, 20, 10, 60, 1.7, 150, 9, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-225279c9"
+machine_count = 1
+values = [150, 45, 7, 40, 3.6, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-22a0d2d8"
+machine_count = 1
+values = [180, 25, 4, 6, 4.2, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-22c03fc5"
+machine_count = 1
+values = [220, 30, 5, 100, 1.5, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-23b87df3"
+machine_count = 1
+values = [80, 120, 10, 25, 14, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-23e3997e"
+machine_count = 1
+values = [280, 30, 5, 80, 2.8, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-243147b2"
+machine_count = 1
+values = [150, 40, 8, 65, 4.5, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2443fe11"
+machine_count = 1
+values = [180, 40, 4, 6, 2.8, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2524bd2b"
+machine_count = 1
+values = [150, 30, 8, 65, 2.6, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-261811a5"
+machine_count = 1
+values = [150, 30, 5, 60, 2.6, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-265bd570"
+machine_count = 1
+values = [180, 35, 3, 40, 10.5, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-28107c16"
+machine_count = 1
+values = [150, 45, 7, 40, 8, 150, 7, 60, 40, 1.1]
+
+[[resin_profile]]
+id = "resin-28a1a200"
+machine_count = 1
+values = [300, 40, 2, 150, 4, 300, 2, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-28a50729"
+machine_count = 1
+values = [150, 40, 5, 40, 10, 150, 5, 60, 35, 1.1]
+
+[[resin_profile]]
+id = "resin-28aaccf9"
+machine_count = 1
+values = [65, 50, 5, 100, 8, 65, 5, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-28d52b3f"
+machine_count = 1
+values = [0.05, 32, 0.05, 0.05, 2.3, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-28ee57f6"
+machine_count = 1
+values = [180, 50, 2, 65, 2.6, 180, 2, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-28f6c295"
+machine_count = 1
+values = [150, 25, 7, 40, 11.5, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-2970d51d"
+machine_count = 1
+values = [150, 40, 8, 60, 11, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-29a14e8c"
+machine_count = 1
+values = [150, 40, 6, 60, 3, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-29aadf8b"
+machine_count = 1
+values = [100, 40, 8, 60, 3, 100, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-29c213a3"
+machine_count = 1
+values = [150, 40, 8, 45, 3, 150, 7, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2a5da87f"
+machine_count = 1
+values = [300, 25, 4, 50, 3.5, 300, 4, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2a69b52c"
+machine_count = 1
+values = [180, 50, 4, 60, 4.5, 180, 4, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2a8518a3"
+machine_count = 1
+values = [210, 40, 2, 80, 9.5, 210, 2, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2b204041"
+machine_count = 1
+values = [100, 50, 8, 60, 5.5, 100, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2b20fef5"
+machine_count = 1
+values = [250, 30, 2, 100, 3.1, 250, 2, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2b701479"
+machine_count = 1
+values = [180, 25, 4, 6, 3.3, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2b817d9e"
+machine_count = 1
+values = [100, 35, 8, 60, 6, 100, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2b8a731d"
+machine_count = 1
+values = [180, 50, 5, 60, 5, 180, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2b9c417c"
+machine_count = 1
+values = [10, 200, 10, 10, 18, 10, 10, 10, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2ba574b4"
+machine_count = 1
+values = [100, 80, 15, 32, 14, 100, 14, 35, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2bf1e40f"
+machine_count = 1
+values = [230, 35, 2, 75, 2.3, 230, 2, 75, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2c100e21"
+machine_count = 1
+values = [150, 30, 10, 60, 5.5, 150, 9, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2daf5b9d"
+machine_count = 1
+values = [60, 40, 5, 30, 5.5, 60, 5, 30, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2dc864ff"
+machine_count = 1
+values = [240, 25, 3, 120, 2.5, 240, 3, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2e75b8c3"
+machine_count = 1
+values = [150, 18, 3, 60, 6, 150, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2e90e867"
+machine_count = 1
+values = [100, 20, 3, 80, 2.3, 220, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2f5c2cb2"
+machine_count = 1
+values = [280, 30, 5, 80, 3.5, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2fb68a4d"
+machine_count = 1
+values = [0.05, 40, 0.05, 0.05, 3.5, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-2ff01c75"
+machine_count = 1
+values = [180, 35, 3, 40, 3, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-30036cfd"
+machine_count = 1
+values = [150, 50, 8, 65, 2.5, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-30219cea"
+machine_count = 1
+values = [300, 35, 3, 85, 2.5, 300, 3, 85, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3023a02d"
+machine_count = 1
+values = [150, 25, 7, 40, 5.7, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-306309f9"
+machine_count = 1
+values = [300, 40, 8, 240, 2.3, 300, 5, 240, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-30bf9dcd"
+machine_count = 1
+values = [150, 30, 6, 80, 6, 150, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-30d34eb8"
+machine_count = 1
+values = [180, 30, 6, 180, 2.2, 180, 6, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-31b9070f"
+machine_count = 1
+values = [300, 10, 8, 300, 2.8, 300, 8, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-31d8556d"
+machine_count = 1
+values = [200, 50, 6, 100, 10, 200, 5, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-322b1684"
+machine_count = 1
+values = [250, 42, 2, 120, 4.2, 250, 2, 120, 130, 1.1]
+
+[[resin_profile]]
+id = "resin-32586062"
+machine_count = 1
+values = [120, 40, 8, 60, 2.5, 120, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-32771fde"
+machine_count = 1
+values = [180, 18, 2, 40, 3, 180, 2, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-33c759d7"
+machine_count = 1
+values = [100, 75, 15, 32, 13, 100, 14, 35, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-33c8c7b5"
+machine_count = 1
+values = [150, 50, 5, 65, 3.5, 150, 5, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-34d1f978"
+machine_count = 1
+values = [180, 35, 3, 40, 5.5, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3514d0d3"
+machine_count = 1
+values = [150, 40, 8, 45, 3.5, 150, 7, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3580ee41"
+machine_count = 1
+values = [80, 120, 10, 25, 35, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-363644e7"
+machine_count = 1
+values = [300, 25, 8, 300, 2.5, 300, 5, 300, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-366bfa28"
+machine_count = 1
+values = [280, 20, 5, 80, 2.6, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3680bce8"
+machine_count = 1
+values = [180, 25, 5, 59.99, 1.5, 180, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-36bd0624"
+machine_count = 1
+values = [0.05, 25, 0.05, 0.05, 3, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3756dece"
+machine_count = 1
+values = [200, 45, 4, 30, 1.1, 200, 4, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-37ef2a48"
+machine_count = 1
+values = [300, 25, 8, 300, 3.5, 300, 8, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-38242a6f"
+machine_count = 1
+values = [150, 45, 7, 40, 5.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-38b7ff5d"
+machine_count = 1
+values = [150, 40, 5, 60, 2.8, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3990cc9c"
+machine_count = 1
+values = [150, 75, 15, 40, 12, 150, 12, 60, 50, 1.1]
+
+[[resin_profile]]
+id = "resin-3a58afc3"
+machine_count = 1
+values = [280, 20, 6, 80, 2.1, 280, 6, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3a7aec74"
+machine_count = 1
+values = [180, 23, 5, 180, 2.3, 180, 5, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3a865735"
+machine_count = 1
+values = [300, 25, 8, 300, 3.1, 300, 5, 600, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3acb8905"
+machine_count = 1
+values = [80, 120, 10, 25, 12, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3be9989d"
+machine_count = 1
+values = [200, 40, 4, 100, 4, 200, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3bfc7849"
+machine_count = 1
+values = [180, 35, 3, 40, 1.4, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3c11d05b"
+machine_count = 1
+values = [150, 80, 4, 90, 4, 150, 2, 150, 50, 1.1]
+
+[[resin_profile]]
+id = "resin-3c2a95ee"
+machine_count = 1
+values = [100, 40, 2, 80, 4.3, 220, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3cb213ed"
+machine_count = 1
+values = [250, 40, 2, 150, 4, 250, 2, 12, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3cff994f"
+machine_count = 1
+values = [80, 200, 10, 25, 25, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3d199216"
+machine_count = 1
+values = [150, 40, 8, 60, 5, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3d4c51b5"
+machine_count = 1
+values = [150, 65, 8, 60, 16, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3de292a9"
+machine_count = 1
+values = [150, 80, 4, 90, 12, 150, 2, 150, 50, 1.1]
+
+[[resin_profile]]
+id = "resin-3e2150d5"
+machine_count = 1
+values = [150, 30, 5, 60, 2, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3e438fde"
+machine_count = 1
+values = [180, 35, 3, 40, 16, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3e5aa5d8"
+machine_count = 1
+values = [150, 40, 8, 45, 5, 150, 7, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3f2e7b87"
+machine_count = 1
+values = [180, 15, 4, 6, 2, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3f2fe2a6"
+machine_count = 1
+values = [220, 30, 5, 100, 1.7, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-3f9ad9a5"
+machine_count = 1
+values = [120, 60, 10, 60, 6, 120, 10, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4048946d"
+machine_count = 1
+values = [150, 30, 8, 60, 4.6, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4050cddd"
+machine_count = 1
+values = [300, 25, 8, 300, 2.5, 300, 5, 600, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-41bd95a9"
+machine_count = 1
+values = [150, 28, 15, 40, 3, 150, 12, 60, 50, 1.1]
+
+[[resin_profile]]
+id = "resin-42418a51"
+machine_count = 1
+values = [200, 15, 4, 100, 3, 200, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-42f1390f"
+machine_count = 1
+values = [80, 120, 10, 25, 3, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4355a801"
+machine_count = 1
+values = [150, 45, 7, 40, 6.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-43eb8b80"
+machine_count = 1
+values = [200, 80, 5, 65, 9, 200, 5, 50, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-44132bdb"
+machine_count = 1
+values = [150, 50, 5, 40, 5, 150, 5, 60, 40, 1.1]
+
+[[resin_profile]]
+id = "resin-4434ab8a"
+machine_count = 1
+values = [180, 25, 4, 6, 2.8, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-447d4fc0"
+machine_count = 1
+values = [180, 30, 4, 6, 2.8, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4498a417"
+machine_count = 1
+values = [180, 40, 5, 60, 3, 180, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-44d121ee"
+machine_count = 1
+values = [1000, 32, 2, 300, 1.8, 1000, 2, 300, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-457c668a"
+machine_count = 1
+values = [280, 30, 5, 80, 3.1, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-45ca8530"
+machine_count = 1
+values = [150, 25, 7, 40, 5.5, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-4629d19c"
+machine_count = 1
+values = [300, 25, 8, 300, 6, 300, 8, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-46866e0f"
+machine_count = 1
+values = [80, 120, 10, 10, 10, 10, 10, 10, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4822d2e2"
+machine_count = 1
+values = [180, 40, 3, 65, 6, 180, 3, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-483de622"
+machine_count = 1
+values = [0, 150, 7, 0, 6, 0, 7, 0, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4913e0c0"
+machine_count = 1
+values = [120, 40, 7, 60, 5, 120, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-49731751"
+machine_count = 1
+values = [150, 70, 8, 60, 12, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4a0b707e"
+machine_count = 1
+values = [100, 30, 8, 60, 2.5, 100, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4a659163"
+machine_count = 1
+values = [120, 35, 5, 120, 2, 120, 5, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4ad0fd83"
+machine_count = 1
+values = [150, 25, 5, 40, 2, 150, 5, 60, 60, 1.1]
+
+[[resin_profile]]
+id = "resin-4af78ba5"
+machine_count = 1
+values = [120, 20, 5, 120, 3, 120, 5, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4b420abf"
+machine_count = 1
+values = [1000, 30, 3, 80, 2, 1000, 3, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4c66aece"
+machine_count = 1
+values = [150, 40, 8, 60, 6, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4d4a9852"
+machine_count = 1
+values = [150, 40, 8, 60, 8, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4e0f392a"
+machine_count = 1
+values = [210, 40, 2, 80, 3.8, 210, 2, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4e2e88e9"
+machine_count = 1
+values = [180, 35, 3, 40, 3.5, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4e69e5bc"
+machine_count = 1
+values = [180, 28, 2, 60, 2.3, 180, 2, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4e8f9368"
+machine_count = 1
+values = [200, 40, 6, 100, 6, 200, 5, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4f3a2238"
+machine_count = 1
+values = [150, 60, 5, 65, 9, 150, 5, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-4ffd0570"
+machine_count = 1
+values = [120, 40, 7, 60, 5.5, 120, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5002803f"
+machine_count = 1
+values = [150, 60, 2, 60, 10, 150, 2, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5103c19a"
+machine_count = 1
+values = [100, 30, 2, 80, 2.2, 220, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5150c1be"
+machine_count = 1
+values = [200, 30, 4, 100, 4, 200, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-52f05399"
+machine_count = 1
+values = [150, 40, 8, 65, 3, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-532bc7b7"
+machine_count = 1
+values = [150, 30, 8, 60, 11, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-54001e4a"
+machine_count = 1
+values = [150, 30, 8, 65, 1.9, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5443f2a6"
+machine_count = 1
+values = [200, 55, 4, 30, 1.8, 200, 4, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-551f7f1c"
+machine_count = 1
+values = [150, 50, 5, 40, 11, 150, 5, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-55d5ca45"
+machine_count = 1
+values = [0.05, 40, 0.05, 0.05, 2.5, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-55f16edb"
+machine_count = 1
+values = [150, 22, 5, 100, 2.2, 150, 5, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-560894ee"
+machine_count = 1
+values = [150, 12, 7, 50, 2.5, 150, 5, 50, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-561c563d"
+machine_count = 1
+values = [150, 40, 10, 45, 3.5, 150, 10, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-56e08736"
+machine_count = 1
+values = [65, 45, 5, 100, 6, 65, 5, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-56e54124"
+machine_count = 1
+values = [150, 30, 8, 65, 2.7, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-578875c8"
+machine_count = 1
+values = [360, 30, 4, 120, 3, 1200, 2, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-58742e46"
+machine_count = 1
+values = [80, 180, 10, 10, 15, 10, 10, 10, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-587886ac"
+machine_count = 1
+values = [150, 40, 8, 65, 5.6, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-58b925a2"
+machine_count = 1
+values = [180, 35, 3, 40, 2.9, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5950f51a"
+machine_count = 1
+values = [150, 45, 3, 60, 3.6, 150, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5a48a6c1"
+machine_count = 1
+values = [80, 200, 10, 25, 45, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5a4f431c"
+machine_count = 1
+values = [220, 30, 5, 100, 1.4, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5b8803a5"
+machine_count = 1
+values = [300, 25, 8, 300, 6, 300, 8, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5bc3cc1e"
+machine_count = 1
+values = [0.05, 25, 0.05, 0.05, 3.5, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5c0977c6"
+machine_count = 1
+values = [210, 70, 2, 80, 8, 210, 2, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5c1b8b56"
+machine_count = 1
+values = [280, 30, 5, 80, 2.3, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5cb13bf6"
+machine_count = 1
+values = [150, 35, 8, 60, 16, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5d77fc35"
+machine_count = 1
+values = [180, 25, 4, 6, 2.5, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5eb5d30b"
+machine_count = 1
+values = [120, 40, 8, 60, 2.2, 120, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5ed9906a"
+machine_count = 1
+values = [100, 50, 7, 60, 20, 100, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5f0d77e0"
+machine_count = 1
+values = [150, 24, 7, 40, 5.3, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-5f909891"
+machine_count = 1
+values = [150, 40, 5, 60, 4.3, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5fbb057d"
+machine_count = 1
+values = [150, 35, 8, 60, 10.5, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-5ff82a3b"
+machine_count = 1
+values = [300, 23, 3, 60, 1.5, 300, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-60331c96"
+machine_count = 1
+values = [150, 45, 8, 45, 7, 150, 7, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-608e0390"
+machine_count = 1
+values = [120, 8, 4, 120, 3.6, 120, 4, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-60a90ac6"
+machine_count = 1
+values = [280, 20, 5, 80, 2.1, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-60ac322a"
+machine_count = 1
+values = [80, 200, 10, 25, 4, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-616b0245"
+machine_count = 1
+values = [300, 25, 8, 300, 7.8, 300, 8, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-623aac55"
+machine_count = 1
+values = [150, 30, 8, 60, 4, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-625a6645"
+machine_count = 1
+values = [150, 50, 7, 65, 3.5, 150, 5, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6284706c"
+machine_count = 1
+values = [240, 30, 5, 120, 2, 360, 3, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-62e166cb"
+machine_count = 1
+values = [150, 35, 7, 40, 13, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-630b5d25"
+machine_count = 1
+values = [180, 28, 8, 120, 2, 180, 8, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-63416a70"
+machine_count = 1
+values = [180, 20, 5, 60, 3.2, 180, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-634dbf03"
+machine_count = 1
+values = [150, 35, 6, 80, 2.5, 150, 6, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-636af41a"
+machine_count = 1
+values = [300, 20, 4, 60, 2.5, 300, 4, 90, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-63731705"
+machine_count = 1
+values = [300, 10, 8, 300, 2.9, 300, 8, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-63ae41cd"
+machine_count = 1
+values = [150, 30, 8, 60, 1.4, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-63aeda91"
+machine_count = 1
+values = [150, 35, 8, 45, 9, 150, 8, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-63e2196c"
+machine_count = 1
+values = [180, 25, 3, 40, 1.9, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-64106348"
+machine_count = 1
+values = [80, 180, 10, 25, 26, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-645528c5"
+machine_count = 1
+values = [150, 80, 5, 60, 20, 150, 5, 60, 150, 1.1]
+
+[[resin_profile]]
+id = "resin-64c87c11"
+machine_count = 1
+values = [80, 120, 10, 25, 10, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-651868d7"
+machine_count = 1
+values = [300, 25, 4, 60, 3, 300, 4, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6520272e"
+machine_count = 1
+values = [80, 120, 10, 25, 26, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6576f16e"
+machine_count = 1
+values = [150, 30, 8, 65, 2.5, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-65c2028d"
+machine_count = 1
+values = [150, 30, 8, 40, 2, 150, 8, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-65f398fe"
+machine_count = 1
+values = [150, 35, 8, 45, 1.8, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-65fe1c04"
+machine_count = 1
+values = [280, 20, 5, 80, 1.9, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-66216227"
+machine_count = 1
+values = [150, 25, 8, 60, 2, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-66705fb1"
+machine_count = 1
+values = [150, 16, 8, 60, 0.9, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-668c28ae"
+machine_count = 1
+values = [150, 25, 8, 60, 4, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-669c4ce4"
+machine_count = 1
+values = [220, 30, 5, 100, 1.8, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-66c9ba41"
+machine_count = 1
+values = [150, 20, 5, 60, 2.2, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-67104ab9"
+machine_count = 1
+values = [150, 25, 2, 65, 2.5, 250, 2, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-673d7075"
+machine_count = 1
+values = [150, 30, 3, 60, 3, 150, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-67d07846"
+machine_count = 1
+values = [120, 30, 10, 60, 3.8, 120, 10, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-67e699ca"
+machine_count = 1
+values = [250, 58, 2, 120, 6.3, 250, 2, 120, 130, 1.1]
+
+[[resin_profile]]
+id = "resin-683ed5b7"
+machine_count = 1
+values = [120, 30, 10, 60, 4.5, 120, 10, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-68ca4bc9"
+machine_count = 1
+values = [100, 50, 8, 60, 7, 100, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6976e460"
+machine_count = 1
+values = [220, 35, 5, 100, 1.2, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-69a2994c"
+machine_count = 1
+values = [280, 20, 5, 80, 4.3, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6a18d21e"
+machine_count = 1
+values = [150, 40, 5, 60, 3.9, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6a338643"
+machine_count = 1
+values = [80, 120, 10, 25, 20, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6b317f22"
+machine_count = 1
+values = [180, 30, 4, 60, 3.5, 180, 4, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6bb30a35"
+machine_count = 1
+values = [100, 30, 8, 60, 2, 100, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6bcb0f7f"
+machine_count = 1
+values = [150, 40, 8, 45, 6.5, 150, 7, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6bf152ca"
+machine_count = 1
+values = [300, 25, 8, 300, 4.8, 300, 5, 600, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6c31293b"
+machine_count = 1
+values = [10, 200, 10, 10, 12, 10, 10, 10, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6c313290"
+machine_count = 1
+values = [150, 35, 8, 45, 9, 150, 7, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6cbf50a5"
+machine_count = 1
+values = [80, 180, 10, 25, 5, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6d75bf66"
+machine_count = 1
+values = [150, 35, 8, 45, 15, 150, 7, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6db00a03"
+machine_count = 1
+values = [150, 24, 8, 40, 5.3, 150, 8, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-6ddc8b59"
+machine_count = 1
+values = [150, 40, 8, 65, 4, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6dfab763"
+machine_count = 1
+values = [1000, 32, 3, 300, 3.5, 1000, 3, 300, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6e268ebf"
+machine_count = 1
+values = [60, 30, 5, 30, 3.2, 60, 5, 30, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6e7ff61d"
+machine_count = 1
+values = [180, 15, 4, 6, 2.8, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6ebae9b1"
+machine_count = 1
+values = [150, 40, 6, 60, 1.4, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6ec7a969"
+machine_count = 1
+values = [150, 12, 7, 30, 9, 150, 7, 30, 240, 1.1]
+
+[[resin_profile]]
+id = "resin-6f2c93c4"
+machine_count = 1
+values = [180, 60, 2, 65, 7, 180, 2, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6f8b78fc"
+machine_count = 1
+values = [100, 35, 6, 60, 4, 100, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-6fea916d"
+machine_count = 1
+values = [150, 65, 2, 60, 7.1, 150, 2, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-700a8f8d"
+machine_count = 1
+values = [150, 40, 8, 65, 3.7, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7017b4dd"
+machine_count = 1
+values = [300, 30, 8, 180, 2.2, 300, 6, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-70c95b1b"
+machine_count = 1
+values = [280, 30, 6, 80, 2.1, 280, 6, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-70f54937"
+machine_count = 1
+values = [120, 20, 6, 120, 2.5, 120, 6, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-711992a5"
+machine_count = 1
+values = [150, 50, 6, 100, 8, 150, 5, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-71600710"
+machine_count = 1
+values = [280, 20, 6, 80, 2.7, 280, 6, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-716d9cc0"
+machine_count = 1
+values = [320, 35, 3, 90, 2.5, 320, 3, 90, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7184041d"
+machine_count = 1
+values = [120, 30, 8, 60, 5.5, 120, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-71a45609"
+machine_count = 1
+values = [150, 25, 6, 80, 1.9, 150, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-71d71942"
+machine_count = 1
+values = [100, 40, 8, 60, 2.5, 100, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-71f244c5"
+machine_count = 1
+values = [1000, 35, 3, 300, 3.5, 1000, 3, 300, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-72063a2d"
+machine_count = 1
+values = [150, 70, 15, 32, 8, 250, 12, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-721ed153"
+machine_count = 1
+values = [150, 35, 8, 60, 9, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-72a69ba8"
+machine_count = 1
+values = [180, 40, 5, 60, 2.5, 180, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-732495a6"
+machine_count = 1
+values = [160, 35, 5, 80, 2.3, 160, 4, 130, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-738ddba9"
+machine_count = 1
+values = [300, 25, 8, 300, 3.8, 300, 5, 600, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-73ea1031"
+machine_count = 1
+values = [180, 55, 3, 60, 5.5, 180, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7419243d"
+machine_count = 1
+values = [300, 25, 8, 300, 3.6, 300, 8, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-74729b90"
+machine_count = 1
+values = [150, 40, 6, 60, 2.3, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7493f7fd"
+machine_count = 1
+values = [65, 60, 10, 100, 9, 65, 7, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7511d442"
+machine_count = 1
+values = [80, 120, 10, 25, 5, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-75bbd2bd"
+machine_count = 1
+values = [120, 50, 8, 60, 6.5, 120, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-75cb4495"
+machine_count = 1
+values = [150, 80, 15, 36, 15, 250, 12, 36, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-75e0eaa1"
+machine_count = 1
+values = [220, 30, 5, 100, 2.2, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-75f3de6d"
+machine_count = 1
+values = [300, 27, 4, 60, 4.5, 300, 4, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-76045096"
+machine_count = 1
+values = [300, 30, 8, 300, 2, 300, 8, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7725d0a5"
+machine_count = 1
+values = [300, 15, 8, 300, 3.1, 300, 8, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-77518e34"
+machine_count = 1
+values = [280, 20, 5, 80, 2.9, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7770f0ed"
+machine_count = 1
+values = [0.05, 40, 0.05, 0.05, 3, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-77cc5ec2"
+machine_count = 1
+values = [150, 24, 8, 40, 3, 150, 8, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-783e0f88"
+machine_count = 1
+values = [180, 35, 3, 40, 2.3, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-78b2a3cc"
+machine_count = 1
+values = [150, 70, 2, 60, 10, 150, 2, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-78c90d69"
+machine_count = 1
+values = [0.05, 32, 0.05, 0.05, 2.5, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-79f8f21d"
+machine_count = 1
+values = [150, 20, 10, 60, 4, 150, 9, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7b03d176"
+machine_count = 1
+values = [180, 35, 3, 40, 4, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7ba86878"
+machine_count = 1
+values = [180, 25, 4, 6, 4.5, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7c14a14a"
+machine_count = 1
+values = [150, 30, 8, 60, 2.5, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7c5b53b4"
+machine_count = 1
+values = [150, 70, 8, 60, 9, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7c8c5347"
+machine_count = 1
+values = [150, 15, 7, 70, 3, 150, 7, 70, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7cf6ba30"
+machine_count = 1
+values = [300, 25, 4, 60, 2.5, 300, 4, 90, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7d6ec111"
+machine_count = 1
+values = [120, 20, 6, 60, 5.5, 120, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7de6c146"
+machine_count = 1
+values = [280, 20, 5, 80, 3.1, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7e047966"
+machine_count = 1
+values = [150, 40, 8, 60, 5.5, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7e0fb734"
+machine_count = 1
+values = [150, 80, 10, 65, 12, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7e1af614"
+machine_count = 1
+values = [150, 40, 6, 60, 2.9, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7f1cebc8"
+machine_count = 1
+values = [240, 25, 5, 120, 2.8, 900, 2, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7f48789b"
+machine_count = 1
+values = [150, 18, 3, 60, 3, 150, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-7fc21c96"
+machine_count = 1
+values = [150, 24, 7, 40, 5.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-801c5b92"
+machine_count = 1
+values = [120, 50, 7, 60, 6, 120, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-806044f1"
+machine_count = 1
+values = [150, 18, 5, 40, 2, 150, 5, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-80aabdff"
+machine_count = 1
+values = [150, 25, 5, 60, 3, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-80ac50bd"
+machine_count = 1
+values = [150, 30, 6, 80, 3.6, 150, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-80dd42c7"
+machine_count = 1
+values = [150, 35, 4, 65, 5.5, 150, 4, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-80eb5c3e"
+machine_count = 1
+values = [80, 180, 10, 25, 40, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-810fff4f"
+machine_count = 1
+values = [220, 20, 5, 100, 1.5, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-811441aa"
+machine_count = 1
+values = [300, 40, 8, 300, 1.7, 300, 5, 600, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-81fa2ac6"
+machine_count = 1
+values = [150, 50, 5, 60, 4, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-822826ae"
+machine_count = 1
+values = [150, 30, 7, 40, 11, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-82537076"
+machine_count = 1
+values = [180, 14, 4, 6, 3, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-828d9d84"
+machine_count = 1
+values = [180, 25, 3, 60, 3, 180, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-82d2b81b"
+machine_count = 1
+values = [180, 25, 4, 6, 3, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-833decdb"
+machine_count = 1
+values = [300, 25, 8, 300, 1.7, 300, 5, 600, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8353aef9"
+machine_count = 1
+values = [150, 20, 7, 70, 3, 150, 7, 70, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8375d2bf"
+machine_count = 1
+values = [240, 23, 1.5, 90, 2, 120, 1.5, 90, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-83b4f2c5"
+machine_count = 1
+values = [300, 25, 4, 60, 3.5, 300, 4, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-83fa7d76"
+machine_count = 1
+values = [180, 35, 3, 60, 2.4, 180, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-84975c52"
+machine_count = 1
+values = [220, 30, 5, 100, 2.5, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-854788f7"
+machine_count = 1
+values = [150, 16, 8, 60, 1.2, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-85599982"
+machine_count = 1
+values = [160, 35, 5, 80, 4, 160, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-85723901"
+machine_count = 1
+values = [150, 35, 8, 60, 5.5, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8575820e"
+machine_count = 1
+values = [150, 100, 5, 60, 20, 150, 5, 60, 150, 1.1]
+
+[[resin_profile]]
+id = "resin-859943e2"
+machine_count = 1
+values = [150, 30, 8, 60, 2.6, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-860b2ec0"
+machine_count = 1
+values = [240, 30, 5, 120, 2.4, 240, 5, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-86e7c802"
+machine_count = 1
+values = [300, 15, 4, 50, 4.5, 300, 4, 70, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-87093b28"
+machine_count = 1
+values = [150, 20, 4, 90, 2, 150, 2, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-87383f61"
+machine_count = 1
+values = [150, 40, 8, 60, 4.5, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-87ca8e87"
+machine_count = 1
+values = [150, 40, 8, 45, 11.5, 150, 7, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-882ba19d"
+machine_count = 1
+values = [360, 25, 2, 120, 2.5, 360, 3, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-88980c79"
+machine_count = 1
+values = [150, 40, 8, 60, 2.5, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-88b20d67"
+machine_count = 1
+values = [100, 60, 6, 60, 11, 100, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-88ec15c7"
+machine_count = 1
+values = [150, 12, 5, 50, 2.5, 150, 5, 50, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-894c1064"
+machine_count = 1
+values = [120, 30, 8, 60, 1.8, 120, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-89675cb6"
+machine_count = 1
+values = [180, 14, 4, 6, 2.8, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8a1245ee"
+machine_count = 1
+values = [300, 40, 8, 300, 2.8, 300, 5, 600, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8a90467a"
+machine_count = 1
+values = [180, 25, 3, 40, 4.6, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8b02ba11"
+machine_count = 1
+values = [240, 60, 2, 100, 5, 240, 2, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8b84ef86"
+machine_count = 1
+values = [250, 45, 2, 120, 4, 250, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8bc3fc50"
+machine_count = 1
+values = [150, 30, 5, 60, 2.5, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8bd0ff70"
+machine_count = 1
+values = [0.05, 40, 0.05, 0.05, 4, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8c151a4e"
+machine_count = 1
+values = [150, 28, 15, 40, 3, 150, 12, 40, 50, 1.1]
+
+[[resin_profile]]
+id = "resin-8c8078f5"
+machine_count = 1
+values = [300, 24, 4, 60, 2.8, 300, 4, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8d336e53"
+machine_count = 1
+values = [80, 200, 10, 25, 35, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8d9094bc"
+machine_count = 1
+values = [210, 55, 2, 80, 3.7, 210, 2, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8d914d39"
+machine_count = 1
+values = [150, 30, 7, 40, 10.6, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-8e09c244"
+machine_count = 1
+values = [300, 25, 4, 50, 5, 300, 4, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8e186e90"
+machine_count = 1
+values = [280, 20, 5, 80, 3.3, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8e85020b"
+machine_count = 1
+values = [150, 35, 6, 60, 16, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8e9e3bc0"
+machine_count = 1
+values = [220, 30, 5, 100, 2.3, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8edef2ae"
+machine_count = 1
+values = [150, 35, 7, 40, 3.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-8efac7fd"
+machine_count = 1
+values = [100, 50, 6, 60, 5, 100, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8f0c7186"
+machine_count = 1
+values = [80, 120, 10, 25, 23, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8fabf014"
+machine_count = 1
+values = [150, 30, 8, 65, 3, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-8fb72ed9"
+machine_count = 1
+values = [120, 15, 6, 120, 7, 120, 6, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-90630bf1"
+machine_count = 1
+values = [150, 55, 5, 40, 10, 150, 5, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-90e4ac10"
+machine_count = 1
+values = [10, 180, 10, 10, 15, 10, 10, 10, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-916a9ad3"
+machine_count = 1
+values = [210, 70, 2, 80, 7, 210, 2, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-91835e4d"
+machine_count = 1
+values = [150, 45, 7, 40, 6.5, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-923b2aa2"
+machine_count = 1
+values = [0.05, 35, 0.05, 0.05, 1.6, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9256f1fe"
+machine_count = 1
+values = [150, 40, 5, 60, 4.8, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9290ddc7"
+machine_count = 1
+values = [180, 60, 5, 60, 4.5, 180, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-92bd0a70"
+machine_count = 1
+values = [180, 40, 8, 180, 3, 180, 8, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-92cf7798"
+machine_count = 1
+values = [250, 60, 2, 100, 3.6, 250, 2, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9318c8d8"
+machine_count = 1
+values = [70, 15, 7, 70, 3.5, 70, 7, 70, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-931c5df4"
+machine_count = 1
+values = [150, 30, 5, 60, 3.2, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-931e973b"
+machine_count = 1
+values = [150, 30, 8, 60, 3.5, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9359847c"
+machine_count = 1
+values = [200, 65, 4, 30, 2.5, 200, 4, 50, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-93985b3e"
+machine_count = 1
+values = [150, 25, 6, 80, 2, 150, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-943b03da"
+machine_count = 1
+values = [300, 25, 8, 300, 1.2, 300, 5, 600, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-946045a7"
+machine_count = 1
+values = [150, 20, 6, 60, 2, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-94a34f32"
+machine_count = 1
+values = [120, 40, 6, 60, 2.2, 120, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-95988802"
+machine_count = 1
+values = [280, 20, 5, 80, 4, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-95e58265"
+machine_count = 1
+values = [300, 25, 8, 300, 1.6, 300, 5, 600, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9675062b"
+machine_count = 1
+values = [150, 20, 5, 60, 2.5, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-96900c0d"
+machine_count = 1
+values = [150, 38, 2, 60, 3.7, 150, 2, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-971de14b"
+machine_count = 1
+values = [250, 60, 2, 80, 4, 250, 2, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-97733f0e"
+machine_count = 1
+values = [150, 25, 6, 80, 3.1, 150, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9791974d"
+machine_count = 1
+values = [100, 30, 2, 80, 2.3, 220, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-980da7a6"
+machine_count = 1
+values = [100, 20, 3, 80, 3.2, 220, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-98373839"
+machine_count = 1
+values = [100, 50, 6, 60, 5.5, 100, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9865f185"
+machine_count = 1
+values = [210, 45, 2, 80, 3.8, 210, 2, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-99226168"
+machine_count = 1
+values = [280, 30, 6, 80, 2.5, 280, 6, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-99976a30"
+machine_count = 1
+values = [60, 30, 6, 60, 1.6, 60, 8, 300, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-99e0ef77"
+machine_count = 1
+values = [280, 30, 6, 80, 2.3, 280, 6, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9b023676"
+machine_count = 1
+values = [120, 45, 6, 60, 6, 120, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9b16516e"
+machine_count = 1
+values = [240, 20, 3, 120, 2.5, 240, 3, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9c361708"
+machine_count = 1
+values = [280, 40, 5, 80, 2.8, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9c3d5982"
+machine_count = 1
+values = [60, 40, 8, 60, 3, 180, 8, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9c52d018"
+machine_count = 1
+values = [150, 25, 10, 60, 3.5, 150, 9, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9caa076c"
+machine_count = 1
+values = [150, 30, 5, 60, 3, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9f3d239d"
+machine_count = 1
+values = [300, 40, 8, 240, 2.5, 300, 5, 240, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-9fd5e9b6"
+machine_count = 1
+values = [150, 50, 12, 32, 7, 250, 9, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a079e8cf"
+machine_count = 1
+values = [250, 35, 2, 100, 2.9, 250, 2, 100, 30, 1.09]
+
+[[resin_profile]]
+id = "resin-a11d274b"
+machine_count = 1
+values = [150, 80, 2, 50, 7, 300, 2, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a1cf756d"
+machine_count = 1
+values = [150, 15, 5, 65, 3.5, 150, 5, 70, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a2894de5"
+machine_count = 1
+values = [210, 80, 2, 80, 8, 210, 2, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a295dba3"
+machine_count = 1
+values = [240, 30, 5, 120, 3, 900, 2, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a2b4f0ce"
+machine_count = 1
+values = [240, 40, 8, 240, 4, 240, 8, 240, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a2bd6614"
+machine_count = 1
+values = [150, 20, 7, 70, 3.5, 150, 7, 70, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a2fc2c4e"
+machine_count = 1
+values = [150, 40, 6, 60, 4, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a316c202"
+machine_count = 1
+values = [180, 25, 3, 40, 13.5, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a4172a8a"
+machine_count = 1
+values = [150, 40, 8, 65, 4.2, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a419d64d"
+machine_count = 1
+values = [150, 50, 2, 65, 4.1, 150, 2, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a4b48837"
+machine_count = 1
+values = [150, 45, 8, 40, 3, 150, 8, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-a510bc7e"
+machine_count = 1
+values = [150, 80, 5, 30, 16, 150, 5, 30, 240, 1.1]
+
+[[resin_profile]]
+id = "resin-a5714305"
+machine_count = 1
+values = [150, 90, 4, 90, 10, 150, 2, 150, 0, 1.1]
+
+[[resin_profile]]
+id = "resin-a60a9114"
+machine_count = 1
+values = [100, 10, 3, 60, 5, 220, 4, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a63a8670"
+machine_count = 1
+values = [150, 35, 7, 40, 5.5, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-a6489687"
+machine_count = 1
+values = [60, 40, 6, 60, 2, 60, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a66e3e9b"
+machine_count = 1
+values = [150, 35, 8, 40, 3, 150, 8, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-a7b2fc51"
+machine_count = 1
+values = [180, 35, 3, 60, 1.6, 180, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a7d59661"
+machine_count = 1
+values = [150, 30, 8, 60, 1.9, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a7e41eda"
+machine_count = 1
+values = [150, 40, 8, 60, 3, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a881b5f6"
+machine_count = 1
+values = [150, 55, 7, 40, 10, 150, 7, 60, 40, 1.1]
+
+[[resin_profile]]
+id = "resin-a95db16a"
+machine_count = 1
+values = [150, 35, 8, 40, 13, 150, 8, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-a9cb09b0"
+machine_count = 1
+values = [280, 30, 5, 80, 2.7, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a9cbba04"
+machine_count = 1
+values = [80, 180, 10, 25, 14, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a9d18f9c"
+machine_count = 1
+values = [180, 50, 4, 60, 6, 180, 4, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a9db4703"
+machine_count = 1
+values = [150, 80, 15, 32, 12, 250, 15, 32, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-a9dbfb19"
+machine_count = 1
+values = [280, 45, 4.5, 60, 3, 280, 4.5, 60, 30, 1.15]
+
+[[resin_profile]]
+id = "resin-aa4c550f"
+machine_count = 1
+values = [150, 30, 8, 60, 3, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-aa7404a4"
+machine_count = 1
+values = [150, 15, 5, 50, 2.5, 150, 5, 50, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-aa8a9757"
+machine_count = 1
+values = [220, 20, 5, 100, 1.9, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ab6a1699"
+machine_count = 1
+values = [0.05, 30, 0.05, 0.05, 1.5, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-abb1b491"
+machine_count = 1
+values = [200, 35, 4, 100, 9, 200, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-abb59830"
+machine_count = 1
+values = [300, 35, 2, 60, 1.8, 800, 2, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-abb8797c"
+machine_count = 1
+values = [150, 45, 8, 40, 6.5, 150, 8, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-abd807b6"
+machine_count = 1
+values = [220, 20, 5, 100, 1.8, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ac0e37ad"
+machine_count = 1
+values = [220, 20, 5, 100, 2.3, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-aca6418b"
+machine_count = 1
+values = [150, 30, 10, 60, 4.5, 150, 9, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-acd93b47"
+machine_count = 1
+values = [180, 35, 3, 40, 4.5, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-acfbbcaf"
+machine_count = 1
+values = [100, 30, 2, 80, 3.8, 220, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-acfc4596"
+machine_count = 1
+values = [150, 80, 4, 90, 14, 150, 2, 150, 0, 1.1]
+
+[[resin_profile]]
+id = "resin-ad29f421"
+machine_count = 1
+values = [150, 18, 8, 60, 1.2, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ad58e23e"
+machine_count = 1
+values = [180, 25, 3, 40, 1.7, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ae081cc0"
+machine_count = 1
+values = [120, 60, 10, 60, 5.5, 120, 10, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-aec53626"
+machine_count = 1
+values = [120, 20, 6, 60, 4.5, 120, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-af170f3a"
+machine_count = 1
+values = [150, 40, 8, 60, 6, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-af7313d1"
+machine_count = 1
+values = [100, 35, 8, 45, 7, 100, 7, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b04b150b"
+machine_count = 1
+values = [180, 45, 2, 65, 3.7, 180, 2, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b08dcf34"
+machine_count = 1
+values = [150, 35, 8, 45, 10.5, 150, 7, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b0b1dfd3"
+machine_count = 1
+values = [150, 45, 7, 40, 8, 150, 7, 60, 60, 1.1]
+
+[[resin_profile]]
+id = "resin-b0e1e5fb"
+machine_count = 1
+values = [150, 40, 6, 60, 1.5, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b1d985a8"
+machine_count = 1
+values = [600, 45, 3, 100, 3.8, 600, 3, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b21137b3"
+machine_count = 1
+values = [100, 50, 8, 60, 5.2, 100, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b362fb6c"
+machine_count = 1
+values = [180, 30, 4, 6, 3, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b407b62f"
+machine_count = 1
+values = [150, 80, 4, 90, 6, 150, 2, 150, 0, 1.1]
+
+[[resin_profile]]
+id = "resin-b4758a6c"
+machine_count = 1
+values = [150, 55, 5, 40, 9, 150, 5, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-b47f059f"
+machine_count = 1
+values = [150, 40, 8, 65, 3.9, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b50724df"
+machine_count = 1
+values = [150, 35, 8, 60, 6, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b57abcd8"
+machine_count = 1
+values = [180, 20, 4, 6, 3, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b6392cee"
+machine_count = 1
+values = [150, 35, 7, 40, 4.5, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-b70bdf92"
+machine_count = 1
+values = [80, 200, 10, 25, 26, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b75a05ee"
+machine_count = 1
+values = [100, 40, 8, 60, 5, 100, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b76b9775"
+machine_count = 1
+values = [150, 50, 12, 32, 12, 250, 10, 48, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b7c5a9c5"
+machine_count = 1
+values = [150, 30, 8, 60, 9, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b8f302fb"
+machine_count = 1
+values = [0.05, 70, 0.05, 0.05, 1.8, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b90e080d"
+machine_count = 1
+values = [80, 200, 10, 25, 7, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b934eaf6"
+machine_count = 1
+values = [250, 30, 2, 100, 2.5, 250, 2, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-b993f6c0"
+machine_count = 1
+values = [180, 35, 3, 40, 2.5, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ba9bea76"
+machine_count = 1
+values = [180, 60, 5, 60, 4.5, 180, 2.99, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-baf5a52c"
+machine_count = 1
+values = [300, 25, 8, 300, 4, 300, 8, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-bb684cfd"
+machine_count = 1
+values = [250, 35, 2, 100, 3.6, 250, 2, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-bb6fe147"
+machine_count = 1
+values = [150, 50, 5, 60, 3, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-bbed197b"
+machine_count = 1
+values = [180, 15, 4, 6, 3, 360, 4, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-bc7bdeed"
+machine_count = 1
+values = [120, 10, 7, 120, 3.5, 120, 7, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-bd4f3cb7"
+machine_count = 1
+values = [100, 50, 6, 60, 6.5, 100, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-bde1ef77"
+machine_count = 1
+values = [120, 50, 8, 60, 5, 120, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-beceaf31"
+machine_count = 1
+values = [150, 30, 10, 60, 3.5, 150, 9, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-bf2eea0a"
+machine_count = 1
+values = [150, 65, 8, 60, 11, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-bf57cc96"
+machine_count = 1
+values = [150, 30, 10, 60, 5, 150, 9, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-bfa48014"
+machine_count = 1
+values = [150, 30, 8, 65, 2.3, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-bfb0b8cf"
+machine_count = 1
+values = [100, 40, 8, 60, 3.5, 100, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c0390ba1"
+machine_count = 1
+values = [240, 30, 4, 120, 2.6, 480, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c0c3b962"
+machine_count = 1
+values = [80, 200, 10, 10, 32, 10, 10, 10, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c103c491"
+machine_count = 1
+values = [180, 40, 5, 60, 2, 180, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c17d7e25"
+machine_count = 1
+values = [100, 35, 8, 45, 5, 100, 7, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c19cd452"
+machine_count = 1
+values = [150, 50, 5, 65, 20, 150, 5, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c2c9e600"
+machine_count = 1
+values = [150, 35, 8, 60, 5, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c32d1922"
+machine_count = 1
+values = [150, 30, 8, 60, 1.7, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c334f772"
+machine_count = 1
+values = [150, 55, 7, 40, 10, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-c39eb967"
+machine_count = 1
+values = [150, 45, 8, 60, 5, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c3ef875c"
+machine_count = 1
+values = [300, 15, 8, 300, 1.7, 300, 8, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c45ee786"
+machine_count = 1
+values = [150, 25, 5, 40, 2, 150, 5, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-c4d66ebb"
+machine_count = 1
+values = [240, 25, 5, 120, 2.8, 360, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c5304666"
+machine_count = 1
+values = [150, 80, 2, 65, 6.8, 150, 2, 65, 30, 1.08]
+
+[[resin_profile]]
+id = "resin-c552c9f0"
+machine_count = 1
+values = [280, 20, 5, 80, 2.8, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c59bee1d"
+machine_count = 1
+values = [180, 95, 2, 30, 6.5, 180, 2, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c63d85b0"
+machine_count = 1
+values = [300, 25, 8, 300, 7, 300, 8, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c6773b9e"
+machine_count = 1
+values = [60, 40, 8, 300, 3, 60, 8, 300, 20, 1.1]
+
+[[resin_profile]]
+id = "resin-c6c698b9"
+machine_count = 1
+values = [180, 35, 3, 40, 11, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c703c2a2"
+machine_count = 1
+values = [360, 30, 6, 240, 1.5, 360, 6, 240, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c74fafe3"
+machine_count = 1
+values = [150, 80, 2, 70, 7.5, 150, 2, 70, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c819191a"
+machine_count = 1
+values = [100, 30, 8, 60, 4.5, 100, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c837e13f"
+machine_count = 1
+values = [150, 20, 4, 90, 1.5, 150, 2, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c8e01c35"
+machine_count = 1
+values = [150, 30, 8, 60, 4, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c9073fae"
+machine_count = 1
+values = [300, 25, 8, 300, 3, 300, 5, 600, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c9343a52"
+machine_count = 1
+values = [180, 50, 2, 80, 5, 180, 2, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-c95af2a0"
+machine_count = 1
+values = [150, 80, 5, 60, 15, 150, 5, 60, 150, 1.1]
+
+[[resin_profile]]
+id = "resin-ca281421"
+machine_count = 1
+values = [300, 7, 8, 300, 2.5, 300, 8, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ca4b0b72"
+machine_count = 1
+values = [150, 25, 8, 60, 1.9, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ca6a73c1"
+machine_count = 1
+values = [300, 25, 4, 60, 3.5, 300, 4, 90, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-cab13085"
+machine_count = 1
+values = [100, 30, 2, 80, 3, 220, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-cbd76222"
+machine_count = 1
+values = [150, 25, 6, 80, 3.6, 150, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ce09aff8"
+machine_count = 1
+values = [150, 70, 8, 60, 17, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ce0f380c"
+machine_count = 1
+values = [80, 180, 10, 25, 17, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ce826c6f"
+machine_count = 1
+values = [600, 8, 4, 100, 3.5, 600, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-cf4e7e85"
+machine_count = 1
+values = [150, 30, 6, 80, 5.2, 150, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d0a08273"
+machine_count = 1
+values = [120, 50, 7, 60, 6.5, 120, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d0e2d782"
+machine_count = 1
+values = [150, 24, 7, 40, 5.3, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-d0f87cac"
+machine_count = 1
+values = [240, 25, 5, 120, 2.2, 360, 3, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d147a17a"
+machine_count = 1
+values = [150, 20, 10, 60, 4.6, 150, 9, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d1b015c5"
+machine_count = 1
+values = [240, 60, 2, 100, 6.5, 240, 2, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d1bcd70d"
+machine_count = 1
+values = [150, 30, 8, 65, 2.8, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d1ff571f"
+machine_count = 1
+values = [150, 30, 6, 80, 3.6, 150, 6, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d26b1763"
+machine_count = 1
+values = [180, 45, 3, 60, 4.5, 180, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d2e94c8b"
+machine_count = 1
+values = [300, 30, 8, 300, 3.8, 300, 8, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d32ce792"
+machine_count = 1
+values = [150, 15, 8, 60, 2, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d37517a0"
+machine_count = 1
+values = [150, 60, 5, 65, 8, 150, 5, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d3ed8800"
+machine_count = 1
+values = [0.05, 60, 0.05, 0.05, 5, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d427cb51"
+machine_count = 1
+values = [180, 60, 6, 180, 8, 180, 6, 180, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d48c98fe"
+machine_count = 1
+values = [250, 50, 2, 120, 6.5, 250, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d4f560c3"
+machine_count = 1
+values = [100, 18, 5, 65, 3, 100, 5, 50, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d52720b8"
+machine_count = 1
+values = [220, 20, 5, 100, 2.5, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d5acf4c9"
+machine_count = 1
+values = [100, 35, 8, 60, 4, 100, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d5d9a0d6"
+machine_count = 1
+values = [80, 180, 10, 25, 20, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d617e766"
+machine_count = 1
+values = [60, 30, 6, 60, 1.8, 60, 8, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d6813d10"
+machine_count = 1
+values = [200, 65, 4, 30, 2.2, 200, 4, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d7419788"
+machine_count = 1
+values = [280, 30, 5, 80, 2.1, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d75174e5"
+machine_count = 1
+values = [120, 50, 8, 60, 6, 120, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d82ebac8"
+machine_count = 1
+values = [250, 50, 2, 120, 5.7, 250, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d8f6db67"
+machine_count = 1
+values = [300, 25, 2, 60, 2.5, 300, 2, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d935b8a4"
+machine_count = 1
+values = [280, 20, 5, 80, 3.5, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d955de3c"
+machine_count = 1
+values = [150, 30, 8, 60, 10.5, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d9e541da"
+machine_count = 1
+values = [120, 40, 6, 60, 2.5, 120, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-d9efa002"
+machine_count = 1
+values = [80, 200, 10, 25, 11, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-da0853f5"
+machine_count = 1
+values = [150, 35, 7, 40, 13, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-dbc01570"
+machine_count = 1
+values = [150, 15, 7, 70, 3.5, 150, 7, 70, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-dc00b1f0"
+machine_count = 1
+values = [60, 30, 5, 30, 2.7, 60, 5, 30, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-dc76c1fa"
+machine_count = 1
+values = [120, 25, 10, 60, 3.8, 120, 10, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-dcc03cae"
+machine_count = 1
+values = [280, 30, 5, 80, 2.5, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-dcdaa7d8"
+machine_count = 1
+values = [180, 30, 5, 60, 3.8, 180, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-dd04da5e"
+machine_count = 1
+values = [0.05, 40, 0.05, 0.05, 6, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-dde25603"
+machine_count = 1
+values = [150, 30, 7, 40, 12.8, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-de608517"
+machine_count = 1
+values = [360, 15, 4, 120, 1.8, 1200, 2, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-de631263"
+machine_count = 1
+values = [150, 80, 4, 90, 9, 150, 2, 150, 0, 1.1]
+
+[[resin_profile]]
+id = "resin-df38a5b6"
+machine_count = 1
+values = [150, 40, 8, 45, 5.5, 150, 7, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-df7dec82"
+machine_count = 1
+values = [0.05, 50, 0.05, 0.05, 6, 0.05, 0.05, 0.05, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-df9ec1cb"
+machine_count = 1
+values = [150, 20, 5, 60, 2.6, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-dfcd32ce"
+machine_count = 1
+values = [150, 50, 5, 65, 8, 150, 5, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e0223565"
+machine_count = 1
+values = [240, 25, 5, 120, 2.2, 900, 2, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e0bb0b3a"
+machine_count = 1
+values = [150, 40, 6, 100, 6, 150, 5, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e0f7bc14"
+machine_count = 1
+values = [150, 55, 7, 40, 8, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-e17b6771"
+machine_count = 1
+values = [300, 25, 8, 300, 4.6, 300, 5, 300, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e19a89d6"
+machine_count = 1
+values = [180, 50, 5, 60, 5, 180, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e1b4bc68"
+machine_count = 1
+values = [120, 45, 6, 120, 2.8, 120, 6, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e20c7ca1"
+machine_count = 1
+values = [150, 40, 5, 60, 4.6, 150, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e23e1b31"
+machine_count = 1
+values = [100, 50, 8, 60, 6, 100, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e25fbe0f"
+machine_count = 1
+values = [60, 20, 6, 60, 3, 60, 6, 50, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e2c4ba54"
+machine_count = 1
+values = [150, 30, 8, 60, 16, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e2c999c2"
+machine_count = 1
+values = [150, 80, 10, 65, 10, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e37146b7"
+machine_count = 1
+values = [240, 30, 5, 120, 2.8, 360, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e398a6c7"
+machine_count = 1
+values = [150, 80, 5, 60, 10, 150, 5, 60, 150, 1.1]
+
+[[resin_profile]]
+id = "resin-e3db6a0d"
+machine_count = 1
+values = [150, 50, 8, 32, 10, 250, 8, 48, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e4e12dbf"
+machine_count = 1
+values = [250, 40, 2, 120, 4, 250, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e5ca3402"
+machine_count = 1
+values = [150, 25, 8, 40, 5.7, 150, 8, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-e5d759c9"
+machine_count = 1
+values = [150, 30, 8, 60, 6, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e5dadf51"
+machine_count = 1
+values = [80, 120, 10, 25, 8, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e6850019"
+machine_count = 1
+values = [240, 30, 2.5, 120, 3, 120, 2.5, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e6df10b2"
+machine_count = 1
+values = [60, 30, 6, 60, 2.8, 60, 8, 300, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e7162a3f"
+machine_count = 1
+values = [180, 25, 5, 60, 2.8, 180, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e76c798c"
+machine_count = 1
+values = [280, 20, 5, 80, 2.3, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e788c793"
+machine_count = 1
+values = [230, 35, 4, 90, 2.5, 230, 4, 90, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e78f6047"
+machine_count = 1
+values = [180, 30, 3, 65, 2.5, 180, 3, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e791ced3"
+machine_count = 1
+values = [150, 35, 6, 60, 11, 150, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e7bdd273"
+machine_count = 1
+values = [120, 40, 6, 60, 3.2, 120, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e7e4b5d4"
+machine_count = 1
+values = [180, 30, 3, 60, 1.5, 180, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e7eda332"
+machine_count = 1
+values = [150, 45, 7, 40, 5.5, 150, 7, 60, 45, 1.1]
+
+[[resin_profile]]
+id = "resin-e862b1d7"
+machine_count = 1
+values = [250, 30, 2, 100, 2, 250, 2, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e89daa9b"
+machine_count = 1
+values = [150, 30, 8, 60, 1.5, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e8a29093"
+machine_count = 1
+values = [150, 35, 8, 60, 6, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e916b324"
+machine_count = 1
+values = [150, 40, 5, 40, 10, 150, 5, 60, 40, 1.1]
+
+[[resin_profile]]
+id = "resin-e91ece24"
+machine_count = 1
+values = [200, 60, 4, 30, 1.8, 200, 4, 50, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e92119b5"
+machine_count = 1
+values = [100, 30, 2, 80, 2, 220, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e978c725"
+machine_count = 1
+values = [180, 30, 3, 40, 3.5, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-e9e4c1c0"
+machine_count = 1
+values = [180, 35, 3, 65, 3, 180, 3, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ea49aebe"
+machine_count = 1
+values = [180, 25, 5, 60, 2.4, 180, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ebfb9ab3"
+machine_count = 1
+values = [180, 45, 3, 40, 5, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ec3dc152"
+machine_count = 1
+values = [280, 40, 5, 80, 3.3, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-eceb424a"
+machine_count = 1
+values = [150, 60, 7, 40, 10, 150, 7, 60, 60, 1.1]
+
+[[resin_profile]]
+id = "resin-ed32d799"
+machine_count = 1
+values = [150, 20, 7, 70, 4, 150, 7, 70, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-edb2f6c8"
+machine_count = 1
+values = [150, 70, 8, 60, 15, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f01d349e"
+machine_count = 1
+values = [150, 45, 5, 90, 7, 150, 5, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f0595c07"
+machine_count = 1
+values = [60, 40, 6, 60, 3, 60, 5, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f067a2ad"
+machine_count = 1
+values = [150, 20, 4, 90, 3, 150, 2, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f0fc6584"
+machine_count = 1
+values = [300, 35, 8, 300, 7.3, 300, 8, 240, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f16bb389"
+machine_count = 1
+values = [180, 30, 5, 60, 1.8, 180, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f1a1faef"
+machine_count = 1
+values = [60, 40, 8, 60, 1.8, 180, 8, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f1b4e9e0"
+machine_count = 1
+values = [150, 20, 10, 60, 1.9, 150, 9, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f1d9f7e9"
+machine_count = 1
+values = [180, 60, 6, 180, 6, 180, 6, 180, 40, 1.1]
+
+[[resin_profile]]
+id = "resin-f217042a"
+machine_count = 1
+values = [120, 30, 6, 120, 2.2, 120, 6, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f2fb451a"
+machine_count = 1
+values = [180, 25, 3, 40, 4, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f32938c4"
+machine_count = 1
+values = [280, 40, 5, 80, 2.3, 280, 5, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f36acc23"
+machine_count = 1
+values = [60, 30, 6, 60, 2.8, 60, 8, 1200, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f3849701"
+machine_count = 1
+values = [120, 40, 8, 60, 3.5, 120, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f3d50d11"
+machine_count = 1
+values = [100, 40, 2, 80, 3.3, 220, 2, 120, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f3f70188"
+machine_count = 1
+values = [100, 50, 6, 60, 4.5, 100, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f496be98"
+machine_count = 1
+values = [220, 20, 5, 100, 2, 220, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f4bff85c"
+machine_count = 1
+values = [200, 45, 4, 30, 1.7, 200, 4, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f4d82a59"
+machine_count = 1
+values = [80, 200, 10, 25, 14, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f54fd7b0"
+machine_count = 1
+values = [180, 30, 5, 60, 3.2, 180, 5, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f672640a"
+machine_count = 1
+values = [150, 70, 8, 60, 10, 150, 8, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f6d9cb37"
+machine_count = 1
+values = [80, 180, 10, 25, 28, 80, 5, 25, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f715a069"
+machine_count = 1
+values = [120, 40, 6, 60, 1.6, 120, 6, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f79f13f2"
+machine_count = 1
+values = [300, 30, 8, 300, 3.5, 300, 8, 360, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f83845df"
+machine_count = 1
+values = [150, 30, 8, 65, 3.2, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-f882825e"
+machine_count = 1
+values = [150, 80, 5, 60, 22, 150, 5, 60, 150, 1.1]
+
+[[resin_profile]]
+id = "resin-f96376cd"
+machine_count = 1
+values = [150, 50, 8, 65, 4, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-faabdf8f"
+machine_count = 1
+values = [150, 35, 8, 60, 4.5, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-fb70d42e"
+machine_count = 1
+values = [150, 40, 8, 65, 5.3, 150, 8, 65, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-fbef4bdb"
+machine_count = 1
+values = [180, 35, 3, 40, 5, 180, 3, 40, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-fc2132a4"
+machine_count = 1
+values = [200, 30, 4, 100, 10, 200, 4, 100, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-fcc7c425"
+machine_count = 1
+values = [150, 25, 8, 60, 1.7, 150, 7, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-fcea05b6"
+machine_count = 1
+values = [150, 60, 7, 40, 10, 150, 7, 60, 70, 1.1]
+
+[[resin_profile]]
+id = "resin-fd623ef7"
+machine_count = 1
+values = [150, 30, 10, 60, 6, 150, 9, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-fdf8eb2a"
+machine_count = 1
+values = [180, 25, 5, 60, 1.7, 180, 3, 60, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-fec3c185"
+machine_count = 1
+values = [300, 20, 4, 60, 2.5, 300, 4, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ff43f1d7"
+machine_count = 1
+values = [280, 30, 6, 80, 3.3, 280, 6, 80, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ff998c35"
+machine_count = 1
+values = [300, 25, 8, 300, 2, 300, 5, 600, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ffac2c3b"
+machine_count = 1
+values = [150, 25, 8, 45, 2.5, 150, 7, 45, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-ffe9d5a8"
+machine_count = 1
+values = [150, 80, 4, 90, 4, 150, 2, 150, 30, 1.1]
+
+[[resin_profile]]
+id = "resin-fffde979"
+machine_count = 1
+values = [180, 35, 3, 40, 9, 180, 3, 40, 30, 1.1]
+

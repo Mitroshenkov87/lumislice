@@ -334,6 +334,34 @@ mod tests {
     }
 
     #[test]
+    fn every_derived_data_file_is_valid_toml() {
+        fn visit(directory: &std::path::Path, files: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(directory).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    visit(&path, files);
+                } else if path
+                    .extension()
+                    .is_some_and(|extension| extension == "toml")
+                {
+                    files.push(path);
+                }
+            }
+        }
+
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data");
+        let mut files = Vec::new();
+        visit(&data, &mut files);
+        assert!(files.len() >= 32);
+        for file in files {
+            let input = std::fs::read_to_string(&file).unwrap();
+            input
+                .parse::<toml::Value>()
+                .unwrap_or_else(|error| panic!("{}: {error}", file.display()));
+        }
+    }
+
+    #[test]
     fn lookup_accepts_ids_and_flexible_full_names() {
         let database = PrinterDatabase::built_in().unwrap();
         let expected = database.get("elegoo-mars-5-ultra").unwrap();

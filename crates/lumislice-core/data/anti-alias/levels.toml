@@ -1,0 +1,205 @@
+[[anti_alias_profile]]
+id = "aa-4912364f"
+machine_count = 128
+values = [1, false, false, 255, 0, 0, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-911351ed"
+machine_count = 7
+values = [1, false, true, 255, 0, 0, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-b7287312"
+machine_count = 7
+values = [1, true, false, 255, 1, 0, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-2e92c473"
+machine_count = 6
+values = [1, true, true, 255, 1, 0, 255, 255, 95, 255]
+
+[[anti_alias_profile]]
+id = "aa-6d98a9b5"
+machine_count = 6
+values = [1, true, false, 255, 0, 0, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-71bf894a"
+machine_count = 6
+values = [1, true, true, 255, 1, 0, 255, 255, 127, 255]
+
+[[anti_alias_profile]]
+id = "aa-16644117"
+machine_count = 5
+values = [0, false, true, 255, 0, 2, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-3f3fdcef"
+machine_count = 4
+values = [0, false, true, 255, 0, 1, 255, 255, 63, 255]
+
+[[anti_alias_profile]]
+id = "aa-53b34be0"
+machine_count = 4
+values = [2, true, false, 255, 1, 0, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-677c7d5f"
+machine_count = 4
+values = [2, true, true, 255, 1, 0, 255, 255, 127, 255]
+
+[[anti_alias_profile]]
+id = "aa-793c384f"
+machine_count = 4
+values = [1, true, false, 255, 0, 0, 255, 255, 95, 255]
+
+[[anti_alias_profile]]
+id = "aa-a61524ef"
+machine_count = 4
+values = [1, false, true, 255, 0, 0, 255, 255, 127, 255]
+
+[[anti_alias_profile]]
+id = "aa-48fb5e3b"
+machine_count = 3
+values = [1, true, true, 255, 1, 0, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-a8b82e75"
+machine_count = 3
+values = [2, false, false, 255, 0, 0, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-cbfdb11b"
+machine_count = 3
+values = [1, false, true, 255, 1, 2, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-04c38db2"
+machine_count = 2
+values = [2, false, true, 255, 0, 0, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-09ce5116"
+machine_count = 2
+values = [1, true, true, 255, 1, 1, 255, 255, 63, 255]
+
+[[anti_alias_profile]]
+id = "aa-2b3dee1d"
+machine_count = 2
+values = [0, false, false, 255, 0, 0, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-50d9b510"
+machine_count = 2
+values = [1, true, false, 255, 1, 0, 204, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-71304ecc"
+machine_count = 2
+values = [1, false, false, 255, 0, 0, 255, 255, 95, 255]
+
+[[anti_alias_profile]]
+id = "aa-a0324d94"
+machine_count = 2
+values = [1, false, true, 255, 0, 2, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-e02aa4cd"
+machine_count = 2
+values = [0, false, false, 255, 2, 0, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-f4fffc2d"
+machine_count = 2
+values = [1, false, true, 255, 1, 0, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-0d527a10"
+machine_count = 1
+values = [2, false, false, 255, 0, 0, 255, 255, 0, 253]
+
+[[anti_alias_profile]]
+id = "aa-1194f431"
+machine_count = 1
+values = [1, true, true, 255, 1, 0, 255, 255, 63, 255]
+
+[[anti_alias_profile]]
+id = "aa-2361dd76"
+machine_count = 1
+values = [-1, false, true, 255, 0, 2, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-36683455"
+machine_count = 1
+values = [-1, true, true, 255, 1, 2, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-402a16eb"
+machine_count = 1
+values = [2, false, true, 255, 0, 0, 255, 255, 127, 255]
+
+[[anti_alias_profile]]
+id = "aa-547d2d7b"
+machine_count = 1
+values = [1, false, false, 140, 0, 0, 255, 255, 0, 140]
+
+[[anti_alias_profile]]
+id = "aa-781f92fb"
+machine_count = 1
+values = [1, false, false, 255, 0, 0, 212, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-81d64076"
+machine_count = 1
+values = [0, false, false, 255, 0, 0, 255, 255, 63, 255]
+
+[[anti_alias_profile]]
+id = "aa-945c043e"
+machine_count = 1
+values = [0, true, true, 255, 1, 6, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-9a3d767e"
+machine_count = 1
+values = [1, true, false, 255, 1, 0, 255, 255, 95, 255]
+
+[[anti_alias_profile]]
+id = "aa-9d85fa3d"
+machine_count = 1
+values = [0, true, false, 255, 1, 0, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-a40f25bd"
+machine_count = 1
+values = [2, true, true, 255, 1, 0, 255, 255, 95, 255]
+
+[[anti_alias_profile]]
+id = "aa-b291c8fc"
+machine_count = 1
+values = [1, false, false, 204, 0, 0, 255, 255, 0, 161]
+
+[[anti_alias_profile]]
+id = "aa-bb7299a7"
+machine_count = 1
+values = [1, true, true, 255, 1, 2, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-c9b4437f"
+machine_count = 1
+values = [-1, true, true, 255, 1, 0, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-d7943281"
+machine_count = 1
+values = [-1, false, true, 255, 1, 2, 255, 255, 0, 255]
+
+[[anti_alias_profile]]
+id = "aa-de760eb3"
+machine_count = 1
+values = [0, true, true, 255, 1, 1, 255, 255, 63, 255]
+
+[[anti_alias_profile]]
+id = "aa-e560b8de"
+machine_count = 1
+values = [2, true, true, 255, 1, 0, 255, 255, 0, 255]
+

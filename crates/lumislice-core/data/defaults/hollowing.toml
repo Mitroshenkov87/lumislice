@@ -1,0 +1,280 @@
+[[setting]]
+section = "hollowConfig"
+parameter = "animation"
+value = true
+
+[[setting]]
+section = "hollowConfig"
+parameter = "fill"
+value = false
+
+[[setting]]
+section = "hollowConfig"
+parameter = "fillDensity"
+value = 30
+
+[[setting]]
+section = "hollowConfig"
+parameter = "cellularAperture"
+value = 6
+
+[[setting]]
+section = "hollowConfig"
+parameter = "meshSideLength"
+value = 6
+
+[[setting]]
+section = "hollowConfig"
+parameter = "honeycombWallThickness"
+value = 2
+
+[[setting]]
+section = "hollowConfig"
+parameter = "meshWallThickness"
+value = 2
+
+[[setting]]
+section = "hollowConfig"
+parameter = "honeycombThroughHoleHeight"
+value = 4
+
+[[setting]]
+section = "hollowConfig"
+parameter = "meshThroughHoleHeight"
+value = 4
+
+[[setting]]
+section = "hollowConfig"
+parameter = "fillMode"
+value = 1
+
+[[setting]]
+section = "hollowConfig"
+parameter = "hollowMode"
+value = 0
+
+[[setting]]
+section = "hollowConfig"
+parameter = "keepCavity"
+value = false
+
+[[setting]]
+section = "hollowConfig"
+parameter = "precision"
+value = 0
+
+[[setting]]
+section = "hollowConfig"
+parameter = "thickness"
+value = 1.2
+
+[[setting]]
+section = "digHoleConfig"
+parameter = "bValue"
+value = 8
+
+[[setting]]
+section = "digHoleConfig"
+parameter = "cValue"
+value = 88
+
+[[setting]]
+section = "digHoleConfig"
+parameter = "holeAngle"
+value = 0
+
+[[setting]]
+section = "digHoleConfig"
+parameter = "holeMode"
+value = 0
+
+[[setting]]
+section = "digHoleConfig"
+parameter = "keepPile"
+value = true
+
+[[setting]]
+section = "digHoleConfig"
+parameter = "limiteDepthB"
+value = true
+
+[[setting]]
+section = "digHoleConfig"
+parameter = "polygonNum"
+value = 36
+
+[[setting]]
+section = "digHoleConfig"
+parameter = "ratate"
+value = 0
+
+[[setting]]
+section = "digHoleConfig"
+parameter = "tipDiameter"
+value = 5
+
+[[setting]]
+section = "digHoleConfig"
+parameter = "drillX"
+value = 0
+
+[[setting]]
+section = "digHoleConfig"
+parameter = "drillY"
+value = 0
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "animation"
+value = true
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "cellularAperture"
+value = 6
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "fill"
+value = true
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "fillDensity"
+value = 30
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "fillMode"
+value = 2
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "hollowMode"
+value = 2
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "honeycombThroughHoleHeight"
+value = 4
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "honeycombWallThickness"
+value = 2
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "honeycombInfillHeight"
+value = 2
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "keepCavity"
+value = false
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "meshSideLength"
+value = 6
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "meshThroughHoleHeight"
+value = 4
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "meshWallThickness"
+value = 2
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "meshInfillHeight"
+value = 2
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "precision"
+value = 0
+
+[[setting]]
+section = "dentalHollowConfig"
+parameter = "thickness"
+value = 1.2
+
+[[setting]]
+section = "dentalDigholeConfig"
+parameter = "holeDiameter"
+value = 3
+
+[[setting]]
+section = "dentalDigholeConfig"
+parameter = "holeNumber"
+value = 12
+
+[[setting]]
+section = "dentalDigholeConfig"
+parameter = "holeHeight"
+value = 0
+
+[[setting]]
+section = "dentalInfill"
+parameter = "fillStruct"
+value = 0
+
+[[setting]]
+section = "dentalInfill"
+parameter = "fillDensity"
+value = 30
+
+[[setting]]
+section = "dentalInfill"
+parameter = "hexHoleSize"
+value = 6
+
+[[setting]]
+section = "dentalInfill"
+parameter = "hexWallThickness"
+value = 2
+
+[[setting]]
+section = "dentalInfill"
+parameter = "hexStartingHeight"
+value = 4
+
+[[setting]]
+section = "dentalInfill"
+parameter = "hexFillBottomOnly"
+value = false
+
+[[setting]]
+section = "dentalInfill"
+parameter = "hexBottomHeight"
+value = 2
+
+[[setting]]
+section = "dentalInfill"
+parameter = "quadWidth"
+value = 6
+
+[[setting]]
+section = "dentalInfill"
+parameter = "quadWallThickness"
+value = 2
+
+[[setting]]
+section = "dentalInfill"
+parameter = "quadStartingHeight"
+value = 4
+
+[[setting]]
+section = "dentalInfill"
+parameter = "quadFillBottomOnly"
+value = false
+
+[[setting]]
+section = "dentalInfill"
+parameter = "quadBottomHeight"
+value = 2
+

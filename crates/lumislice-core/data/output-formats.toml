@@ -1,0 +1,1780 @@
+[[format]]
+printer_id = "anycubic-photon-d2"
+vendor = "Anycubic"
+model = "Photon D2"
+formats = ["dl2p"]
+default_format = "dl2p"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-m3-max"
+vendor = "Anycubic"
+model = "Photon M3 Max"
+formats = ["pm3m"]
+default_format = "pm3m"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-m3-plus"
+vendor = "Anycubic"
+model = "Photon M3 Plus"
+formats = ["pwmb"]
+default_format = "pwmb"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-m3-premium"
+vendor = "Anycubic"
+model = "Photon M3 Premium"
+formats = ["pm3r"]
+default_format = "pm3r"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-m3"
+vendor = "Anycubic"
+model = "Photon M3"
+formats = ["pm3"]
+default_format = "pm3"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono-2"
+vendor = "Anycubic"
+model = "Photon Mono 2"
+formats = ["pm3n"]
+default_format = "pm3n"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono-4-ultra"
+vendor = "Anycubic"
+model = "Photon Mono 4 Ultra"
+formats = ["pm4u"]
+default_format = "pm4u"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono-4"
+vendor = "Anycubic"
+model = "Photon Mono 4"
+formats = ["pm4n"]
+default_format = "pm4n"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono-4k"
+vendor = "Anycubic"
+model = "Photon Mono 4K"
+formats = ["pwma"]
+default_format = "pwma"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono-m5"
+vendor = "Anycubic"
+model = "Photon Mono M5"
+formats = ["pm5"]
+default_format = "pm5"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono-m5s-pro"
+vendor = "Anycubic"
+model = "Photon Mono M5s Pro"
+formats = ["m5sp"]
+default_format = "m5sp"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono-m5s"
+vendor = "Anycubic"
+model = "Photon Mono M5s"
+formats = ["pm5s"]
+default_format = "pm5s"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono-m7-max"
+vendor = "Anycubic"
+model = "Photon Mono M7 Max"
+formats = ["pm7m"]
+default_format = "pm7m"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono-m7-pro"
+vendor = "Anycubic"
+model = "Photon Mono M7 Pro"
+formats = ["pwsz"]
+default_format = "pwsz"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono-m7"
+vendor = "Anycubic"
+model = "Photon Mono M7"
+formats = ["pm7"]
+default_format = "pm7"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono-se"
+vendor = "Anycubic"
+model = "Photon Mono SE"
+formats = ["pwms"]
+default_format = "pwms"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono-x-6k"
+vendor = "Anycubic"
+model = "Photon Mono X 6K"
+formats = ["pwmb"]
+default_format = "pwmb"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono-x"
+vendor = "Anycubic"
+model = "Photon Mono X"
+formats = ["pwmx"]
+default_format = "pwmx"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono-x2"
+vendor = "Anycubic"
+model = "Photon Mono X2"
+formats = ["pmx2"]
+default_format = "pmx2"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono-x6ks"
+vendor = "Anycubic"
+model = "Photon Mono X6Ks"
+formats = ["px6s"]
+default_format = "px6s"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-mono"
+vendor = "Anycubic"
+model = "Photon Mono"
+formats = ["pwmo"]
+default_format = "pwmo"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-p1-max"
+vendor = "Anycubic"
+model = "Photon P1 Max"
+formats = ["pp1m"]
+default_format = "pp1m"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-p1"
+vendor = "Anycubic"
+model = "Photon P1"
+formats = ["pp1"]
+default_format = "pp1"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-s"
+vendor = "Anycubic"
+model = "Photon S"
+formats = ["photons"]
+default_format = "photons"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-sq"
+vendor = "Anycubic"
+model = "Photon SQ"
+formats = ["pmsq"]
+default_format = "pmsq"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-ultra"
+vendor = "Anycubic"
+model = "Photon Ultra"
+formats = ["dlp"]
+default_format = "dlp"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-x"
+vendor = "Anycubic"
+model = "Photon X"
+formats = ["pwx"]
+default_format = "pwx"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon-zero"
+vendor = "Anycubic"
+model = "Photon Zero"
+formats = ["pw0"]
+default_format = "pw0"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "anycubic-photon"
+vendor = "Anycubic"
+model = "Photon"
+formats = ["photon", "pws"]
+default_format = "photon"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "apexmaker-x1-mini"
+vendor = "ApexMaker"
+model = "X1 mini"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "apexmaker-x1"
+vendor = "ApexMaker"
+model = "X1"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "carima-dm400"
+vendor = "Carima"
+model = "DM400"
+formats = ["crmaslice"]
+default_format = "crmaslice"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "carima-imc-110"
+vendor = "Carima"
+model = "IMC-110"
+formats = ["crmaslice"]
+default_format = "crmaslice"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "carima-imc-57"
+vendor = "Carima"
+model = "IMC-57"
+formats = ["crmaslice"]
+default_format = "crmaslice"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "carima-imc-76"
+vendor = "Carima"
+model = "IMC-76"
+formats = ["crmaslice"]
+default_format = "crmaslice"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "carima-imc-96"
+vendor = "Carima"
+model = "IMC-96"
+formats = ["crmaslice"]
+default_format = "crmaslice"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "carima-imd-110"
+vendor = "Carima"
+model = "IMD-110"
+formats = ["crmaslice"]
+default_format = "crmaslice"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "carima-imd-124"
+vendor = "Carima"
+model = "IMD-124"
+formats = ["crmaslice"]
+default_format = "crmaslice"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "carima-imd-57"
+vendor = "Carima"
+model = "IMD-57"
+formats = ["crmaslice"]
+default_format = "crmaslice"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "carima-imd-76"
+vendor = "Carima"
+model = "IMD-76"
+formats = ["crmaslice"]
+default_format = "crmaslice"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "carima-imd-96"
+vendor = "Carima"
+model = "IMD-96"
+formats = ["crmaslice"]
+default_format = "crmaslice"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "carima-iml"
+vendor = "Carima"
+model = "IML"
+formats = ["crmaslice"]
+default_format = "crmaslice"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "carima-lm1"
+vendor = "Carima"
+model = "LM1"
+formats = ["cws"]
+default_format = "cws"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "carima-x1"
+vendor = "Carima"
+model = "X1"
+formats = ["crmaslice"]
+default_format = "crmaslice"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-ld-002h"
+vendor = "Creality"
+model = "LD-002H"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-ld-002r"
+vendor = "Creality"
+model = "LD-002R"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-ld-006"
+vendor = "Creality"
+model = "LD-006"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-halot-lite"
+vendor = "Creality"
+model = "HALOT-LITE"
+formats = ["cxdlp"]
+default_format = "cxdlp"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-halot-mage-pro"
+vendor = "Creality"
+model = "HALOT-MAGE PRO"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-halot-mage-s"
+vendor = "Creality"
+model = "HALOT-MAGE S"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-halot-mage"
+vendor = "Creality"
+model = "HALOT-MAGE"
+formats = ["cxdlpv4", "ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-halot-one-plus"
+vendor = "Creality"
+model = "HALOT-ONE PLUS"
+formats = ["cxdlp"]
+default_format = "cxdlp"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-halot-one-pro"
+vendor = "Creality"
+model = "HALOT-ONE PRO"
+formats = ["cxdlp"]
+default_format = "cxdlp"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-halot-one"
+vendor = "Creality"
+model = "HALOT-ONE"
+formats = ["cxdlp"]
+default_format = "cxdlp"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-halot-play"
+vendor = "Creality"
+model = "HALOT-PLAY"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-halot-r6"
+vendor = "Creality"
+model = "HALOT-R6"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-halot-ray"
+vendor = "Creality"
+model = "HALOT-RAY"
+formats = ["cxdlp"]
+default_format = "cxdlp"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-halot-sky-2025"
+vendor = "Creality"
+model = "HALOT-SKY 2025"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-halot-x1-max"
+vendor = "Creality"
+model = "HALOT-X1 Max"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-halot-x1-neo"
+vendor = "Creality"
+model = "HALOT-X1 Neo"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "creality-halot-x1"
+vendor = "Creality"
+model = "HALOT-X1"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-jupiter-2"
+vendor = "Elegoo"
+model = "Jupiter 2"
+formats = ["goo"]
+default_format = "goo"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-jupiter-se"
+vendor = "Elegoo"
+model = "Jupiter Se"
+formats = ["ctb", "goo"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-jupiter"
+vendor = "Elegoo"
+model = "Jupiter"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-mars-2-pro"
+vendor = "Elegoo"
+model = "Mars 2 Pro"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-mars-2"
+vendor = "Elegoo"
+model = "Mars 2"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-mars-3-pro"
+vendor = "Elegoo"
+model = "Mars 3 Pro"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-mars-3"
+vendor = "Elegoo"
+model = "Mars 3"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-mars-4-dlp"
+vendor = "Elegoo"
+model = "Mars 4 Dlp"
+formats = ["goo"]
+default_format = "goo"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-mars-4-max"
+vendor = "Elegoo"
+model = "Mars 4 Max"
+formats = ["goo"]
+default_format = "goo"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-mars-4-ultra"
+vendor = "Elegoo"
+model = "Mars 4 Ultra"
+formats = ["ctb", "goo"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-mars-4"
+vendor = "Elegoo"
+model = "Mars 4"
+formats = ["goo"]
+default_format = "goo"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-mars-5-ultra"
+vendor = "Elegoo"
+model = "Mars 5 Ultra"
+formats = ["ctb", "goo"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-mars-5"
+vendor = "Elegoo"
+model = "Mars 5"
+formats = ["goo"]
+default_format = "goo"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-mars-c"
+vendor = "Elegoo"
+model = "Mars C"
+formats = ["ctb", "cbddlp"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-mars-pro"
+vendor = "Elegoo"
+model = "Mars Pro"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-mars"
+vendor = "Elegoo"
+model = "Mars"
+formats = ["ctb", "cbddlp"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-saturn-2"
+vendor = "Elegoo"
+model = "Saturn 2"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-saturn-3-ultra"
+vendor = "Elegoo"
+model = "Saturn 3 Ultra"
+formats = ["ctb", "goo"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-saturn-3"
+vendor = "Elegoo"
+model = "Saturn 3"
+formats = ["ctb", "goo"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-saturn-4-ultra-16k"
+vendor = "Elegoo"
+model = "Saturn 4 Ultra 16K"
+formats = ["ctb", "goo"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-saturn-4-ultra"
+vendor = "Elegoo"
+model = "Saturn 4 Ultra"
+formats = ["ctb", "goo"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-saturn-4"
+vendor = "Elegoo"
+model = "Saturn 4"
+formats = ["goo"]
+default_format = "goo"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-saturn-5-ultra"
+vendor = "Elegoo"
+model = "Saturn 5 Ultra"
+formats = ["ctb", "goo"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-saturn-8k"
+vendor = "Elegoo"
+model = "Saturn 8K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-saturn-s"
+vendor = "Elegoo"
+model = "Saturn S"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "elegoo-saturn"
+vendor = "Elegoo"
+model = "Saturn"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "emake3d-galaxy-1"
+vendor = "EMAKE3D"
+model = "Galaxy 1"
+formats = ["qdx", "qdt"]
+default_format = "qdx"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "emake3d-megalabs-1"
+vendor = "EMAKE3D"
+model = "Megalabs 1"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "emake3d-stellar-1"
+vendor = "EMAKE3D"
+model = "Stellar 1"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-dx1-pro"
+vendor = "EPAX"
+model = "DX1 PRO"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-dx10-pro-5k"
+vendor = "EPAX"
+model = "DX10 PRO 5K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-dx10-pro-8k-8kw"
+vendor = "EPAX"
+model = "DX10 PRO 8K/8KW"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-e10-14k"
+vendor = "EPAX"
+model = "E10 14K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-e10-14kw"
+vendor = "EPAX"
+model = "E10 14KW"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-e10-4k"
+vendor = "EPAX"
+model = "E10 4K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-e10-5k"
+vendor = "EPAX"
+model = "E10 5K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-e10-8k"
+vendor = "EPAX"
+model = "E10 8K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-e6"
+vendor = "EPAX"
+model = "E6"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x1-4k"
+vendor = "EPAX"
+model = "X1-4K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x1-4ks"
+vendor = "EPAX"
+model = "X1-4KS"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x1"
+vendor = "EPAX"
+model = "X1"
+formats = ["ctb", "cbddlp"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x10-14kw"
+vendor = "EPAX"
+model = "X10 14KW"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x10-2k-color"
+vendor = "EPAX"
+model = "X10 2K Color"
+formats = ["ctb", "cbddlp"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x10-4k"
+vendor = "EPAX"
+model = "X10 4K"
+formats = ["ctb", "cbddlp"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x10-5k"
+vendor = "EPAX"
+model = "X10 5K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x10-8k-8kw"
+vendor = "EPAX"
+model = "X10 8K/8kW"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x133-4k"
+vendor = "EPAX"
+model = "X133 4K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x133-6k"
+vendor = "EPAX"
+model = "X133 6K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x133-7k"
+vendor = "EPAX"
+model = "X133 7K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x156-4k-color"
+vendor = "EPAX"
+model = "X156 4K Color"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x160-8k"
+vendor = "EPAX"
+model = "X160 8K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x1k"
+vendor = "EPAX"
+model = "X1K"
+formats = ["ctb", "cbddlp"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "evodent-e128"
+vendor = "EvoDent"
+model = "E128"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "evodent-e230"
+vendor = "EvoDent"
+model = "E230"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "flashforge-explorer-max"
+vendor = "Flashforge"
+model = "Explorer Max"
+formats = ["svgx"]
+default_format = "svgx"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "flashforge-foto-6-0"
+vendor = "Flashforge"
+model = "Foto 6.0"
+formats = ["fdg"]
+default_format = "fdg"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "flashforge-foto-8-9"
+vendor = "Flashforge"
+model = "Foto 8.9"
+formats = ["fdg"]
+default_format = "fdg"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "hifun-hf-l1-9k"
+vendor = "HIFUN"
+model = "HF-L1-9K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "hifun-hf-l3-14k-pro"
+vendor = "HIFUN"
+model = "HF-L3-14K PRO"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "hifun-hf-l3-14k"
+vendor = "HIFUN"
+model = "HF-L3-14K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "hifun-hf-l5-7k"
+vendor = "HIFUN"
+model = "HF-L5-7K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "hifun-hf-l6-8k"
+vendor = "HIFUN"
+model = "HF-L6-8K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "jamg-he-sonic-mighty-revo-16k"
+vendor = "JAMG HE"
+model = "Sonic Mighty Revo 16k"
+formats = ["ctb", "prz"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "longer-3d-orange10"
+vendor = "Longer 3D"
+model = "Orange10"
+formats = ["lgs"]
+default_format = "lgs"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "longer-3d-orange30"
+vendor = "Longer 3D"
+model = "Orange30"
+formats = ["lgs30"]
+default_format = "lgs30"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "longer-3d-orange4k"
+vendor = "Longer 3D"
+model = "Orange4K"
+formats = ["lgs4k"]
+default_format = "lgs4k"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "lyncase-lyn-cast-ly-01"
+vendor = "LYNcase"
+model = "LYN cast LY-01"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "newbie-box-kylin-two"
+vendor = "Newbie Box"
+model = "Kylin Two"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "newbie-box-phoenix-one"
+vendor = "Newbie Box"
+model = "Phoenix One"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "nova3d-bene6"
+vendor = "Nova3D"
+model = "Bene6"
+formats = ["cws"]
+default_format = "cws"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "nova3d-whale2-pro"
+vendor = "Nova3D"
+model = "Whale2 Pro"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "nova3d-whale2"
+vendor = "Nova3D"
+model = "Whale2"
+formats = ["cws"]
+default_format = "cws"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "nova3d-whale3-pro"
+vendor = "Nova3D"
+model = "Whale3 Pro"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "nova3d-whale3-se"
+vendor = "Nova3D"
+model = "Whale3 SE"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "nova3d-whale3-super-14k"
+vendor = "Nova3D"
+model = "Whale3 Super-14k"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "nova3d-whale3-ultra-14k"
+vendor = "Nova3D"
+model = "Whale3 Ultra-14k"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "nova3d-whale4"
+vendor = "Nova3D"
+model = "Whale4"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "peopoly-phenom-l"
+vendor = "Peopoly"
+model = "Phenom L"
+formats = ["cbddlp", "ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "peopoly-phenom-noir"
+vendor = "Peopoly"
+model = "Phenom Noir"
+formats = ["ctb", "cbddlp"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "peopoly-phenom-prime"
+vendor = "Peopoly"
+model = "Phenom Prime"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "peopoly-phenom-xxl"
+vendor = "Peopoly"
+model = "Phenom XXL"
+formats = ["ctb", "cbddlp"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "peopoly-phenom"
+vendor = "Peopoly"
+model = "Phenom"
+formats = ["ctb", "cbddlp"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-shuffle-4k"
+vendor = "Phrozen"
+model = "Shuffle 4K"
+formats = ["zip"]
+default_format = "zip"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-shuffle-lite"
+vendor = "Phrozen"
+model = "Shuffle Lite"
+formats = ["zip"]
+default_format = "zip"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-shuffle-xl-lite"
+vendor = "Phrozen"
+model = "Shuffle XL Lite"
+formats = ["cbddlp", "zip"]
+default_format = "cbddlp"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-shuffle-xl"
+vendor = "Phrozen"
+model = "Shuffle XL"
+formats = ["cbddlp", "zip", "slc"]
+default_format = "cbddlp"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-shuffle"
+vendor = "Phrozen"
+model = "Shuffle"
+formats = ["zip", "slc"]
+default_format = "zip"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic-4k"
+vendor = "Phrozen"
+model = "Sonic 4K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic-mega-8k-s"
+vendor = "Phrozen"
+model = "Sonic Mega 8K S"
+formats = ["ctb", "prz"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic-mega-8k-v2"
+vendor = "Phrozen"
+model = "Sonic Mega 8K V2"
+formats = ["ctb", "prz"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic-mega-8k"
+vendor = "Phrozen"
+model = "Sonic Mega 8K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic-mighty-12k"
+vendor = "Phrozen"
+model = "Sonic Mighty 12K"
+formats = ["ctb", "prz"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic-mighty-4k"
+vendor = "Phrozen"
+model = "Sonic Mighty 4K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic-mighty-8k"
+vendor = "Phrozen"
+model = "Sonic Mighty 8K"
+formats = ["ctb", "prz"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic-mighty-revo-16k"
+vendor = "Phrozen"
+model = "Sonic Mighty Revo 16K"
+formats = ["ctb", "prz"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic-mighty-revo"
+vendor = "Phrozen"
+model = "Sonic Mighty Revo"
+formats = ["ctb", "prz"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic-mini-4k"
+vendor = "Phrozen"
+model = "Sonic Mini 4K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic-mini-8k-s"
+vendor = "Phrozen"
+model = "Sonic Mini 8K S"
+formats = ["prz"]
+default_format = "prz"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic-mini-8k"
+vendor = "Phrozen"
+model = "Sonic Mini 8K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic-mini"
+vendor = "Phrozen"
+model = "Sonic Mini"
+formats = ["phz"]
+default_format = "phz"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic-xl-4k"
+vendor = "Phrozen"
+model = "Sonic XL 4K"
+formats = ["zip"]
+default_format = "zip"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic"
+vendor = "Phrozen"
+model = "Sonic"
+formats = ["zip"]
+default_format = "zip"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-transform"
+vendor = "Phrozen"
+model = "Transform"
+formats = ["zip"]
+default_format = "zip"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "phrozen-sonic-mighty-revo-16k-max"
+vendor = "Phrozen"
+model = "Sonic Mighty Revo 16K Max"
+formats = ["prz"]
+default_format = "prz"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "piocreat-halot-sky-2025"
+vendor = "PIOCREAT"
+model = "HALOT-SKY 2025"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "piocreat-halot-x1-max"
+vendor = "PIOCREAT"
+model = "HALOT-X1 Max"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "piocreat-halot-x1"
+vendor = "PIOCREAT"
+model = "HALOT-X1"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "piocreat-c01"
+vendor = "PIOCREAT"
+model = "C01"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "piocreat-c02"
+vendor = "PIOCREAT"
+model = "C02"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "piocreat-pionext-mini"
+vendor = "PIOCREAT"
+model = "PioNext Mini"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "piocreat-pionext-ultra"
+vendor = "PIOCREAT"
+model = "PioNext Ultra"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "pionext-c01"
+vendor = "PioNext"
+model = "C01"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "pionext-d158"
+vendor = "PioNext"
+model = "D158"
+formats = ["cxline"]
+default_format = "cxline"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "pionext-d160"
+vendor = "PioNext"
+model = "D160"
+formats = ["cxline"]
+default_format = "cxline"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "pionext-dj89-plus"
+vendor = "PioNext"
+model = "DJ89 PLUS"
+formats = ["cxdlpv4"]
+default_format = "cxdlpv4"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "qidi-6-08-mono"
+vendor = "QIDI"
+model = "6.08 mono"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "qidi-i-box-mono"
+vendor = "QIDI"
+model = "i-box mono"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "qidi-s-box"
+vendor = "QIDI"
+model = "S-box"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "qidi-shadow5-5s"
+vendor = "QIDI"
+model = "Shadow5.5s"
+formats = ["ctb", "cbddlp"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "qidi-shadow6-0-pro"
+vendor = "QIDI"
+model = "Shadow6.0 Pro"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "sparkmaker-fhd"
+vendor = "SparkMaker"
+model = "FHD"
+formats = ["fhd"]
+default_format = "fhd"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "sparkmaker-original"
+vendor = "SparkMaker"
+model = "Original"
+formats = ["wow"]
+default_format = "wow"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "uniformation-gk3-pro"
+vendor = "Uniformation"
+model = "GK3 Pro"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "uniformation-gk3-ultra"
+vendor = "Uniformation"
+model = "GK3 Ultra"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "uniformation-gk3"
+vendor = "Uniformation"
+model = "GK3"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "uniformation-gktwo"
+vendor = "Uniformation"
+model = "GKtwo"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "voxelab-ceres-8-9"
+vendor = "Voxelab"
+model = "Ceres 8.9"
+formats = ["fdg"]
+default_format = "fdg"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "voxelab-polaris-5-5"
+vendor = "Voxelab"
+model = "Polaris 5.5"
+formats = ["fdg"]
+default_format = "fdg"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "voxelab-proxima-6"
+vendor = "Voxelab"
+model = "Proxima 6"
+formats = ["fdg"]
+default_format = "fdg"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "wanhao-cgr-mini-mono"
+vendor = "WanHao"
+model = "CGR MINI MONO"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "wanhao-cgr-mono"
+vendor = "WanHao"
+model = "CGR MONO"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "wanhao-d7"
+vendor = "WanHao"
+model = "D7"
+formats = ["zip"]
+default_format = "zip"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "wanhao-d8"
+vendor = "WanHao"
+model = "D8"
+formats = ["zip"]
+default_format = "zip"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "zortrax-inkspire"
+vendor = "Zortrax"
+model = "Inkspire"
+formats = ["zip"]
+default_format = "zip"
+format_note = "Format name comes from the CHITUBOX 1.4.1 output suffix; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-e10-16k"
+vendor = "EPAX"
+model = "E10 16K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x10-16k"
+vendor = "EPAX"
+model = "X10 16K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+
+[[format]]
+printer_id = "epax-x1-9k"
+vendor = "EPAX"
+model = "X1-9K"
+formats = ["ctb"]
+default_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+

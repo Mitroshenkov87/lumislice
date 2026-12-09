@@ -1,0 +1,675 @@
+[[setting]]
+section = "autoLayoutConfig"
+parameter = "bottomOverlap"
+value = false
+
+[[setting]]
+section = "autoLayoutConfig"
+parameter = "layoutA"
+value = 0
+
+[[setting]]
+section = "autoLayoutConfig"
+parameter = "layoutB"
+value = 0
+
+[[setting]]
+section = "autoLayoutConfig"
+parameter = "layoutC"
+value = 0
+
+[[setting]]
+section = "autoLayoutConfig"
+parameter = "layoutD"
+value = 0
+
+[[setting]]
+section = "autoLayoutConfig"
+parameter = "layoutMode"
+value = 0
+
+[[setting]]
+section = "autoLayoutConfig"
+parameter = "layoutScope"
+value = false
+
+[[setting]]
+section = "autoLayoutConfig"
+parameter = "lockModelRotation"
+value = true
+
+[[setting]]
+section = "autoLayoutConfig"
+parameter = "loopLayout"
+value = false
+
+[[setting]]
+section = "autoLayoutConfig"
+parameter = "minModelSpacing"
+value = 5
+
+[[setting]]
+section = "autoLayoutConfig"
+parameter = "groupLayout"
+value = false
+
+[[setting]]
+section = "boolOptConfig"
+parameter = "aChecked"
+value = false
+
+[[setting]]
+section = "boolOptConfig"
+parameter = "bChecked"
+value = false
+
+[[setting]]
+section = "boolOptConfig"
+parameter = "boolMode"
+value = 0
+
+[[setting]]
+section = "boolOptConfig"
+parameter = "keepOriModel"
+value = true
+
+[[setting]]
+section = "copyConfig"
+parameter = "array"
+value = false
+
+[[setting]]
+section = "copyConfig"
+parameter = "zCopy"
+value = false
+
+[[setting]]
+section = "copyConfig"
+parameter = "only_copy_model_"
+value = false
+
+[[setting]]
+section = "copyConfig"
+parameter = "left_space_"
+value = 0.069
+
+[[setting]]
+section = "copyConfig"
+parameter = "right_space_"
+value = 0.069
+
+[[setting]]
+section = "copyConfig"
+parameter = "back_space_"
+value = 0.069
+
+[[setting]]
+section = "copyConfig"
+parameter = "front_space_"
+value = 0.069
+
+[[setting]]
+section = "copyConfig"
+parameter = "down_space_"
+value = 0.0125
+
+[[setting]]
+section = "copyConfig"
+parameter = "up_space_"
+value = 0.1
+
+[[setting]]
+section = "copyConfig"
+parameter = "sum"
+value = 1
+
+[[setting]]
+section = "copyConfig"
+parameter = "xInterval"
+value = 0.5
+
+[[setting]]
+section = "copyConfig"
+parameter = "xNumber"
+value = 1
+
+[[setting]]
+section = "copyConfig"
+parameter = "yInterval"
+value = 0.5
+
+[[setting]]
+section = "copyConfig"
+parameter = "yNumber"
+value = 2
+
+[[setting]]
+section = "linkModelsConfig"
+parameter = "thickness"
+value = 2
+
+[[setting]]
+section = "linkModelsConfig"
+parameter = "connectWidth"
+value = 3
+
+[[setting]]
+section = "cutConfig"
+parameter = "cuttentAxis"
+value = 0
+
+[[setting]]
+section = "cutConfig"
+parameter = "xValue"
+value = 0
+
+[[setting]]
+section = "cutConfig"
+parameter = "yValue"
+value = 0
+
+[[setting]]
+section = "cutConfig"
+parameter = "zValue"
+value = 0
+
+[[setting]]
+section = "cutConfig"
+parameter = "keepOriModel"
+value = false
+
+[[setting]]
+section = "cutConfig"
+parameter = "open_connector_mortise_flag_"
+value = true
+
+[[setting]]
+section = "cutConfig"
+parameter = "connector_type_"
+value = 0
+
+[[setting]]
+section = "cutConfig"
+parameter = "connector_height_"
+value = 10
+
+[[setting]]
+section = "cutConfig"
+parameter = "connector_bottom_width_"
+value = 10
+
+[[setting]]
+section = "cutConfig"
+parameter = "connector_top_width_angle_"
+value = 100
+
+[[setting]]
+section = "cutConfig"
+parameter = "connector_offset_model_"
+value = 0.1
+
+[[setting]]
+section = "cutConfig"
+parameter = "connector_space_"
+value = 15
+
+[[setting]]
+section = "cutConfig"
+parameter = "connector_number_"
+value = 1
+
+[[setting]]
+section = "measureConfig"
+parameter = "measure_start_type"
+value = 0
+
+[[setting]]
+section = "measureConfig"
+parameter = "measure_end_type"
+value = 0
+
+[[setting]]
+section = "extraConfig"
+parameter = "auto_support_mode"
+value = 0
+
+[[setting]]
+section = "extraConfig"
+parameter = "view_control"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "cavity_detection"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "collect_data"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "collision_Detect"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "currentSupportIndex"
+value = 0
+
+[[setting]]
+section = "extraConfig"
+parameter = "dangling_win_state"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "detail_shadow"
+value = false
+
+[[setting]]
+section = "extraConfig"
+parameter = "detection_accuary"
+value = 1
+
+[[setting]]
+section = "extraConfig"
+parameter = "file_list_bottom_width"
+value = 0
+
+[[setting]]
+section = "extraConfig"
+parameter = "isFourViews"
+value = false
+
+[[setting]]
+section = "extraConfig"
+parameter = "moreSupport"
+value = false
+
+[[setting]]
+section = "extraConfig"
+parameter = "directAdsorb"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "doublePointAdsorb"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "littlePillarAdsorb"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "autoUpgrade"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "autoSave"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "open_riskflag_"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "open_model_texture_flag"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "open_model_boder_flag_"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "open_model_grid_flag_"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "renderHideVisible"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "recentlyOpenedSelectIsProject"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "recentlyOpenedSelectType"
+value = 0
+
+[[setting]]
+section = "extraConfig"
+parameter = "selectModelDisplayControlAxis"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "platformGridShow"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "platform_model_show"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "pointer"
+value = 1
+
+[[setting]]
+section = "extraConfig"
+parameter = "right_action_bar"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "slice_generate_model"
+value = true
+
+[[setting]]
+section = "extraConfig"
+parameter = "slice_generate_model_remember"
+value = false
+
+[[setting]]
+section = "extraConfig"
+parameter = "slice_profile_show_width"
+value = 300
+
+[[setting]]
+section = "extraConfig"
+parameter = "fileListShowHeight"
+value = 394
+
+[[setting]]
+section = "extraConfig"
+parameter = "supportProfileShowWidth"
+value = 318
+
+[[setting]]
+section = "extraConfig"
+parameter = "support_advance_setting_foldflag"
+value = false
+
+[[setting]]
+section = "extraConfig"
+parameter = "support_advance_setting_win_extraflag"
+value = false
+
+[[setting]]
+section = "extraConfig"
+parameter = "support_advance_setting_win_visible"
+value = false
+
+[[setting]]
+section = "extraConfig"
+parameter = "support_mode_select"
+value = 0
+
+[[setting]]
+section = "extraConfig"
+parameter = "support_win_state"
+value = false
+
+[[setting]]
+section = "extraConfig"
+parameter = "zliftheightinsupportmode"
+value = 0
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "auto_save_folder"
+value = ""
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "auto_save_interval"
+value = 5
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "char_replace"
+value = true
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "char_replace_asterisk"
+value = "_"
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "char_replace_backslash"
+value = "_"
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "char_replace_colon"
+value = "_"
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "char_replace_double_quotation"
+value = "_"
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "char_replace_greater"
+value = "_"
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "char_replace_less"
+value = "_"
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "char_replace_question"
+value = "_"
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "char_replace_single_quotation"
+value = "_"
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "char_replace_slash"
+value = "_"
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "char_replace_vertical_bar"
+value = "_"
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "copy_model"
+value = true
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "custom_char_replace"
+value = true
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "custom_char_replace_four_first"
+value = ""
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "custom_char_replace_four_second"
+value = ""
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "custom_char_replace_one_first"
+value = ""
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "custom_char_replace_one_second"
+value = ""
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "custom_char_replace_three_first"
+value = ""
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "custom_char_replace_three_second"
+value = ""
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "custom_char_replace_two_first"
+value = ""
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "custom_char_replace_two_second"
+value = ""
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "file_dialog_folder"
+value = ""
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "save_file_dialog_folder"
+value = ""
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "hollow_model"
+value = true
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "mirror_model"
+value = true
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "model_rename"
+value = true
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "project_name_rule"
+value = 0
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "repair_model"
+value = true
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "repeat_name_replace"
+value = true
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "repeat_name_replace_format"
+value = 0
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_name_rule"
+value = true
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_preview_which"
+value = 0
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_rule_exposure_time"
+value = true
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_rule_layer_height"
+value = true
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_rule_machine_name"
+value = false
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_rule_model_name"
+value = false
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_rule_model_name_rule"
+value = 0
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_rule_print_layer"
+value = false
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_rule_print_time"
+value = false
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_rule_resin_name"
+value = false
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_rule_save_day"
+value = true
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_rule_save_hour_minutes"
+value = true
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_rule_save_month"
+value = true
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_rule_save_year"
+value = true
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_rule_software_name"
+value = false
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_rule_software_version"
+value = false
+
+[[setting]]
+section = "settingFileConfig"
+parameter = "slice_rule_volume"
+value = false
+
