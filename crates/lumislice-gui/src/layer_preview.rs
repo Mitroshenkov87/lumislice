@@ -36,13 +36,48 @@ pub fn selected_layer(layers: &[Layer], selection: LayerSelection) -> Option<&La
 }
 
 pub fn layer_color_image(layer: &Layer) -> Option<egui::ColorImage> {
+    const MAX_TEXTURE_DIMENSION: usize = 2048;
+
     let image = &layer.image;
     let size = [image.width as usize, image.height as usize];
     let pixel_count = size[0].checked_mul(size[1])?;
     if image.width == 0 || image.height == 0 || image.pixels.len() != pixel_count {
         return None;
     }
-    Some(egui::ColorImage::from_gray(size, &image.pixels))
+    if size
+        .iter()
+        .all(|dimension| *dimension <= MAX_TEXTURE_DIMENSION)
+    {
+        return Some(egui::ColorImage::from_gray(size, &image.pixels));
+    }
+
+    let scale = size[0].max(size[1]) as f32 / MAX_TEXTURE_DIMENSION as f32;
+    let target = [
+        (size[0] as f32 / scale).round().max(1.0) as usize,
+        (size[1] as f32 / scale).round().max(1.0) as usize,
+    ];
+    let mut pixels = vec![0_u8; target[0] * target[1]];
+    for (y, row) in pixels.chunks_exact_mut(target[0]).enumerate() {
+        let source_y = y * size[1] / target[1];
+        let source_y_end = ((y + 1) * size[1] / target[1]).max(source_y + 1);
+        for (x, pixel) in row.iter_mut().enumerate() {
+            let source_x = x * size[0] / target[0];
+            let source_x_end = ((x + 1) * size[0] / target[0]).max(source_x + 1);
+            let mut maximum = 0_u8;
+            for source_y in source_y..source_y_end {
+                let row_start = source_y * size[0];
+                maximum = maximum.max(
+                    image.pixels[row_start + source_x..row_start + source_x_end]
+                        .iter()
+                        .copied()
+                        .max()
+                        .unwrap_or(0),
+                );
+            }
+            *pixel = maximum;
+        }
+    }
+    Some(egui::ColorImage::from_gray(target, &pixels))
 }
 
 #[cfg(test)]
@@ -101,6 +136,21 @@ mod tests {
             image.pixels(),
             vec![egui::Color32::from_gray(0), egui::Color32::from_gray(128)]
         );
+    }
+
+    #[test]
+    fn oversized_layer_is_downscaled_without_losing_cured_pixels() {
+        let mut selected = layer(0, 0.05);
+        selected.image.width = 2049;
+        selected.image.height = 2;
+        selected.image.pixels = vec![0; 4098];
+        selected.image.pixels[2048] = 255;
+        selected.image.pixels[4097] = 128;
+
+        let image = layer_color_image(&selected).unwrap();
+        assert_eq!(image.resolution(), [2048, 2]);
+        assert!(image.pixels().contains(&egui::Color32::from_gray(255)));
+        assert!(image.pixels().contains(&egui::Color32::from_gray(128)));
     }
 
     #[test]

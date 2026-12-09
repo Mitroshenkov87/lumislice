@@ -46,6 +46,10 @@ enum WorkerResult {
         contacts: Vec<lumislice_supports::ContactPoint>,
         level: SupportLevel,
     },
+    SliceProgress {
+        completed: u32,
+        total: u32,
+    },
     Sliced {
         job: PrintJob,
         revision: u64,
@@ -91,7 +95,7 @@ pub struct LumisliceApp {
     support_level: SupportLevel,
     manual_supports: bool,
     selected_support: Option<SupportSelection>,
-    job: Option<PrintJob>,
+    job: Option<Arc<PrintJob>>,
     estimate_job: Option<PrintJob>,
     estimate: Option<PrintEstimate>,
     revision: u64,
@@ -112,6 +116,7 @@ pub struct LumisliceApp {
     splash_duration: Duration,
     show_about: bool,
     busy: Option<Operation>,
+    slice_progress: Option<(u32, u32)>,
     worker_rx: Option<Receiver<WorkerResult>>,
     status: String,
     status_is_error: bool,
@@ -205,6 +210,7 @@ impl LumisliceApp {
             splash_duration,
             show_about: false,
             busy: None,
+            slice_progress: None,
             worker_rx: None,
             status: Text::Ready.get(Language::default()).to_owned(),
             status_is_error: false,
@@ -247,7 +253,11 @@ impl LumisliceApp {
 
     fn invalidate_job_for_settings(&mut self) {
         let settings = self.print_profile.settings();
-        let mut estimate_job = self.job.take().or_else(|| self.estimate_job.take());
+        let mut estimate_job = self
+            .job
+            .take()
+            .and_then(|job| Arc::try_unwrap(job).ok())
+            .or_else(|| self.estimate_job.take());
         let estimate = estimate_job.as_mut().map(|job| {
             job.layer_height_mm = settings.layer_height_mm;
             job.bottom_layers = settings.bottom_layers;
@@ -289,14 +299,28 @@ impl LumisliceApp {
     }
 
     fn open_model(&mut self) {
-        let path = rfd::FileDialog::new()
+        let paths = rfd::FileDialog::new()
             .add_filter(self.t(Text::ModelFiles), &["stl", "3mf", "obj"])
-            .pick_file();
-        let Some(path) = path else {
-            return;
-        };
-        if let Err(error) = self.load_path(path) {
-            self.set_error(error);
+            .pick_files();
+        if let Some(paths) = paths {
+            self.load_paths(paths);
+        }
+    }
+
+    fn load_paths(&mut self, paths: Vec<PathBuf>) {
+        let mut loaded = 0_usize;
+        let mut errors = Vec::new();
+        for path in paths {
+            match self.load_path(path.clone()) {
+                Ok(()) => loaded += 1,
+                Err(error) => errors.push(format!("{}: {error}", path.display())),
+            }
+        }
+        if errors.is_empty() {
+            self.status = format!("{}: {loaded}", self.t(Text::ModelLoaded));
+            self.status_is_error = false;
+        } else {
+            self.set_error(errors.join("; "));
         }
     }
 
@@ -310,9 +334,28 @@ impl LumisliceApp {
         self.scene
             .add_model(name, Some(path), Arc::new(mesh), plate);
         self.invalidate_job();
-        self.status = self.t(Text::ModelLoaded).to_owned();
-        self.status_is_error = false;
         Ok(())
+    }
+
+    fn handle_dropped_files(&mut self, ctx: &egui::Context) {
+        let files = ctx.input(|input| input.raw.dropped_files.clone());
+        if files.is_empty() {
+            return;
+        }
+        if self.busy.is_some() {
+            self.set_error(self.t(Text::DropWhileBusy).into());
+            return;
+        }
+        let mut paths = Vec::with_capacity(files.len());
+        for file in files {
+            let path = file.path();
+            if path.as_os_str().is_empty() {
+                self.set_error(self.t(Text::DroppedPathMissing).into());
+                return;
+            }
+            paths.push(path.to_path_buf());
+        }
+        self.load_paths(paths);
     }
 
     fn set_error(&mut self, error: String) {
@@ -418,7 +461,7 @@ impl LumisliceApp {
         let has_active = self.scene.selected_model().is_some();
         let idle = self.busy.is_none();
         match command {
-            Command::Open | Command::SaveProject => idle,
+            Command::Open => idle,
             Command::Undo => idle && self.scene.can_undo(),
             Command::Redo => idle && self.scene.can_redo(),
             Command::Duplicate
@@ -453,10 +496,6 @@ impl LumisliceApp {
         }
         match command {
             Command::Open => self.open_model(),
-            Command::SaveProject => {
-                self.status = self.t(Text::SaveProjectStub).to_owned();
-                self.status_is_error = false;
-            }
             Command::Undo => self.undo(),
             Command::Redo => self.redo(),
             Command::Duplicate => self.duplicate_selected(),
@@ -505,8 +544,6 @@ impl LumisliceApp {
                 Some(Command::Undo)
             } else if input.consume_key(ctrl, egui::Key::O) {
                 Some(Command::Open)
-            } else if input.consume_key(ctrl, egui::Key::S) {
-                Some(Command::SaveProject)
             } else if input.consume_key(ctrl, egui::Key::D) {
                 Some(Command::Duplicate)
             } else if input.consume_key(ctrl, egui::Key::E) {
@@ -557,29 +594,24 @@ impl LumisliceApp {
         let ctx = ctx.clone();
         std::thread::spawn(move || {
             let result = match operation {
-                Operation::Hollow => lumislice_mesh_ops::hollow(&mesh, wall_thickness)
-                    .and_then(|mesh| {
-                        if drain {
-                            lumislice_mesh_ops::drain_holes(&mesh, drain_diameter, &[])
-                        } else {
-                            Ok(mesh)
+                Operation::Hollow => {
+                    engine::hollow_model(&mesh, wall_thickness, drain, drain_diameter).map(|mesh| {
+                        WorkerResult::Mesh {
+                            operation,
+                            id,
+                            mesh,
                         }
                     })
-                    .map(|mesh| WorkerResult::Mesh {
-                        operation,
-                        id,
-                        mesh,
-                    }),
+                }
                 _ => unreachable!(),
             }
-            .unwrap_or_else(|error| WorkerResult::Failed {
-                error: error.to_string(),
-            });
+            .unwrap_or_else(|error| WorkerResult::Failed { error });
             let _ = sender.send(result);
             ctx.request_repaint();
         });
         self.worker_rx = Some(receiver);
         self.busy = Some(operation);
+        self.slice_progress = None;
         self.status = self.t(Text::Working).to_owned();
         self.status_is_error = false;
     }
@@ -595,20 +627,19 @@ impl LumisliceApp {
         let (sender, receiver) = std::sync::mpsc::channel();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let result = lumislice_supports::auto_support_points(&mesh, level, layer_height)
+            let result = engine::automatic_supports(&mesh, level, layer_height)
                 .map(|contacts| WorkerResult::SupportsGenerated {
                     id,
                     contacts,
                     level,
                 })
-                .unwrap_or_else(|error| WorkerResult::Failed {
-                    error: error.to_string(),
-                });
+                .unwrap_or_else(|error| WorkerResult::Failed { error });
             let _ = sender.send(result);
             ctx.request_repaint();
         });
         self.worker_rx = Some(receiver);
         self.busy = Some(Operation::Supports);
+        self.slice_progress = None;
         self.status = self.t(Text::Working).to_owned();
         self.status_is_error = false;
     }
@@ -633,7 +664,21 @@ impl LumisliceApp {
         let (sender, receiver) = std::sync::mpsc::channel();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let result = match engine::slice_models(&models, &machine, &settings) {
+            let progress_sender = sender.clone();
+            let progress_ctx = ctx.clone();
+            let result = match engine::slice_models_with_progress(
+                &models,
+                &machine,
+                &settings,
+                move |completed, total| {
+                    if progress_sender
+                        .send(WorkerResult::SliceProgress { completed, total })
+                        .is_ok()
+                    {
+                        progress_ctx.request_repaint();
+                    }
+                },
+            ) {
                 Ok(job) => WorkerResult::Sliced { job, revision },
                 Err(error) => WorkerResult::Failed { error },
             };
@@ -642,6 +687,7 @@ impl LumisliceApp {
         });
         self.worker_rx = Some(receiver);
         self.busy = Some(Operation::Slice);
+        self.slice_progress = Some((0, 0));
         self.status = self.t(Text::Working).to_owned();
         self.status_is_error = false;
     }
@@ -723,8 +769,16 @@ impl LumisliceApp {
             ));
             return;
         }
+        let file_stem = self
+            .scene
+            .selected_model()
+            .and_then(|model| model.source.as_deref())
+            .and_then(|path| path.file_stem())
+            .map(|stem| stem.to_string_lossy().into_owned())
+            .filter(|stem| !stem.is_empty())
+            .unwrap_or_else(|| "lumislice".into());
         let path = rfd::FileDialog::new()
-            .set_file_name(format!("lumislice.{}", format.extension()))
+            .set_file_name(format!("{file_stem}.{}", format.extension()))
             .add_filter(
                 format.extension().to_ascii_uppercase(),
                 &[format.extension()],
@@ -771,7 +825,12 @@ impl LumisliceApp {
         let Some(result) = result else {
             return;
         };
+        if let WorkerResult::SliceProgress { completed, total } = result {
+            self.slice_progress = Some((completed, total));
+            return;
+        }
         self.busy = None;
+        self.slice_progress = None;
         self.worker_rx = None;
         match result {
             WorkerResult::Mesh {
@@ -815,7 +874,7 @@ impl LumisliceApp {
                     self.view_mode = ViewMode::Layers;
                     self.estimate_job = None;
                     self.estimate = Some(estimate);
-                    self.job = Some(job);
+                    self.job = Some(Arc::new(job));
                 } else {
                     self.status = self.t(Text::Ready).to_owned();
                     self.status_is_error = false;
@@ -832,6 +891,7 @@ impl LumisliceApp {
                 self.status_is_error = false;
             }
             WorkerResult::Failed { error } => self.set_error(error),
+            WorkerResult::SliceProgress { .. } => unreachable!(),
         }
     }
 
@@ -875,14 +935,6 @@ impl LumisliceApp {
                         Text::OpenModel,
                         Text::OpenModelHint,
                         "Ctrl+O",
-                    );
-                    self.menu_command(
-                        ui,
-                        &ctx,
-                        Command::SaveProject,
-                        Text::SaveProject,
-                        Text::SaveProjectHint,
-                        "Ctrl+S",
                     );
                     self.menu_command(
                         ui,
@@ -2229,12 +2281,24 @@ impl LumisliceApp {
         if let Some(job) = &self.job {
             ui.label(format!("{}: {}", self.t(Text::Layers), job.layers.len()));
         }
-        if self.busy.is_some() {
+        if let Some(operation) = self.busy {
             ui.add_space(4.0);
-            ui.horizontal(|ui| {
-                ui.spinner();
-                ui.label(self.t(Text::Working));
-            });
+            match (operation, self.slice_progress) {
+                (Operation::Slice, Some((completed, total))) if total > 0 => {
+                    let progress = completed as f32 / total as f32;
+                    ui.add(
+                        egui::ProgressBar::new(progress)
+                            .desired_width(ui.available_width())
+                            .text(format!("{}: {completed}/{total}", self.t(Text::Slice))),
+                    );
+                }
+                _ => {
+                    ui.horizontal(|ui| {
+                        ui.spinner();
+                        ui.label(self.t(Text::Working));
+                    });
+                }
+            }
             ui.ctx().request_repaint_after(Duration::from_millis(100));
         }
     }
@@ -2540,6 +2604,7 @@ impl eframe::App for LumisliceApp {
             self.splash(ui);
             return;
         }
+        self.handle_dropped_files(ui.ctx());
         self.handle_shortcuts(ui.ctx());
         self.ensure_overhang_detection(ui.ctx());
         self.menu_bar(ui);
@@ -2571,6 +2636,13 @@ impl eframe::App for LumisliceApp {
                     theme::TEXT
                 };
                 ui.label(RichText::new(&self.status).color(color));
+                if self.busy == Some(Operation::Slice) {
+                    if let Some((completed, total)) = self.slice_progress {
+                        if total > 0 {
+                            ui.label(RichText::new(format!("{completed}/{total}")).color(color));
+                        }
+                    }
+                }
                 if let Some(estimate) = self.estimate {
                     ui.separator();
                     ui.label(
@@ -2590,7 +2662,7 @@ impl eframe::App for LumisliceApp {
             let viewport_rect = match self.view_mode {
                 ViewMode::Model => {
                     let machine = self.machine_profile();
-                    let event = viewport::show(
+                    let mut event = viewport::show(
                         ui,
                         &self.scene,
                         &machine,
@@ -2602,6 +2674,12 @@ impl eframe::App for LumisliceApp {
                         self.manual_supports,
                         self.selected_support,
                     );
+                    if self.busy.is_some() {
+                        event.transform = None;
+                        event.support_added = None;
+                        event.support_removed = None;
+                        event.support_moved = None;
+                    }
                     self.selected_support = event.support_selected;
                     if let Some(id) = event.selected {
                         self.select_model(id);

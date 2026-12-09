@@ -34,10 +34,14 @@ fn load_stl(path: &Path) -> Result<Mesh, String> {
     let stl = stl_io::read_stl(&mut file).map_err(|error| error.to_string())?;
     let mut tris = Vec::with_capacity(stl.faces.len());
     for face in stl.faces {
-        let triangle = face.vertices.map(|index| {
-            let vertex = stl.vertices[index];
-            [vertex[0], vertex[1], vertex[2]]
-        });
+        let mut triangle = [[0.0; 3]; 3];
+        for (corner, index) in face.vertices.into_iter().enumerate() {
+            let vertex = stl
+                .vertices
+                .get(index)
+                .ok_or_else(|| "An STL vertex index is out of bounds".to_owned())?;
+            triangle[corner] = [vertex[0], vertex[1], vertex[2]];
+        }
         tris.push(triangle);
     }
     Ok(Mesh { tris })

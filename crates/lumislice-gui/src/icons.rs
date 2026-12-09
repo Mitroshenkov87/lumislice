@@ -26,33 +26,6 @@ pub fn paint(
             line(painter, rect, stroke, [0.5, 0.52], [0.5, 0.75]);
             line(painter, rect, stroke, [0.38, 0.635], [0.62, 0.635]);
         }
-        ToolbarTool::SaveProject => {
-            lines(
-                painter,
-                rect,
-                stroke,
-                &[
-                    [0.15, 0.12],
-                    [0.72, 0.12],
-                    [0.88, 0.28],
-                    [0.88, 0.88],
-                    [0.15, 0.88],
-                    [0.15, 0.12],
-                ],
-            );
-            lines(
-                painter,
-                rect,
-                stroke,
-                &[[0.3, 0.12], [0.3, 0.4], [0.7, 0.4], [0.7, 0.12]],
-            );
-            lines(
-                painter,
-                rect,
-                stroke,
-                &[[0.3, 0.88], [0.3, 0.58], [0.72, 0.58], [0.72, 0.88]],
-            );
-        }
         ToolbarTool::Undo | ToolbarTool::Redo => {
             let mirror = tool == ToolbarTool::Redo;
             let points = [

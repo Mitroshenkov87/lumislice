@@ -21,7 +21,6 @@ impl ViewMode {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
     Open,
-    SaveProject,
     Undo,
     Redo,
     Duplicate,
@@ -46,7 +45,6 @@ pub enum Command {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ToolbarTool {
     Open,
-    SaveProject,
     Undo,
     Redo,
     Move,
@@ -68,7 +66,6 @@ impl ToolbarTool {
     pub fn command(self) -> Command {
         match self {
             Self::Open => Command::Open,
-            Self::SaveProject => Command::SaveProject,
             Self::Undo => Command::Undo,
             Self::Redo => Command::Redo,
             Self::Move => Command::Move,
@@ -90,7 +87,6 @@ impl ToolbarTool {
     pub fn label(self) -> Text {
         match self {
             Self::Open => Text::OpenModel,
-            Self::SaveProject => Text::SaveProject,
             Self::Undo => Text::Undo,
             Self::Redo => Text::Redo,
             Self::Move => Text::Move,
@@ -112,7 +108,6 @@ impl ToolbarTool {
     pub fn hint(self) -> Text {
         match self {
             Self::Open => Text::OpenModelHint,
-            Self::SaveProject => Text::SaveProjectHint,
             Self::Undo => Text::UndoHint,
             Self::Redo => Text::RedoHint,
             Self::Move => Text::MoveToolHint,
@@ -134,7 +129,6 @@ impl ToolbarTool {
     pub fn shortcut(self) -> &'static str {
         match self {
             Self::Open => "Ctrl+O",
-            Self::SaveProject => "Ctrl+S",
             Self::Undo => "Ctrl+Z",
             Self::Redo => "Ctrl+Shift+Z / Ctrl+Y",
             Self::Move => "M",
@@ -152,7 +146,7 @@ impl ToolbarTool {
     }
 }
 
-const FILE_TOOLS: &[ToolbarTool] = &[ToolbarTool::Open, ToolbarTool::SaveProject];
+const FILE_TOOLS: &[ToolbarTool] = &[ToolbarTool::Open];
 const HISTORY_TOOLS: &[ToolbarTool] = &[ToolbarTool::Undo, ToolbarTool::Redo];
 const MESH_TOOLS: &[ToolbarTool] = &[
     ToolbarTool::Hollow,
@@ -163,7 +157,7 @@ const OUTPUT_TOOLS: &[ToolbarTool] = &[ToolbarTool::Slice, ToolbarTool::Export];
 
 pub const TOOLBAR_GROUPS: [&[ToolbarTool]; 4] =
     [FILE_TOOLS, HISTORY_TOOLS, MESH_TOOLS, OUTPUT_TOOLS];
-pub const TOOLBAR_GROUP_SIZES: [usize; 4] = [2, 2, 3, 2];
+pub const TOOLBAR_GROUP_SIZES: [usize; 4] = [1, 2, 3, 2];
 pub const VIEWPORT_TOOLS: [ToolbarTool; 8] = [
     ToolbarTool::Move,
     ToolbarTool::Rotate,

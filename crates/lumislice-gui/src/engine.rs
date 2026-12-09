@@ -51,10 +51,44 @@ impl OutputFormat {
     }
 }
 
+pub fn hollow_model(
+    mesh: &Mesh,
+    wall_thickness_mm: f32,
+    drain: bool,
+    drain_diameter_mm: f32,
+) -> Result<Mesh, String> {
+    let hollow =
+        lumislice_mesh_ops::hollow(mesh, wall_thickness_mm).map_err(|error| error.to_string())?;
+    if drain {
+        lumislice_mesh_ops::drain_holes(&hollow, drain_diameter_mm, &[])
+            .map_err(|error| error.to_string())
+    } else {
+        Ok(hollow)
+    }
+}
+
+pub fn automatic_supports(
+    mesh: &Mesh,
+    level: lumislice_supports::SupportLevel,
+    layer_height_mm: f32,
+) -> Result<Vec<lumislice_supports::ContactPoint>, String> {
+    lumislice_supports::auto_support_points(mesh, level, layer_height_mm)
+        .map_err(|error| error.to_string())
+}
+
 pub fn slice_models(
     models: &[SceneModel],
     machine: &MachineProfile,
     settings: &crate::print_settings::PrintSettings,
+) -> Result<PrintJob, String> {
+    slice_models_with_progress(models, machine, settings, |_, _| {})
+}
+
+pub fn slice_models_with_progress(
+    models: &[SceneModel],
+    machine: &MachineProfile,
+    settings: &crate::print_settings::PrintSettings,
+    mut progress: impl FnMut(u32, u32),
 ) -> Result<PrintJob, String> {
     settings.validate()?;
     if models.is_empty() {
@@ -121,6 +155,7 @@ pub fn slice_models(
             z_mm: z_top,
             params: settings.params_for_layer(index),
         });
+        progress(index, layer_count);
     }
     let pixel_area_mm2 = f64::from(machine.display_mm.0) * f64::from(machine.display_mm.1)
         / (f64::from(machine.resolution.0) * f64::from(machine.resolution.1));
@@ -305,8 +340,17 @@ mod tests {
         scene
             .auto_arrange([printer.display_mm_x, printer.display_mm_y])
             .unwrap();
-        let job = slice_models(scene.models(), &printer.machine_profile(), &settings).unwrap();
+        let mut progress = Vec::new();
+        let job = slice_models_with_progress(
+            scene.models(),
+            &printer.machine_profile(),
+            &settings,
+            |completed, total| progress.push((completed, total)),
+        )
+        .unwrap();
         assert_eq!(job.layers.len(), 40);
+        assert_eq!(progress.len(), 40);
+        assert_eq!(progress.last(), Some(&(40, 40)));
         assert_eq!(job.resolution, (64, 64));
         assert!(job.layers.iter().all(|layer| layer.image.nonzero() > 0));
         assert!(job.layers[20].image.nonzero() > 100);
