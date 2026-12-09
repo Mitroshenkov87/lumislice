@@ -11,6 +11,7 @@ job is a review of this bootstrap. Hand-edited code is not added after this poin
 the box only does plumbing (moving files, running cargo, committing).
 
 ## License
-AGPL-3.0 is a **draft placeholder only**. The license is the **owner's decision**
-and has not been chosen. Do not treat the LICENSE file as final.
+Licensed under **MIT OR Apache-2.0** (owner's decision, 2026-12-09): our own
+code is MIT or Apache-2.0; third-party open-source components keep their own
+licenses. See LICENSE-MIT and LICENSE-APACHE.
 
