@@ -1,0 +1,15 @@
+[package]
+name = "lumislice-mesh-ops"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lumislice-core = { path = "../lumislice-core" }
+lumislice-slice = { path = "../lumislice-slice" }
+manifold-rust.workspace = true

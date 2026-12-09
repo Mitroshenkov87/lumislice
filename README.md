@@ -101,6 +101,16 @@ Read the machine profile from an existing CTB, encrypted CTB, or CBDDLP file:
 cargo run --release -p lumislice-cli -- assets/cube.stl cube.ctb --printer-file existing.ctb
 ```
 
+## Hollowing and drain holes
+
+Hollow the model with a 2 mm wall and subtract a 5 mm vertical drain cylinder before slicing:
+
+```sh
+cargo run --release -p lumislice-cli -- assets/cube.stl hollow-cube.ctb --hollow --wall-thickness 2 --drain-hole-diameter 5 --resolution-x 64 --resolution-y 64 --display-mm-x 12.8 --display-mm-y 12.8 --machine-z 20
+```
+
+`--infill-density` accepts a percentage for the planned lattice-infill stage. The current mesh pipeline performs hollowing and drain-hole subtraction before layer generation.
+
 ## Encrypted CTB
 
 Use `--format ctb-encrypted` to write a self-contained encrypted CTB v5 file that

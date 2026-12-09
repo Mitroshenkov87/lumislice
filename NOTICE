@@ -1,0 +1,12 @@
+Lumislice
+
+Lumislice is licensed under MIT OR Apache-2.0. See LICENSE-MIT and LICENSE-APACHE.
+
+This application uses manifold-rust and the Manifold geometry kernel:
+- manifold-rust: pure Rust port by Lars Brubaker, sponsored by MatterHackers, licensed under Apache-2.0.
+  https://github.com/larsbrubaker/manifold-rust
+  https://crates.io/crates/manifold-rust
+- Manifold: original C++ geometry kernel by Emmett Lalish, licensed under Apache-2.0.
+  https://github.com/elalish/manifold
+
+Other Rust crates retain their own licenses, listed in docs/third-party.md and in each crate's package metadata.

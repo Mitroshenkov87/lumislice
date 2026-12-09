@@ -18,6 +18,7 @@ Existing crates:
 | `lumislice-core` | Shared data model: `PrintJob`, `Layer`, `LayerImage`, `LayerParams`, print settings. |
 | `lumislice-slice` | STL loading, plane/mesh intersection (`slice_at_z`), rasterisation of contours into layer images. |
 | `lumislice-fileformats` | Readers and writers: CTB v4, encrypted CTB v5, CBDDLP, layer RLE, previews. |
+| `lumislice-mesh-ops` | Manifold mesh import/export, hollowing and drain holes through `manifold-rust`. |
 | `lumislice-cli` | Command-line front end. |
 
 Planned crates *(planned)*:
@@ -26,7 +27,6 @@ Planned crates *(planned)*:
 | --- | --- |
 | `lumislice-printers` | Built-in printer database (TOML data embedded at build time), lookup, validation, import from an existing print file. |
 | `lumislice-scene` | The plate: models, transforms, copies, the selected printer profile. |
-| `lumislice-mesh-ops` | Repair, orientation helpers, hollowing, drain holes. |
 | `lumislice-supports` | Support generation and editing. |
 | `lumislice-formats-ext` | Further output formats as they are added. |
 | `lumislice-gui` | Desktop application. |
@@ -46,9 +46,9 @@ model file ─► import ─► repair ─► scale ─► orient
 2. **Repair.** Weld vertices, fix normals and orientation, close holes, detect non-manifold edges *(planned)*.
 3. **Scale.** Apply model and unit scaling.
 4. **Orient.** Manual rotation and an auto-orient helper *(planned)*.
-5. **Hollow.** Offset an inner wall to a chosen thickness and remove the interior *(planned)*. Default wall thickness 2 mm.
-6. **Infill.** Fill the hollow interior with a lattice at a chosen density *(planned)*. Default density 30%.
-7. **Drain holes.** Drill holes through the wall so uncured resin can escape *(planned)*. Default hole diameter 5 mm.
+5. **Hollow.** Offset an inner wall with Minkowski erosion and remove it with a boolean difference. Default wall thickness 2 mm.
+6. **Infill.** Fill the hollow interior with a lattice at a chosen density *(planned)*. The CLI accepts `--infill-density` (default 30%) but the lattice stage is not implemented yet.
+7. **Drain holes.** Subtract vertical cylinders through the wall so uncured resin can escape. Default hole diameter 5 mm.
 8. **Supports** *(planned)*: island and overhang detection, then contact-point, pillar and base geometry, with Light, Medium and Heavy presets built from our extracted defaults.
 9. **Layout.** Place and copy models on the plate, sized from the selected printer's build volume *(planned for the GUI; the CLI slices one model)*.
 10. **Slice.** Intersect the mesh with each layer plane at mid-height, build contours, rasterise to a grayscale layer image. Exists on the CPU.
@@ -117,6 +117,6 @@ The GUI is built on the Craft stack, reused directly (craft-libs and cadcraft ar
 
 1. Printer database, `--printer`, `--list-printers`, import from file.
 2. Architecture notes and data inventory.
-3. Supports and hollowing.
+3. Hollowing and drain holes (complete); infill lattice and supports remain planned.
 4. GUI with RU/EN and tooltips.
 5. Optional GPU slicing.

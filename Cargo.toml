@@ -4,6 +4,7 @@ members = [
     "crates/lumislice-cli",
     "crates/lumislice-core",
     "crates/lumislice-fileformats",
+    "crates/lumislice-mesh-ops",
     "crates/lumislice-slice",
 ]
 
@@ -21,6 +22,7 @@ aes = "0.8"
 sha2 = "0.10"
 serde = { version = "1", features = ["derive"] }
 toml = "0.8"
+manifold-rust = "0.19.6"
 
 [workspace.lints.clippy]
 chunks_exact_to_as_chunks = "allow"

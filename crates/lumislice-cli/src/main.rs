@@ -27,6 +27,11 @@ Options:
   --machine-z <mm>        Maximum build height (default: 160)
   --printer <model>       Fill machine geometry, print defaults, and output format
   --printer-file <path>   Read a machine profile from a .ctb or .cbddlp file
+  --hollow                Hollow the model before slicing
+  --wall-thickness <mm>   Hollow wall thickness (default: 2.0)
+  --drain-hole-diameter <mm>
+                          Vertical drain-hole diameter (default: 5.0)
+  --infill-density <%>    Infill density for the planned lattice stage (default: 30)
   --list-printers [vendor]
                           List printer vendor, model, and id
   --format <ctb|ctb-encrypted|cbddlp>
@@ -65,6 +70,11 @@ struct Config {
     retract_speed_mm_min: f32,
     light_off_delay_s: f32,
     machine_name: String,
+    hollow: bool,
+    wall_thickness_mm: f32,
+    drain_holes: bool,
+    drain_hole_diameter_mm: f32,
+    infill_density_percent: f32,
     format: OutputFormat,
     encryption_material: Option<PathBuf>,
 }
@@ -91,6 +101,11 @@ impl Default for Config {
             retract_speed_mm_min: 150.0,
             light_off_delay_s: 0.5,
             machine_name: "Lumislice CLI".into(),
+            hollow: false,
+            wall_thickness_mm: 2.0,
+            drain_holes: false,
+            drain_hole_diameter_mm: 5.0,
+            infill_density_percent: 30.0,
             format: OutputFormat::Ctb,
             encryption_material: None,
         }
@@ -113,6 +128,11 @@ struct ArgumentOverrides {
     display_mm_x: Option<f32>,
     display_mm_y: Option<f32>,
     machine_z: Option<f32>,
+    hollow: bool,
+    wall_thickness_mm: Option<f32>,
+    drain_holes: bool,
+    drain_hole_diameter_mm: Option<f32>,
+    infill_density_percent: Option<f32>,
     format: Option<OutputFormat>,
     encryption_material: Option<PathBuf>,
 }
@@ -157,6 +177,18 @@ fn run() -> Result<(), Box<dyn Error>> {
     let mut mesh = stl::load_stl(&config.input)?;
     if mesh.tris.is_empty() {
         return Err(invalid_input("the input mesh has no triangles").into());
+    }
+    if config.hollow {
+        mesh = lumislice_mesh_ops::hollow(&mesh, config.wall_thickness_mm)?;
+    }
+    if config.drain_holes {
+        let (hole_lo, hole_hi) = mesh.bounds();
+        let center = [
+            (hole_lo[0] + hole_hi[0]) * 0.5,
+            (hole_lo[1] + hole_hi[1]) * 0.5,
+        ];
+        let hole = lumislice_mesh_ops::DrainHole::new(center, hole_lo[2] - 1.0, hole_hi[2] + 1.0);
+        mesh = lumislice_mesh_ops::drain_holes(&mesh, config.drain_hole_diameter_mm, &[hole])?;
     }
     let (lo, hi) = mesh.bounds();
     let size = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
@@ -286,6 +318,10 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Option<Config>, 
             options = false;
             continue;
         }
+        if options && argument == "--hollow" {
+            overrides.hollow = true;
+            continue;
+        }
         if options && argument.starts_with("--") {
             let (name, inline_value) = argument
                 .split_once('=')
@@ -323,6 +359,16 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Option<Config>, 
                 "--display-mm-x" => overrides.display_mm_x = Some(positive_f32(name, &value)?),
                 "--display-mm-y" => overrides.display_mm_y = Some(positive_f32(name, &value)?),
                 "--machine-z" => overrides.machine_z = Some(positive_f32(name, &value)?),
+                "--wall-thickness" => {
+                    overrides.wall_thickness_mm = Some(positive_f32(name, &value)?)
+                }
+                "--drain-hole-diameter" => {
+                    overrides.drain_holes = true;
+                    overrides.drain_hole_diameter_mm = Some(positive_f32(name, &value)?);
+                }
+                "--infill-density" => {
+                    overrides.infill_density_percent = Some(percentage_f32(name, &value)?)
+                }
                 "--printer" => overrides.printer = Some(value),
                 "--printer-file" => overrides.printer_file = Some(PathBuf::from(value)),
                 "--format" => {
@@ -423,6 +469,21 @@ fn resolve_profiles(config: &mut Config, overrides: ArgumentOverrides) -> Result
     }
     if let Some(value) = overrides.machine_z {
         config.machine_z = value;
+    }
+    if overrides.hollow {
+        config.hollow = true;
+    }
+    if let Some(value) = overrides.wall_thickness_mm {
+        config.wall_thickness_mm = value;
+    }
+    if overrides.drain_holes {
+        config.drain_holes = true;
+    }
+    if let Some(value) = overrides.drain_hole_diameter_mm {
+        config.drain_hole_diameter_mm = value;
+    }
+    if let Some(value) = overrides.infill_density_percent {
+        config.infill_density_percent = value;
     }
     if overrides.encryption_material.is_some() {
         config.encryption_material = overrides.encryption_material;
@@ -535,6 +596,15 @@ fn positive_f32(name: &str, value: &str) -> Result<f32, String> {
         Ok(value)
     } else {
         Err(format!("{name} must be a finite number greater than zero"))
+    }
+}
+
+fn percentage_f32(name: &str, value: &str) -> Result<f32, String> {
+    let value: f32 = parse_value(name, value)?;
+    if value.is_finite() && (0.0..=100.0).contains(&value) {
+        Ok(value)
+    } else {
+        Err(format!("{name} must be between 0 and 100"))
     }
 }
 
@@ -690,6 +760,28 @@ mod tests {
         .unwrap()
         .unwrap();
         assert_eq!(configured.format, OutputFormat::Ctb);
+    }
+
+    #[test]
+    fn hollowing_options_are_parsed() {
+        let configured = parse_args([
+            "in.stl".into(),
+            "out.ctb".into(),
+            "--hollow".into(),
+            "--wall-thickness".into(),
+            "2.5".into(),
+            "--drain-hole-diameter".into(),
+            "4".into(),
+            "--infill-density".into(),
+            "35".into(),
+        ])
+        .unwrap()
+        .unwrap();
+        assert!(configured.hollow);
+        assert!(configured.drain_holes);
+        assert_eq!(configured.wall_thickness_mm, 2.5);
+        assert_eq!(configured.drain_hole_diameter_mm, 4.0);
+        assert_eq!(configured.infill_density_percent, 35.0);
     }
 
     #[test]
