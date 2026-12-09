@@ -9,9 +9,33 @@ Open-source slicer for resin (MSLA/LCD/DLP) 3D printers that print from CTB and 
 - CBDDLP
 
 ## Workspace
+- `lumislice-cli` — the `lumislice` end-to-end command-line slicer.
 - `lumislice-core` — shared types: layers, geometry, printer settings.
 - `lumislice-fileformats` — readers/writers for resin printer files (CTB, …).
-- `lumislice-slice` — mesh → per-layer contours → rasterized layer images.
+- `lumislice-slice` — STL loading, mesh → contours → rasterized layer images.
+
+## Run the sample cube
+
+From the workspace root, slice the original 10 mm cube in `assets/cube.stl` to
+unencrypted CTB v4 using small demo-printer settings:
+
+```sh
+cargo run --release -p lumislice-cli -- assets/cube.stl cube.ctb --resolution-x 64 --resolution-y 64 --display-mm-x 12.8 --display-mm-y 12.8 --machine-z 20
+```
+
+Expected output summary:
+
+```text
+Layers: 200
+Output size: 48088 bytes
+Output: cube.ctb
+```
+
+The default layer height is 0.05 mm, normal exposure is 2.5 s, bottom exposure
+is 30 s, and the first 5 layers are bottom layers. The demo resolution and
+display dimensions keep this example fast; replace them with your printer's
+values. Run `cargo run -p lumislice-cli -- --help` for every option, including
+`--format cbddlp`.
 
 ## License
 AGPL-3.0 is a **draft placeholder** pending the owner's decision — not final. See `LICENSE` and `NOTES.md`.

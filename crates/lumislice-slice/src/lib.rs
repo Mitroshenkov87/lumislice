@@ -3,6 +3,8 @@
 
 use lumislice_core::LayerImage;
 
+pub mod stl;
+
 pub type Vec3 = [f32; 3];
 pub type Tri = [Vec3; 3];
 
@@ -64,7 +66,10 @@ pub fn slice_at_z(mesh: &Mesh, z: f32) -> Vec<Seg> {
             }
         }
         if pts.len() == 2 {
-            segs.push(Seg { a: pts[0], b: pts[1] });
+            segs.push(Seg {
+                a: pts[0],
+                b: pts[1],
+            });
         }
     }
     segs
@@ -147,12 +152,17 @@ mod tests {
     /// Axis-aligned cube [0,10]^3 as 12 triangles.
     fn cube() -> Mesh {
         let v = [
-            [0., 0., 0.], [10., 0., 0.], [10., 10., 0.], [0., 10., 0.],
-            [0., 0., 10.], [10., 0., 10.], [10., 10., 10.], [0., 10., 10.],
+            [0., 0., 0.],
+            [10., 0., 0.],
+            [10., 10., 0.],
+            [0., 10., 0.],
+            [0., 0., 10.],
+            [10., 0., 10.],
+            [10., 10., 10.],
+            [0., 10., 10.],
         ];
-        let quad = |a: usize, b: usize, c: usize, d: usize| {
-            vec![[v[a], v[b], v[c]], [v[a], v[c], v[d]]]
-        };
+        let quad =
+            |a: usize, b: usize, c: usize, d: usize| vec![[v[a], v[b], v[c]], [v[a], v[c], v[d]]];
         let mut tris = Vec::new();
         tris.extend(quad(0, 1, 2, 3)); // bottom
         tris.extend(quad(4, 5, 6, 7)); // top
@@ -177,8 +187,14 @@ mod tests {
     fn subpixel_span_uses_pixel_centres() {
         // Rectangle [0.1, 1.9] x [0.0, 1.0] covers pixel centres 0.5 and 1.5 -> 2 pixels.
         let segs = vec![
-            Seg { a: [0.1, 0.0], b: [0.1, 1.0] },
-            Seg { a: [1.9, 0.0], b: [1.9, 1.0] },
+            Seg {
+                a: [0.1, 0.0],
+                b: [0.1, 1.0],
+            },
+            Seg {
+                a: [1.9, 0.0],
+                b: [1.9, 1.0],
+            },
         ];
         let img = rasterize(&segs, 4, 2, [0.0, 0.0], [1.0, 1.0]);
         assert_eq!(img.nonzero(), 2);
@@ -199,17 +215,35 @@ mod tests {
         assert!(slice_at_z(&bad_mesh, 0.5).is_empty());
 
         let bad_segs = vec![
-            Seg { a: [f32::NAN, 0.0], b: [1.0, 1.0] },
-            Seg { a: [0.0, f32::INFINITY], b: [1.0, 1.0] },
+            Seg {
+                a: [f32::NAN, 0.0],
+                b: [1.0, 1.0],
+            },
+            Seg {
+                a: [0.0, f32::INFINITY],
+                b: [1.0, 1.0],
+            },
         ];
         let img = rasterize(&bad_segs, 4, 4, [0.0, 0.0], [1.0, 1.0]);
         assert_eq!(img.nonzero(), 0);
 
         let good_segs = slice_at_z(&m, 5.0);
-        assert_eq!(rasterize(&good_segs, 4, 4, [f32::NAN, 0.0], [1.0, 1.0]).nonzero(), 0);
-        assert_eq!(rasterize(&good_segs, 4, 4, [0.0, 0.0], [f32::NAN, 1.0]).nonzero(), 0);
-        assert_eq!(rasterize(&good_segs, 4, 4, [0.0, 0.0], [0.0, 1.0]).nonzero(), 0);
-        assert_eq!(rasterize(&good_segs, 4, 4, [0.0, 0.0], [-1.0, 1.0]).nonzero(), 0);
+        assert_eq!(
+            rasterize(&good_segs, 4, 4, [f32::NAN, 0.0], [1.0, 1.0]).nonzero(),
+            0
+        );
+        assert_eq!(
+            rasterize(&good_segs, 4, 4, [0.0, 0.0], [f32::NAN, 1.0]).nonzero(),
+            0
+        );
+        assert_eq!(
+            rasterize(&good_segs, 4, 4, [0.0, 0.0], [0.0, 1.0]).nonzero(),
+            0
+        );
+        assert_eq!(
+            rasterize(&good_segs, 4, 4, [0.0, 0.0], [-1.0, 1.0]).nonzero(),
+            0
+        );
     }
 
     #[test]

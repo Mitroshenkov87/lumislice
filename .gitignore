@@ -2,9 +2,10 @@
 **/*.rs.bk
 *.ctb
 *.stl
+!assets/cube.stl
 /evidence
 
-# Build-session artifacts
+# Build-session artifacts (never commit)
 investigation.cany/
 craft.json
 feed.json

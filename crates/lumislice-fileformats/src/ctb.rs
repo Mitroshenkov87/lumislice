@@ -56,7 +56,13 @@ pub fn encode_rle(pixels: &[u8]) -> Vec<u8> {
         return out;
     }
 
-    let to_gray7 = |p: u8| -> u8 { if p >= 0x80 { 0x7F } else { 0x00 } };
+    let to_gray7 = |p: u8| -> u8 {
+        if p >= 0x80 {
+            0x7F
+        } else {
+            0x00
+        }
+    };
 
     let flush = |out: &mut Vec<u8>, gray7: u8, mut run: usize| {
         while run > 0 {

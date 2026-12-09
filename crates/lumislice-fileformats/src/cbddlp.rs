@@ -106,7 +106,7 @@ pub fn write(job: &PrintJob) -> Result<Vec<u8>> {
     buf.write_u32::<LittleEndian>(0)?; // print time (s), filled later if known
     buf.write_u32::<LittleEndian>(1)?; // projector type
     buf.write_u32::<LittleEndian>(1)?; // AA level
-    // pad header out to HEADER_LEN
+                                       // pad header out to HEADER_LEN
     while (buf.len() as u32) < HEADER_LEN {
         buf.write_u8(0)?;
     }
@@ -165,7 +165,11 @@ mod tests {
             }
         }
         let layers = (0..3)
-            .map(|i| Layer { image: img.clone(), z_mm: 0.05 * (i + 1) as f32, params: lp })
+            .map(|i| Layer {
+                image: img.clone(),
+                z_mm: 0.05 * (i + 1) as f32,
+                params: lp,
+            })
             .collect();
         PrintJob {
             machine_name: "Demo".into(),
@@ -174,7 +178,10 @@ mod tests {
             machine_z_mm: 160.0,
             layer_height_mm: 0.05,
             bottom_layers: 4,
-            bottom: LayerParams { exposure_s: 30.0, ..lp },
+            bottom: LayerParams {
+                exposure_s: 30.0,
+                ..lp
+            },
             normal: lp,
             layers,
         }
@@ -219,8 +226,10 @@ mod tests {
 
         // Check every layer-table entry is in bounds and decodes back to its thresholded image.
         for i in 0..n {
-            c.seek(SeekFrom::Start(table_off as u64 + (i * LAYER_DEF_LEN) as u64))
-                .unwrap();
+            c.seek(SeekFrom::Start(
+                table_off as u64 + (i * LAYER_DEF_LEN) as u64,
+            ))
+            .unwrap();
             let _z = c.read_f32::<LittleEndian>().unwrap();
             let _exp = c.read_f32::<LittleEndian>().unwrap();
             let _off_delay = c.read_f32::<LittleEndian>().unwrap();

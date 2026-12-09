@@ -76,13 +76,20 @@ mod tests {
         let cases: Vec<Vec<u8>> = vec![
             vec![0; 1000],
             vec![255; 1000],
-            (0..5000).map(|i| if (i / 300) % 2 == 0 { 0 } else { 255 }).collect(),
-            (0..4096).map(|i| if i % 2 == 0 { 0 } else { 200 }).collect(),
+            (0..5000)
+                .map(|i| if (i / 300) % 2 == 0 { 0 } else { 255 })
+                .collect(),
+            (0..4096)
+                .map(|i| if i % 2 == 0 { 0 } else { 200 })
+                .collect(),
         ];
         for px in cases {
             let enc = encode(&px);
             let dec = decode(&enc, px.len()).unwrap();
-            let expect: Vec<u8> = px.iter().map(|&p| if p >= 0x80 { 0xFF } else { 0x00 }).collect();
+            let expect: Vec<u8> = px
+                .iter()
+                .map(|&p| if p >= 0x80 { 0xFF } else { 0x00 })
+                .collect();
             assert_eq!(dec, expect);
         }
     }
