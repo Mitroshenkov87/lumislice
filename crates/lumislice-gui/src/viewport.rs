@@ -134,7 +134,6 @@ pub fn show(
     scene: &Scene,
     plate: [f32; 2],
     orbit: &mut Orbit,
-    hover_text: &str,
 ) -> Option<ModelId> {
     let available = ui.available_size().max(egui::vec2(240.0, 240.0));
     let (rect, response) = ui.allocate_exact_size(available, egui::Sense::click_and_drag());
@@ -145,7 +144,6 @@ pub fn show(
         let scroll = ui.input(|input| input.smooth_scroll_delta.y);
         orbit.zoom = (orbit.zoom * (scroll * 0.001).exp()).clamp(0.35, 4.0);
     }
-    response.clone().on_hover_text(hover_text);
     let camera = Camera::new(
         plate,
         scene.models(),

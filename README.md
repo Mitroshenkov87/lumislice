@@ -137,6 +137,16 @@ is an optional override for advanced callers, not a requirement. Anti-alias leve
 resin density, and resin price are configurable with `--anti-alias-level`,
 `--resin-density`, and `--resin-cost-per-kg`.
 
+## Desktop GUI
+
+Run the desktop application with an STL, OBJ, or 3MF model selected at startup:
+
+```sh
+cargo run -p lumislice-gui -- --open assets/cube.stl
+```
+
+For automated screenshot runs, `LUMISLICE_OPEN=/path/to/model.stl` provides the same autoload behavior. The command-line option takes precedence over the environment variable.
+
 ## License
 Lumislice is licensed under either of **MIT** ([LICENSE-MIT](LICENSE-MIT)) or **Apache License 2.0** ([LICENSE-APACHE](LICENSE-APACHE)) at your option. Third-party open-source components keep their own licenses.
 

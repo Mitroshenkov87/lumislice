@@ -5,18 +5,24 @@ pub enum Language {
     English,
 }
 
-impl Language {
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Russian => "Русский",
-            Self::English => "English",
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Text {
     Ready,
+    File,
+    Edit,
+    View,
+    Help,
+    Language,
+    SaveProject,
+    SaveProjectHint,
+    SaveProjectStub,
+    Exit,
+    Move,
+    Rotate,
+    ModelScene,
+    SliceExport,
+    Overflow,
+    OverflowHint,
     OpenModel,
     OpenModelHint,
     Printer,
@@ -136,6 +142,21 @@ impl Text {
     fn ru(self) -> &'static str {
         match self {
             Self::Ready => "Готово к работе",
+            Self::File => "Файл",
+            Self::Edit => "Правка",
+            Self::View => "Вид",
+            Self::Help => "Справка",
+            Self::Language => "Язык интерфейса",
+            Self::SaveProject => "Сохранить проект",
+            Self::SaveProjectHint => "Сохранить сцену и настройки в файл проекта",
+            Self::SaveProjectStub => "Сохранение проекта пока не реализовано",
+            Self::Exit => "Выход",
+            Self::Move => "Переместить",
+            Self::Rotate => "Повернуть",
+            Self::ModelScene => "Модель / Сцена",
+            Self::SliceExport => "Нарезка / Экспорт",
+            Self::Overflow => "Ещё инструменты",
+            Self::OverflowHint => "Инструменты, не поместившиеся на панели",
             Self::OpenModel => "Добавить модель",
             Self::OpenModelHint => "Загрузить модель STL, 3MF или OBJ на сцену",
             Self::Printer => "Принтер",
@@ -268,6 +289,21 @@ impl Text {
     fn en(self) -> &'static str {
         match self {
             Self::Ready => "Ready",
+            Self::File => "File",
+            Self::Edit => "Edit",
+            Self::View => "View",
+            Self::Help => "Help",
+            Self::Language => "Interface language",
+            Self::SaveProject => "Save project",
+            Self::SaveProjectHint => "Save the scene and settings to a project file",
+            Self::SaveProjectStub => "Project saving is not implemented yet",
+            Self::Exit => "Exit",
+            Self::Move => "Move",
+            Self::Rotate => "Rotate",
+            Self::ModelScene => "Model / Scene",
+            Self::SliceExport => "Slice / Export",
+            Self::Overflow => "More tools",
+            Self::OverflowHint => "Tools that do not fit on the toolbar",
             Self::OpenModel => "Add model",
             Self::OpenModelHint => "Load an STL, 3MF, or OBJ model onto the scene",
             Self::Printer => "Printer",

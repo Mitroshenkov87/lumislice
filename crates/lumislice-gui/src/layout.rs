@@ -1,0 +1,172 @@
+use crate::theme;
+use eframe::egui;
+
+pub const MENU_HEIGHT: f32 = 34.0;
+pub const TOOLBAR_HEIGHT: f32 = 48.0;
+pub const STATUS_HEIGHT: f32 = 32.0;
+pub const LEFT_PANEL_WIDTH: f32 = 360.0;
+pub const TOOL_BUTTON_SIZE: egui::Vec2 = egui::Vec2::new(38.0, 32.0);
+pub const TOOLBAR_GROUP_COUNT: usize = 5;
+
+const TOOL_SPACING: f32 = 4.0;
+const GROUP_SEPARATOR_WIDTH: f32 = 17.0;
+const OVERFLOW_BUTTON_WIDTH: f32 = 46.0;
+const TOOLBAR_HORIZONTAL_MARGIN: f32 = 24.0;
+
+pub fn menu_bar() -> egui::Panel {
+    egui::Panel::top("menu-bar")
+        .exact_size(MENU_HEIGHT)
+        .frame(bar_frame(2))
+}
+
+pub fn toolbar() -> egui::Panel {
+    egui::Panel::top("fixed-toolbar")
+        .exact_size(TOOLBAR_HEIGHT)
+        .frame(bar_frame(8))
+}
+
+pub fn status_bar() -> egui::Panel {
+    egui::Panel::bottom("status-bar")
+        .exact_size(STATUS_HEIGHT)
+        .frame(bar_frame(6))
+}
+
+fn bar_frame(vertical_margin: i8) -> egui::Frame {
+    egui::Frame::NONE
+        .fill(theme::PANEL)
+        .inner_margin(egui::Margin::symmetric(12, vertical_margin))
+}
+
+pub fn controls() -> egui::Panel {
+    egui::Panel::left("controls")
+        .resizable(false)
+        .exact_size(LEFT_PANEL_WIDTH)
+}
+
+pub fn section<R>(
+    ui: &mut egui::Ui,
+    id: &'static str,
+    title: impl Into<egui::WidgetText>,
+    default_open: bool,
+    open: Option<bool>,
+    add_contents: impl FnOnce(&mut egui::Ui) -> R,
+) -> egui::CollapsingResponse<R> {
+    egui::CollapsingHeader::new(title)
+        .id_salt(id)
+        .default_open(default_open)
+        .open(open)
+        .show(ui, add_contents)
+}
+
+pub fn visible_toolbar_groups(
+    available_width: f32,
+    group_sizes: [usize; TOOLBAR_GROUP_COUNT],
+) -> [bool; TOOLBAR_GROUP_COUNT] {
+    let full_width = groups_width(group_sizes, [true; TOOLBAR_GROUP_COUNT]);
+    if available_width >= full_width {
+        return [true; TOOLBAR_GROUP_COUNT];
+    }
+
+    let mut visible = [false; TOOLBAR_GROUP_COUNT];
+    let budget = available_width - OVERFLOW_BUTTON_WIDTH;
+    for index in 0..TOOLBAR_GROUP_COUNT {
+        let mut candidate = visible;
+        candidate[index] = true;
+        if groups_width(group_sizes, candidate) <= budget {
+            visible = candidate;
+        } else {
+            break;
+        }
+    }
+    visible
+}
+
+fn groups_width(
+    group_sizes: [usize; TOOLBAR_GROUP_COUNT],
+    visible: [bool; TOOLBAR_GROUP_COUNT],
+) -> f32 {
+    let visible_count = visible.iter().filter(|visible| **visible).count();
+    let buttons = group_sizes
+        .iter()
+        .zip(visible)
+        .filter_map(|(size, visible)| visible.then_some(*size))
+        .sum::<usize>();
+    let spacers = buttons.saturating_sub(visible_count);
+    let separators = visible_count.saturating_sub(1);
+    TOOLBAR_HORIZONTAL_MARGIN
+        + buttons as f32 * TOOL_BUTTON_SIZE.x
+        + spacers as f32 * TOOL_SPACING
+        + separators as f32 * GROUP_SEPARATOR_WIDTH
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn toolbar_fits_at_1280_and_uses_overflow_when_narrow() {
+        let groups = [2, 2, 5, 2, 2];
+        assert_eq!(
+            visible_toolbar_groups(1280.0, groups),
+            [true; TOOLBAR_GROUP_COUNT]
+        );
+        let narrow = visible_toolbar_groups(420.0, groups);
+        assert!(narrow.iter().any(|visible| !visible));
+        let width = groups_width(groups, narrow) + OVERFLOW_BUTTON_WIDTH;
+        assert!(width <= 420.0, "toolbar width {width} exceeds 420");
+    }
+
+    #[test]
+    fn shell_layout_does_not_panic_at_target_and_small_sizes() {
+        for size in [egui::vec2(1280.0, 800.0), egui::vec2(640.0, 480.0)] {
+            let ctx = egui::Context::default();
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                ..Default::default()
+            };
+            let output = ctx.run_ui(input, |ui| {
+                menu_bar().show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.menu_button("Файл", |ui| {
+                            ui.label("Открыть");
+                        });
+                        ui.menu_button("Правка", |_| {});
+                        ui.menu_button("Вид", |_| {});
+                        ui.menu_button("Принтер", |_| {});
+                        ui.menu_button("Справка", |_| {});
+                    });
+                });
+                toolbar().show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        for _ in 0..13 {
+                            ui.add(egui::Button::new("+").min_size(TOOL_BUTTON_SIZE));
+                        }
+                    });
+                });
+                status_bar().show(ui, |ui| {
+                    ui.label("Клик — выбрать, перетаскивание — вращение, колесо — масштаб");
+                });
+                controls().show(ui, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| {
+                        for index in 0..7 {
+                            section(
+                                ui,
+                                "test-section",
+                                format!("Section {index}"),
+                                true,
+                                None,
+                                |ui| {
+                                    ui.label("Content");
+                                },
+                            );
+                        }
+                    });
+                });
+                egui::CentralPanel::default().show(ui, |ui| {
+                    ui.label("Viewport");
+                });
+            });
+            output.drop_without_applying_deltas();
+        }
+    }
+}

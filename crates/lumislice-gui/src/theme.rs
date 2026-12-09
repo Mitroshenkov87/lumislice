@@ -64,7 +64,7 @@ pub fn apply(ctx: &egui::Context) {
 
 pub fn secondary_button(
     ui: &mut egui::Ui,
-    text: &str,
+    text: impl Into<egui::WidgetText>,
     enabled: bool,
     min_size: Option<Vec2>,
 ) -> Response {

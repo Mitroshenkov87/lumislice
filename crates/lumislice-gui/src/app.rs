@@ -1,7 +1,8 @@
 use crate::i18n::{Language, Text};
 use crate::print_settings::{PrintSettings, ProjectPrintProfile};
 use crate::scene::{ModelId, Scene, SceneModel};
-use crate::{branding, engine, mesh_io, theme, viewport};
+use crate::tools::{Command, ToolbarTool, TOOLBAR_GROUPS, TOOLBAR_GROUP_SIZES};
+use crate::{branding, engine, icons, layout, mesh_io, theme, viewport};
 use eframe::egui::{self, RichText};
 use lumislice_core::{PrintJob, Printer, PrinterDatabase, ResinDatabase, ResinProfile};
 use lumislice_slice::Mesh;
@@ -24,6 +25,14 @@ enum SliceScope {
     Active,
     #[default]
     All,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum TransformMode {
+    #[default]
+    Move,
+    Rotate,
+    Scale,
 }
 
 enum WorkerResult {
@@ -57,6 +66,8 @@ pub struct LumisliceApp {
     scene: Scene,
     slice_scope: SliceScope,
     transform_edit_active: bool,
+    transform_mode: TransformMode,
+    open_transform_section: bool,
     wall_thickness: f32,
     drain: bool,
     drain_diameter: f32,
@@ -118,6 +129,8 @@ impl LumisliceApp {
             scene: Scene::default(),
             slice_scope: SliceScope::default(),
             transform_edit_active: false,
+            transform_mode: TransformMode::default(),
+            open_transform_section: false,
             wall_thickness: 2.0,
             drain: true,
             drain_diameter: 5.0,
@@ -232,24 +245,147 @@ impl LumisliceApp {
         }
     }
 
-    fn handle_shortcuts(&mut self, ctx: &egui::Context) {
-        if self.busy.is_some() {
+    fn duplicate_selected(&mut self) {
+        if self.scene.duplicate_selected().is_some() {
+            self.invalidate_job();
+        }
+    }
+
+    fn delete_selected(&mut self) {
+        if self.scene.remove_selected() {
+            self.invalidate_job();
+        }
+    }
+
+    fn drop_selected_on_plate(&mut self) {
+        match self.scene.drop_selected_on_plate() {
+            Ok(true) => self.invalidate_job(),
+            Ok(false) => {}
+            Err(error) => self.set_error(error),
+        }
+    }
+
+    fn auto_arrange(&mut self) {
+        let plate = [self.printer().display_mm_x, self.printer().display_mm_y];
+        match self.scene.auto_arrange(plate) {
+            Ok(()) => self.invalidate_job(),
+            Err(error) => self.set_error(error),
+        }
+    }
+
+    fn command_enabled(&self, command: Command) -> bool {
+        let has_active = self.scene.selected_model().is_some();
+        let idle = self.busy.is_none();
+        match command {
+            Command::Open | Command::SaveProject => idle,
+            Command::Undo => idle && self.scene.can_undo(),
+            Command::Redo => idle && self.scene.can_redo(),
+            Command::Duplicate
+            | Command::Delete
+            | Command::Move
+            | Command::Rotate
+            | Command::Scale
+            | Command::DropOnPlate
+            | Command::Hollow
+            | Command::Supports => idle && has_active,
+            Command::AutoArrange => idle && !self.scene.models().is_empty(),
+            Command::Slice => {
+                idle && !self.models_for_slicing().is_empty()
+                    && self.print_profile.settings().validate().is_ok()
+            }
+            Command::Export => {
+                idle && self.job.is_some()
+                    && engine::OutputFormat::native(self.printer()).is_supported()
+            }
+            Command::ResetView | Command::Exit => true,
+        }
+    }
+
+    fn execute_command(&mut self, command: Command, ctx: &egui::Context) {
+        if !self.command_enabled(command) {
             return;
         }
-        let redo = ctx.input_mut(|input| {
-            input.consume_key(
-                egui::Modifiers {
-                    ctrl: true,
-                    shift: true,
-                    ..Default::default()
-                },
-                egui::Key::Z,
-            ) || input.consume_key(egui::Modifiers::CTRL, egui::Key::Y)
+        match command {
+            Command::Open => self.open_model(),
+            Command::SaveProject => {
+                self.status = self.t(Text::SaveProjectStub).to_owned();
+                self.status_is_error = false;
+            }
+            Command::Undo => self.undo(),
+            Command::Redo => self.redo(),
+            Command::Duplicate => self.duplicate_selected(),
+            Command::Delete => self.delete_selected(),
+            Command::Move | Command::Rotate | Command::Scale => {
+                self.transform_mode = match command {
+                    Command::Move => TransformMode::Move,
+                    Command::Rotate => TransformMode::Rotate,
+                    Command::Scale => TransformMode::Scale,
+                    _ => unreachable!(),
+                };
+                self.open_transform_section = true;
+            }
+            Command::DropOnPlate => self.drop_selected_on_plate(),
+            Command::AutoArrange => self.auto_arrange(),
+            Command::Hollow => self.start_mesh_operation(Operation::Hollow, ctx),
+            Command::Supports => self.start_mesh_operation(Operation::Supports, ctx),
+            Command::Slice => self.start_slicing(ctx),
+            Command::Export => self.start_export(ctx),
+            Command::ResetView => self.orbit = viewport::Orbit::default(),
+            Command::Exit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+        }
+    }
+
+    fn handle_shortcuts(&mut self, ctx: &egui::Context) {
+        let keyboard_free = !ctx.egui_wants_keyboard_input();
+        let command = ctx.input_mut(|input| {
+            let ctrl = egui::Modifiers::CTRL;
+            let none = egui::Modifiers::NONE;
+            let ctrl_shift = egui::Modifiers {
+                ctrl: true,
+                shift: true,
+                ..Default::default()
+            };
+            if input.consume_key(ctrl_shift, egui::Key::Z) || input.consume_key(ctrl, egui::Key::Y)
+            {
+                Some(Command::Redo)
+            } else if input.consume_key(ctrl, egui::Key::Z) {
+                Some(Command::Undo)
+            } else if input.consume_key(ctrl, egui::Key::O) {
+                Some(Command::Open)
+            } else if input.consume_key(ctrl, egui::Key::S) {
+                Some(Command::SaveProject)
+            } else if input.consume_key(ctrl, egui::Key::D) {
+                Some(Command::Duplicate)
+            } else if input.consume_key(ctrl, egui::Key::E) {
+                Some(Command::Export)
+            } else if input.consume_key(ctrl, egui::Key::Enter) {
+                Some(Command::Slice)
+            } else if input.consume_key(ctrl, egui::Key::Q) {
+                Some(Command::Exit)
+            } else if keyboard_free && input.consume_key(none, egui::Key::Delete) {
+                Some(Command::Delete)
+            } else if keyboard_free && input.consume_key(none, egui::Key::Home) {
+                Some(Command::ResetView)
+            } else if keyboard_free && input.consume_key(none, egui::Key::M) {
+                Some(Command::Move)
+            } else if keyboard_free && input.consume_key(none, egui::Key::R) {
+                Some(Command::Rotate)
+            } else if keyboard_free && input.consume_key(none, egui::Key::S) {
+                Some(Command::Scale)
+            } else if keyboard_free && input.consume_key(none, egui::Key::B) {
+                Some(Command::DropOnPlate)
+            } else if keyboard_free && input.consume_key(none, egui::Key::A) {
+                Some(Command::AutoArrange)
+            } else if keyboard_free && input.consume_key(none, egui::Key::H) {
+                Some(Command::Hollow)
+            } else if keyboard_free && input.consume_key(none, egui::Key::T) {
+                Some(Command::Supports)
+            } else {
+                None
+            }
         });
-        if redo {
-            self.redo();
-        } else if ctx.input_mut(|input| input.consume_key(egui::Modifiers::CTRL, egui::Key::Z)) {
-            self.undo();
+        if let Some(command) = command {
+            self.execute_command(command, ctx);
         }
     }
 
@@ -454,99 +590,346 @@ impl LumisliceApp {
         ctx.request_repaint_after(Duration::from_millis(16));
     }
 
-    fn toolbar(&mut self, ui: &mut egui::Ui) {
-        egui::Panel::top("toolbar").show(ui, |ui| {
+    fn menu_bar(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        layout::menu_bar().show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new("Lumislice")
-                        .size(24.0)
+                        .size(18.0)
                         .color(theme::GOLD)
                         .strong(),
                 );
-                ui.label(RichText::new(env!("CARGO_PKG_VERSION")).color(theme::MUTED));
                 ui.separator();
-                ui.label(RichText::new(self.t(Text::Theme)).color(theme::PURPLE_LIGHT));
-                if theme::secondary_button(
-                    ui,
-                    self.t(Text::Undo),
-                    self.busy.is_none() && self.scene.can_undo(),
-                    None,
-                )
-                .on_hover_text(self.t(Text::UndoHint))
-                .clicked()
-                {
-                    self.undo();
-                }
-                if theme::secondary_button(
-                    ui,
-                    self.t(Text::Redo),
-                    self.busy.is_none() && self.scene.can_redo(),
-                    None,
-                )
-                .on_hover_text(self.t(Text::RedoHint))
-                .clicked()
-                {
-                    self.redo();
-                }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.menu_button(self.t(Text::File), |ui| {
+                    self.menu_command(
+                        ui,
+                        &ctx,
+                        Command::Open,
+                        Text::OpenModel,
+                        Text::OpenModelHint,
+                        "Ctrl+O",
+                    );
+                    self.menu_command(
+                        ui,
+                        &ctx,
+                        Command::SaveProject,
+                        Text::SaveProject,
+                        Text::SaveProjectHint,
+                        "Ctrl+S",
+                    );
+                    self.menu_command(
+                        ui,
+                        &ctx,
+                        Command::Export,
+                        Text::Export,
+                        Text::ExportHint,
+                        "Ctrl+E",
+                    );
+                    ui.separator();
+                    self.menu_command(ui, &ctx, Command::Exit, Text::Exit, Text::Exit, "Ctrl+Q");
+                });
+                ui.menu_button(self.t(Text::Edit), |ui| {
+                    self.menu_command(
+                        ui,
+                        &ctx,
+                        Command::Undo,
+                        Text::Undo,
+                        Text::UndoHint,
+                        "Ctrl+Z",
+                    );
+                    self.menu_command(
+                        ui,
+                        &ctx,
+                        Command::Redo,
+                        Text::Redo,
+                        Text::RedoHint,
+                        "Ctrl+Shift+Z",
+                    );
+                    ui.separator();
+                    self.menu_command(
+                        ui,
+                        &ctx,
+                        Command::Duplicate,
+                        Text::Duplicate,
+                        Text::DuplicateHint,
+                        "Ctrl+D",
+                    );
+                    self.menu_command(
+                        ui,
+                        &ctx,
+                        Command::Delete,
+                        Text::Delete,
+                        Text::DeleteHint,
+                        "Delete",
+                    );
+                });
+                ui.menu_button(self.t(Text::View), |ui| {
+                    self.menu_command(
+                        ui,
+                        &ctx,
+                        Command::ResetView,
+                        Text::ResetView,
+                        Text::ResetViewHint,
+                        "Home",
+                    );
+                    ui.separator();
+                    ui.menu_button(self.t(Text::Language), |ui| {
+                        let previous_language = self.language;
+                        ui.selectable_value(
+                            &mut self.language,
+                            Language::Russian,
+                            RichText::new("Русский").color(theme::TEXT),
+                        )
+                        .on_hover_text(self.t(Text::LanguageHint));
+                        ui.selectable_value(
+                            &mut self.language,
+                            Language::English,
+                            RichText::new("English").color(theme::TEXT),
+                        )
+                        .on_hover_text(self.t(Text::LanguageHint));
+                        if previous_language != self.language {
+                            self.status = self.t(Text::Ready).to_owned();
+                            self.status_is_error = false;
+                        }
+                    });
+                });
+                ui.menu_button(self.t(Text::Printer), |ui| {
+                    ui.set_min_width(300.0);
+                    ui.label(RichText::new(self.t(Text::Printer)).color(theme::GOLD));
+                    let previous_printer = self.selected_printer;
+                    let visible_printers = self.visible_printers();
+                    egui::ScrollArea::vertical()
+                        .id_salt("menu-printers")
+                        .max_height(300.0)
+                        .show(ui, |ui| {
+                            for index in visible_printers {
+                                ui.selectable_value(
+                                    &mut self.selected_printer,
+                                    index,
+                                    RichText::new(self.printers[index].full_name())
+                                        .color(theme::TEXT),
+                                );
+                            }
+                        });
+                    if previous_printer != self.selected_printer {
+                        self.reload_printer_profile();
+                    }
+                    ui.separator();
+                    ui.label(RichText::new(self.t(Text::Resin)).color(theme::GOLD));
+                    let previous_resin = self.selected_resin;
+                    for (index, resin) in self.resins.iter().enumerate() {
+                        ui.selectable_value(
+                            &mut self.selected_resin,
+                            Some(index),
+                            RichText::new(&resin.id).color(theme::TEXT),
+                        )
+                        .on_hover_text(self.t(Text::ResinHint));
+                    }
+                    if previous_resin != self.selected_resin {
+                        self.reset_print_settings();
+                    }
+                });
+                ui.menu_button(self.t(Text::Help), |ui| {
                     if ui
                         .button(self.t(Text::About))
                         .on_hover_text(self.t(Text::AboutHint))
                         .clicked()
                     {
                         self.show_about = true;
+                        ui.close();
                     }
-                    let previous_language = self.language;
-                    egui::ComboBox::from_id_salt("language")
-                        .selected_text(self.language.name())
-                        .show_ui(ui, |ui| {
-                            ui.selectable_value(
-                                &mut self.language,
-                                Language::Russian,
-                                RichText::new("Русский").color(theme::TEXT),
-                            )
-                            .on_hover_text(self.t(Text::LanguageHint));
-                            ui.selectable_value(
-                                &mut self.language,
-                                Language::English,
-                                RichText::new("English").color(theme::TEXT),
-                            )
-                            .on_hover_text(self.t(Text::LanguageHint));
-                        })
-                        .response
-                        .on_hover_text(self.t(Text::LanguageHint));
-                    if previous_language != self.language {
-                        self.status = self.t(Text::Ready).to_owned();
-                        self.status_is_error = false;
-                    }
-                    if ui
-                        .button(self.t(Text::ResetView))
-                        .on_hover_text(self.t(Text::ResetViewHint))
-                        .clicked()
-                    {
-                        self.orbit = viewport::Orbit::default();
-                    }
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(RichText::new(env!("CARGO_PKG_VERSION")).color(theme::MUTED));
+                    ui.label(RichText::new(self.t(Text::Theme)).color(theme::PURPLE_LIGHT));
                 });
             });
         });
     }
 
+    fn menu_command(
+        &mut self,
+        ui: &mut egui::Ui,
+        ctx: &egui::Context,
+        command: Command,
+        label: Text,
+        hint: Text,
+        shortcut: &str,
+    ) {
+        let response = ui
+            .add_enabled(
+                self.command_enabled(command),
+                egui::Button::new(self.t(label)).shortcut_text(shortcut),
+            )
+            .on_hover_text(self.t(hint));
+        if response.clicked() {
+            ui.close();
+            self.execute_command(command, ctx);
+        }
+    }
+
+    fn toolbar(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        layout::toolbar().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 4.0;
+                let visible =
+                    layout::visible_toolbar_groups(ui.available_width(), TOOLBAR_GROUP_SIZES);
+                let mut first_group = true;
+                for (group, tools) in TOOLBAR_GROUPS.into_iter().enumerate() {
+                    if !visible[group] {
+                        continue;
+                    }
+                    if !first_group {
+                        ui.separator();
+                    }
+                    first_group = false;
+                    for tool in tools {
+                        self.toolbar_button(ui, &ctx, *tool);
+                    }
+                }
+                if visible.contains(&false) {
+                    if !first_group {
+                        ui.separator();
+                    }
+                    ui.menu_button(RichText::new("⋯").size(20.0), |ui| {
+                        for (group, tools) in TOOLBAR_GROUPS.into_iter().enumerate() {
+                            if visible[group] {
+                                continue;
+                            }
+                            for tool in tools {
+                                let response = ui
+                                    .add_enabled(
+                                        self.command_enabled(tool.command()),
+                                        egui::Button::new(format!(
+                                            "{}  {}",
+                                            tool.icon(),
+                                            self.t(tool.label())
+                                        ))
+                                        .shortcut_text(tool.shortcut()),
+                                    )
+                                    .on_hover_text(self.t(tool.hint()));
+                                if response.clicked() {
+                                    ui.close();
+                                    self.execute_command(tool.command(), &ctx);
+                                }
+                            }
+                        }
+                    })
+                    .response
+                    .on_hover_text(format!(
+                        "{}\n{}",
+                        self.t(Text::Overflow),
+                        self.t(Text::OverflowHint)
+                    ));
+                }
+            });
+        });
+    }
+
+    fn toolbar_button(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, tool: ToolbarTool) {
+        let hint = format!(
+            "{}\n{}\n{}",
+            self.t(tool.label()),
+            self.t(tool.hint()),
+            tool.shortcut()
+        );
+        let enabled = self.command_enabled(tool.command());
+        let response = theme::secondary_button(ui, "", enabled, Some(layout::TOOL_BUTTON_SIZE))
+            .on_hover_text(hint);
+        let color = if enabled {
+            theme::TEXT
+        } else {
+            theme::DISABLED_TEXT
+        };
+        icons::paint(ui.painter(), tool, response.rect, color);
+        if response.clicked() {
+            self.execute_command(tool.command(), ctx);
+        }
+    }
+
     fn controls(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
-        egui::Panel::left("controls")
-            .resizable(false)
-            .default_size(360.0)
-            .show(ui, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    self.scene_controls(ui);
+        let open_transform = std::mem::take(&mut self.open_transform_section).then_some(true);
+        layout::controls().show(ui, |ui| {
+            egui::ScrollArea::vertical()
+                .id_salt("controls-scroll")
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    layout::section(
+                        ui,
+                        "scene-section",
+                        RichText::new(self.t(Text::ModelScene))
+                            .color(theme::TEXT)
+                            .strong(),
+                        true,
+                        None,
+                        |ui| self.scene_controls(ui),
+                    );
+                    layout::section(
+                        ui,
+                        "transform-section",
+                        RichText::new(self.t(Text::Transform))
+                            .color(theme::TEXT)
+                            .strong(),
+                        true,
+                        open_transform,
+                        |ui| self.transform_section(ui),
+                    );
+                    layout::section(
+                        ui,
+                        "printer-section",
+                        RichText::new(self.t(Text::Printer))
+                            .color(theme::TEXT)
+                            .strong(),
+                        false,
+                        None,
+                        |ui| self.printer_controls(ui),
+                    );
+                    layout::section(
+                        ui,
+                        "hollow-section",
+                        RichText::new(self.t(Text::Hollow))
+                            .color(theme::TEXT)
+                            .strong(),
+                        false,
+                        None,
+                        |ui| self.hollow_controls(ui, &ctx),
+                    );
+                    layout::section(
+                        ui,
+                        "supports-section",
+                        RichText::new(self.t(Text::Supports))
+                            .color(theme::TEXT)
+                            .strong(),
+                        false,
+                        None,
+                        |ui| self.supports_controls(ui, &ctx),
+                    );
+                    layout::section(
+                        ui,
+                        "print-settings-section",
+                        RichText::new(self.t(Text::PrintSettings))
+                            .color(theme::TEXT)
+                            .strong(),
+                        false,
+                        None,
+                        |ui| self.print_settings_controls(ui),
+                    );
+                    layout::section(
+                        ui,
+                        "slice-export-section",
+                        RichText::new(self.t(Text::SliceExport))
+                            .color(theme::TEXT)
+                            .strong(),
+                        true,
+                        None,
+                        |ui| self.output_controls(ui, &ctx),
+                    );
                     ui.add_space(12.0);
-                    self.printer_controls(ui);
-                    ui.add_space(12.0);
-                    self.print_settings_controls(ui);
-                    ui.add_space(12.0);
-                    self.process_controls(ui, &ctx);
                 });
-            });
+        });
     }
 
     fn scene_controls(&mut self, ui: &mut egui::Ui) {
@@ -619,18 +1002,20 @@ impl LumisliceApp {
             if theme::secondary_button(ui, self.t(Text::Duplicate), can_edit, None)
                 .on_hover_text(self.t(Text::DuplicateHint))
                 .clicked()
-                && self.scene.duplicate_selected().is_some()
             {
-                self.invalidate_job();
+                self.duplicate_selected();
             }
             if theme::secondary_button(ui, self.t(Text::Delete), can_edit, None)
                 .on_hover_text(self.t(Text::DeleteHint))
                 .clicked()
-                && self.scene.remove_selected()
             {
-                self.invalidate_job();
+                self.delete_selected();
             }
         });
+    }
+
+    fn transform_section(&mut self, ui: &mut egui::Ui) {
+        let can_edit = self.scene.selected_model().is_some() && self.busy.is_none();
         if theme::secondary_button(
             ui,
             self.t(Text::DropOnPlate),
@@ -640,11 +1025,7 @@ impl LumisliceApp {
         .on_hover_text(self.t(Text::DropOnPlateHint))
         .clicked()
         {
-            match self.scene.drop_selected_on_plate() {
-                Ok(true) => self.invalidate_job(),
-                Ok(false) => {}
-                Err(error) => self.set_error(error),
-            }
+            self.drop_selected_on_plate();
         }
         if theme::secondary_button(
             ui,
@@ -655,11 +1036,7 @@ impl LumisliceApp {
         .on_hover_text(self.t(Text::AutoArrangeHint))
         .clicked()
         {
-            let plate = [self.printer().display_mm_x, self.printer().display_mm_y];
-            match self.scene.auto_arrange(plate) {
-                Ok(()) => self.invalidate_job(),
-                Err(error) => self.set_error(error),
-            }
+            self.auto_arrange();
         }
         ui.add_space(8.0);
         self.transform_controls(ui, can_edit);
@@ -674,11 +1051,21 @@ impl LumisliceApp {
         let original = model.transform;
         let mut transform = original;
         let mut changed = false;
-        ui.label(
-            RichText::new(self.t(Text::Transform))
-                .color(theme::GOLD)
-                .strong(),
-        );
+        let move_label = self.t(Text::Move);
+        let rotate_label = self.t(Text::Rotate);
+        let scale_label = self.t(Text::Scale);
+        ui.horizontal(|ui| {
+            ui.selectable_value(&mut self.transform_mode, TransformMode::Move, move_label)
+                .on_hover_text("M");
+            ui.selectable_value(
+                &mut self.transform_mode,
+                TransformMode::Rotate,
+                rotate_label,
+            )
+            .on_hover_text("R");
+            ui.selectable_value(&mut self.transform_mode, TransformMode::Scale, scale_label)
+                .on_hover_text("S");
+        });
         ui.add_enabled_ui(enabled, |ui| {
             ui.label(self.t(Text::Position));
             changed |= vector_fields(
@@ -1002,8 +1389,7 @@ impl LumisliceApp {
         ui.separator();
     }
 
-    fn process_controls(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        let has_active = self.scene.selected_model().is_some();
+    fn hollow_controls(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         ui.horizontal(|ui| {
             ui.label(self.t(Text::WallThickness));
             ui.add(
@@ -1027,15 +1413,17 @@ impl LumisliceApp {
         if theme::secondary_button(
             ui,
             self.t(Text::Hollow),
-            has_active && self.busy.is_none(),
-            None,
+            self.command_enabled(Command::Hollow),
+            Some(egui::vec2(ui.available_width(), 30.0)),
         )
         .on_hover_text(self.t(Text::HollowHint))
         .clicked()
         {
             self.start_mesh_operation(Operation::Hollow, ctx);
         }
-        ui.add_space(8.0);
+    }
+
+    fn supports_controls(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         ui.horizontal(|ui| {
             ui.label(self.t(Text::SupportLevel));
             let light = self.t(Text::Light);
@@ -1070,16 +1458,17 @@ impl LumisliceApp {
         if theme::secondary_button(
             ui,
             self.t(Text::Supports),
-            has_active && self.busy.is_none(),
-            None,
+            self.command_enabled(Command::Supports),
+            Some(egui::vec2(ui.available_width(), 30.0)),
         )
         .on_hover_text(self.t(Text::SupportsHint))
         .clicked()
         {
             self.start_mesh_operation(Operation::Supports, ctx);
         }
-        ui.add_space(12.0);
-        ui.separator();
+    }
+
+    fn output_controls(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         ui.horizontal(|ui| {
             ui.label(self.t(Text::SliceScope));
             let previous_scope = self.slice_scope;
@@ -1111,18 +1500,14 @@ impl LumisliceApp {
                 self.invalidate_job();
             }
         });
-        let can_slice = !self.models_for_slicing().is_empty()
-            && self.busy.is_none()
-            && self.print_profile.settings().validate().is_ok();
         if theme::primary_button(
             ui,
             self.t(Text::Slice),
-            can_slice,
+            self.command_enabled(Command::Slice),
             Some(egui::vec2(ui.available_width(), 36.0)),
         )
-        .on_hover_text(self.t(Text::SliceHint))
+        .on_hover_text(format!("{}\nCtrl+Enter", self.t(Text::SliceHint)))
         .clicked()
-            && can_slice
         {
             self.start_slicing(ctx);
         }
@@ -1133,7 +1518,7 @@ impl LumisliceApp {
             format.extension().to_ascii_uppercase()
         );
         let export_hint = if format.is_supported() {
-            self.t(Text::ExportHint).to_owned()
+            format!("{}\nCtrl+E", self.t(Text::ExportHint))
         } else {
             format!(
                 "{}: .{}",
@@ -1144,8 +1529,8 @@ impl LumisliceApp {
         if theme::secondary_button(
             ui,
             &export_label,
-            self.job.is_some() && self.busy.is_none() && format.is_supported(),
-            None,
+            self.command_enabled(Command::Export),
+            Some(egui::vec2(ui.available_width(), 36.0)),
         )
         .on_hover_text(export_hint)
         .clicked()
@@ -1157,8 +1542,10 @@ impl LumisliceApp {
         }
         if self.busy.is_some() {
             ui.add_space(12.0);
-            ui.spinner();
-            ui.label(self.t(Text::Working));
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label(self.t(Text::Working));
+            });
             ui.ctx().request_repaint_after(Duration::from_millis(100));
         }
     }
@@ -1205,21 +1592,28 @@ impl eframe::App for LumisliceApp {
             return;
         }
         self.handle_shortcuts(ui.ctx());
+        self.menu_bar(ui);
         self.toolbar(ui);
-        self.controls(ui);
-        egui::Panel::bottom("status").show(ui, |ui| {
-            let color = if self.status_is_error {
-                egui::Color32::from_rgb(255, 135, 125)
-            } else {
-                theme::TEXT
-            };
-            ui.label(RichText::new(&self.status).color(color));
+        layout::status_bar().show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(self.t(Text::ViewportHint))
+                        .color(theme::MUTED)
+                        .small(),
+                );
+                ui.separator();
+                let color = if self.status_is_error {
+                    egui::Color32::from_rgb(255, 135, 125)
+                } else {
+                    theme::TEXT
+                };
+                ui.label(RichText::new(&self.status).color(color));
+            });
         });
+        self.controls(ui);
         egui::CentralPanel::default().show(ui, |ui| {
             let plate = [self.printer().display_mm_x, self.printer().display_mm_y];
-            let viewport_hint = self.t(Text::ViewportHint);
-            if let Some(id) = viewport::show(ui, &self.scene, plate, &mut self.orbit, viewport_hint)
-            {
+            if let Some(id) = viewport::show(ui, &self.scene, plate, &mut self.orbit) {
                 self.select_model(id);
             }
         });

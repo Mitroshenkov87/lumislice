@@ -2,15 +2,23 @@ mod app;
 mod branding;
 mod engine;
 mod i18n;
+mod icons;
+mod layout;
 mod mesh_io;
 mod print_settings;
 mod scene;
+mod startup;
 mod theme;
+mod tools;
 mod viewport;
 
 use eframe::egui;
 
 fn main() -> eframe::Result {
+    let initial_model = startup::initial_model_from_env().unwrap_or_else(|error| {
+        eprintln!("Lumislice: {error}");
+        std::process::exit(2);
+    });
     let viewport = egui::ViewportBuilder::default()
         .with_inner_size([1440.0, 900.0])
         .with_min_inner_size([1100.0, 700.0]);
@@ -27,7 +35,6 @@ fn main() -> eframe::Result {
         options,
         Box::new(|cc| {
             theme::apply(&cc.egui_ctx);
-            let initial_model = std::env::args_os().nth(1).map(std::path::PathBuf::from);
             match app::LumisliceApp::new(cc, initial_model) {
                 Ok(app) => Ok(Box::new(app)),
                 Err(error) => {
