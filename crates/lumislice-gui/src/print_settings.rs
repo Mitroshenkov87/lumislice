@@ -74,6 +74,7 @@ impl PrintSettings {
             light_off_delay_s: defaults.default_light_off_delay_s.unwrap_or(0.5),
             anti_alias_level: 1,
             blur_level: 0,
+            // TODO(block E): replace fallback material properties with a named default resin profile.
             resin_density_g_ml: resin
                 .map(|profile| profile.resin_density_g_ml)
                 .or(defaults.default_resin_density_g_ml)

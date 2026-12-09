@@ -1,8 +1,10 @@
 //! Lumislice shared types.
 
+pub mod estimate;
 pub mod material;
 pub mod printer;
 
+pub use estimate::PrintEstimate;
 pub use material::{ResinDatabase, ResinProfile};
 pub use printer::{MachineProfile, Printer, PrinterDatabase, PrinterDefaults};
 

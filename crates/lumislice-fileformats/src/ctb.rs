@@ -375,37 +375,18 @@ fn write_layer_data_ex<W: Write>(
     Ok(())
 }
 
-fn movement_seconds(distance_mm: f32, speed_mm_min: f32) -> f64 {
-    if distance_mm == 0.0 || speed_mm_min <= 0.0 {
-        0.0
-    } else {
-        f64::from(distance_mm) * 60.0 / f64::from(speed_mm_min)
-    }
-}
-
 pub(crate) fn estimated_print_time(job: &PrintJob) -> u32 {
-    let seconds = job.layers.iter().fold(0.0f64, |total, layer| {
-        let params = &layer.params;
-        total
-            + f64::from(params.exposure_s)
-            + f64::from(params.light_off_delay_s)
-            + movement_seconds(params.lift_height_mm, params.lift_speed_mm_min)
-            + movement_seconds(params.lift_height_mm, params.retract_speed_mm_min)
-    });
+    let seconds = lumislice_core::PrintEstimate::from_job(job).print_time_s;
     ((seconds * 100.0).round() / 100.0) as u32
 }
 
 pub(crate) fn resin_estimates(job: &PrintJob) -> (f32, f32, f32) {
-    let pixel_area_mm2 = f64::from(job.display_mm.0) * f64::from(job.display_mm.1)
-        / (f64::from(job.resolution.0) * f64::from(job.resolution.1));
-    let volume_ml = job.layers.iter().fold(0.0f64, |total, layer| {
-        total
-            + pixel_area_mm2 * layer.image.nonzero() as f64 * f64::from(job.layer_height_mm)
-                / 1000.0
-    });
-    let weight_g = volume_ml * f64::from(job.resin_density_g_ml);
-    let cost = weight_g * f64::from(job.resin_cost_per_kg) / 1000.0;
-    (volume_ml as f32, weight_g as f32, cost as f32)
+    let estimate = lumislice_core::PrintEstimate::from_job(job);
+    (
+        estimate.resin_volume_ml as f32,
+        estimate.resin_weight_g as f32,
+        estimate.resin_cost as f32,
+    )
 }
 
 /// Serialize a [`PrintJob`] to unencrypted CTB v4 bytes.

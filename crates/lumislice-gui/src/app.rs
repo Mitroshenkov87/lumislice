@@ -7,13 +7,18 @@ use crate::tools::{Command, ToolbarTool, TOOLBAR_GROUPS, TOOLBAR_GROUP_SIZES};
 use crate::viewport::SupportSelection;
 use crate::{branding, engine, icons, layout, mesh_io, theme, viewport};
 use eframe::egui::{self, RichText};
-use lumislice_core::{PrintJob, Printer, PrinterDatabase, ResinDatabase, ResinProfile};
+use lumislice_core::{
+    PrintEstimate, PrintJob, Printer, PrinterDatabase, ResinDatabase, ResinProfile,
+};
 use lumislice_slice::Mesh;
 use lumislice_supports::SupportLevel;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+
+// TODO(block E): read the currency from resin/printer profiles when they provide it.
+const RESIN_CURRENCY: &str = "USD";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Operation {
@@ -88,6 +93,8 @@ pub struct LumisliceApp {
     manual_supports: bool,
     selected_support: Option<SupportSelection>,
     job: Option<PrintJob>,
+    estimate_job: Option<PrintJob>,
+    estimate: Option<PrintEstimate>,
     revision: u64,
     view_mode: ViewMode,
     layer_selection: LayerSelection,
@@ -165,6 +172,8 @@ impl LumisliceApp {
             manual_supports: false,
             selected_support: None,
             job: None,
+            estimate_job: None,
+            estimate: None,
             revision: 0,
             view_mode: ViewMode::default(),
             layer_selection: LayerSelection::default(),
@@ -207,6 +216,8 @@ impl LumisliceApp {
             .iter()
             .position(|resin| resin.matches_printer(self.printer()));
         self.reset_print_settings();
+        self.estimate_job = None;
+        self.estimate = None;
     }
 
     fn reset_print_settings(&mut self) {
@@ -214,11 +225,35 @@ impl LumisliceApp {
             self.printer(),
             self.selected_resin.map(|index| &self.resins[index]),
         );
+        self.invalidate_job_for_settings();
+    }
+
+    fn invalidate_job_for_settings(&mut self) {
+        let settings = self.print_profile.settings();
+        let mut estimate_job = self.job.take().or_else(|| self.estimate_job.take());
+        let estimate = estimate_job.as_mut().map(|job| {
+            job.layer_height_mm = settings.layer_height_mm;
+            job.bottom_layers = settings.bottom_layers;
+            job.bottom = settings.bottom_params();
+            job.normal = settings.normal_params();
+            job.transition_layers = settings.transition_layers;
+            job.resin_density_g_ml = settings.resin_density_g_ml;
+            job.resin_cost_per_kg = settings.resin_cost_per_kg;
+            for (index, layer) in job.layers.iter_mut().enumerate() {
+                let number = u32::try_from(index + 1).unwrap_or(u32::MAX);
+                layer.params = settings.params_for_layer(number);
+            }
+            PrintEstimate::from_job(job)
+        });
         self.invalidate_job();
+        self.estimate_job = estimate_job;
+        self.estimate = estimate;
     }
 
     fn invalidate_job(&mut self) {
         self.job = None;
+        self.estimate_job = None;
+        self.estimate = None;
         self.revision = self.revision.wrapping_add(1);
         self.view_mode = ViewMode::Model;
         self.layer_selection = LayerSelection::default();
@@ -732,12 +767,21 @@ impl LumisliceApp {
             }
             WorkerResult::Sliced { job, revision } => {
                 if revision == self.revision {
-                    self.status = format!("{}: {}", self.t(Text::SliceDone), job.layers.len());
+                    let estimate = PrintEstimate::from_job(&job);
+                    self.status = format!(
+                        "{}: {} · {} · {:.2} мл",
+                        self.t(Text::SliceDone),
+                        job.layers.len(),
+                        format_duration(estimate.print_time_s, self.language),
+                        estimate.resin_volume_ml
+                    );
                     self.status_is_error = false;
                     self.layer_selection = LayerSelection::default();
                     self.layer_texture = None;
                     self.layer_texture_number = None;
                     self.view_mode = ViewMode::Layers;
+                    self.estimate_job = None;
+                    self.estimate = Some(estimate);
                     self.job = Some(job);
                 } else {
                     self.status = self.t(Text::Ready).to_owned();
@@ -1132,6 +1176,49 @@ impl LumisliceApp {
                 self.execute_command(command, ctx);
             }
         }
+        layout::section(
+            ui,
+            "estimate-section",
+            RichText::new(self.t(Text::Estimate))
+                .color(theme::TEXT)
+                .strong(),
+            true,
+            None,
+            |ui| self.estimate_controls(ui),
+        );
+    }
+
+    fn estimate_controls(&self, ui: &mut egui::Ui) {
+        let Some(estimate) = self.estimate else {
+            ui.label(RichText::new(self.t(Text::EstimateEmpty)).color(theme::MUTED));
+            return;
+        };
+        layout::property_grid(ui, "estimate-grid", |ui| {
+            for (label, value) in [
+                (
+                    self.t(Text::PrintTime),
+                    format_duration(estimate.print_time_s, self.language),
+                ),
+                (
+                    self.t(Text::ResinVolume),
+                    format!("{:.2} мл", estimate.resin_volume_ml),
+                ),
+                (
+                    self.t(Text::ResinWeight),
+                    format!("{:.2} г", estimate.resin_weight_g),
+                ),
+                (
+                    self.t(Text::ResinCost),
+                    format!("{:.2} {RESIN_CURRENCY}", estimate.resin_cost),
+                ),
+            ] {
+                ui.label(label);
+                layout::property_cell(ui, |ui| {
+                    ui.label(RichText::new(value).color(theme::TEXT));
+                });
+                ui.end_row();
+            }
+        });
     }
 
     fn advanced_controls(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
@@ -1668,7 +1755,7 @@ impl LumisliceApp {
             self.reset_print_settings();
         } else if before != edited {
             *self.print_profile.settings_mut() = edited;
-            self.invalidate_job();
+            self.invalidate_job_for_settings();
         }
         ui.separator();
     }
@@ -2276,6 +2363,26 @@ impl eframe::App for LumisliceApp {
             }
         });
         self.about(ui);
+    }
+}
+
+fn format_duration(seconds: f64, language: Language) -> String {
+    let total_seconds = seconds.max(0.0).round() as u64;
+    let hours = total_seconds / 3600;
+    let minutes = total_seconds % 3600 / 60;
+    let seconds = total_seconds % 60;
+    match (language, hours, minutes) {
+        (Language::Russian, hours, _) if hours > 0 => format!("{hours} ч {minutes:02} мин"),
+        (Language::Russian, 0, minutes) if minutes > 0 => {
+            format!("{minutes} мин {seconds:02} с")
+        }
+        (Language::Russian, 0, 0) => format!("{seconds} с"),
+        (Language::English, hours, _) if hours > 0 => format!("{hours} h {minutes:02} min"),
+        (Language::English, 0, minutes) if minutes > 0 => {
+            format!("{minutes} min {seconds:02} s")
+        }
+        (Language::English, 0, 0) => format!("{seconds} s"),
+        _ => unreachable!(),
     }
 }
 
