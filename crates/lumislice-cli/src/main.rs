@@ -34,6 +34,7 @@ Options:
   --encryption-material <path>
                           Optional 52-byte key/IV/layer-seed override for
                           ctb-encrypted; UVtools-compatible derivation is default
+  --version               Print application version
   -h, --help              Show this help";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -125,6 +126,16 @@ fn main() {
 
 fn run() -> Result<(), Box<dyn Error>> {
     let arguments: Vec<String> = env::args().skip(1).collect();
+    if arguments
+        .first()
+        .is_some_and(|argument| argument == "--version")
+    {
+        println!(
+            "lumislice {}",
+            env!("CARGO_PKG_VERSION").trim_end_matches(".0")
+        );
+        return Ok(());
+    }
     if arguments
         .first()
         .is_some_and(|argument| argument == "--list-printers")

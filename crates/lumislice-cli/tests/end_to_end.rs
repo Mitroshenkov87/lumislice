@@ -195,3 +195,16 @@ fn list_printers_filters_by_vendor() {
     assert!(lines.iter().all(|line| line.starts_with("Elegoo\t")));
     assert!(stdout.contains("Mars 5 Ultra\telegoo-mars-5-ultra"));
 }
+
+#[test]
+fn version_flag_prints_application_version() {
+    let result = Command::new(env!("CARGO_BIN_EXE_lumislice"))
+        .arg("--version")
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    assert_eq!(
+        String::from_utf8(result.stdout).unwrap(),
+        "lumislice 10.11\n"
+    );
+}
