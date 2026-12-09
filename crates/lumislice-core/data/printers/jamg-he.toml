@@ -1,0 +1,25 @@
+[[printer]]
+id = "jamg-he-sonic-mighty-revo-16k"
+vendor = "JAMG HE"
+model = "Sonic Mighty Revo 16k"
+resolution_x = 15120
+resolution_y = 6230
+display_mm_x = 211.68
+display_mm_y = 118.37
+build_height_mm = 235
+mirror = "LCD_mirror"
+file_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+source = "chitubox-1.4.1-presets"
+default_layer_height_mm = 0.05
+default_exposure_s = 1.2
+default_bottom_exposure_s = 35
+default_bottom_layers = 8
+default_lift_height_mm = 4
+default_lift_speed_mm_min = 130
+default_retract_speed_mm_min = 160
+default_light_off_delay_s = 0
+default_resin_density_g_ml = 1.1
+default_resin_cost_per_kg = 30

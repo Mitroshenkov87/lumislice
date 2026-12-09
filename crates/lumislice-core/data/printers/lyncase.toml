@@ -1,0 +1,25 @@
+[[printer]]
+id = "lyncase-lyn-cast-ly-01"
+vendor = "LYNcase"
+model = "LYN cast LY-01"
+resolution_x = 2560
+resolution_y = 1440
+display_mm_x = 134.4
+display_mm_y = 75.6
+build_height_mm = 165
+mirror = "DLP_normal"
+file_format = "ctb"
+format_version = 5
+encryption_required = true
+format_note = "CHITUBOX 1.4.1 CTB output defaults to encrypted CTB v5; the preset has no separate version field."
+source = "chitubox-1.4.1-presets"
+default_layer_height_mm = 0.05
+default_exposure_s = 2.2
+default_bottom_exposure_s = 22
+default_bottom_layers = 8
+default_lift_height_mm = 5
+default_lift_speed_mm_min = 100
+default_retract_speed_mm_min = 150
+default_light_off_delay_s = 0
+default_resin_density_g_ml = 1.1
+default_resin_cost_per_kg = 30
