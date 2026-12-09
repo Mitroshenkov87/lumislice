@@ -16,7 +16,7 @@ Works with resin printers built on ChituSystems (Chitu) mainboards, which read C
 
 ## Workspace
 - `lumislice-cli` — the `lumislice` end-to-end command-line slicer.
-- `lumislice-core` — shared types: layers, geometry, printer settings.
+- `lumislice-core` — shared types, embedded printer database, layers, and geometry.
 - `lumislice-fileformats` — readers/writers for resin printer files (CTB, …).
 - `lumislice-slice` — STL loading, mesh → contours → rasterized layer images.
 
@@ -45,6 +45,31 @@ Output: cube.ctb
 The default layer height is 0.05 mm, normal exposure is 2.5 s, bottom exposure
 is 30 s, and the first 5 layers are bottom layers. The demo resolution and display dimensions keep this example fast.
 Run `cargo run -p lumislice-cli -- --help` for every option, including `--format cbddlp`.
+
+## Printer database
+
+The embedded database contains 198 printer models from 25 vendors. Each entry stores display resolution and size, build height, mirror mode, output format, source information, and available print defaults. Manufacturer pages and the CHITUBOX 1.4.1 machine presets provide the source data.
+
+List every printer, or filter by vendor:
+
+```sh
+cargo run -p lumislice-cli -- --list-printers
+cargo run -p lumislice-cli -- --list-printers Elegoo
+```
+
+Select a printer by id or by its vendor and model. Names are case-insensitive and spaces, dashes, and underscores are interchangeable:
+
+```sh
+cargo run --release -p lumislice-cli -- assets/cube.stl cube.ctb --printer "Elegoo Mars 5 Ultra"
+```
+
+The printer entry supplies machine geometry, output format, and available exposure, motion, and resin defaults. Explicit options such as `--resolution-x`, `--exposure`, and `--format` override the selected entry. The database also records native formats beyond Lumislice's current writers; choose `--format ctb`, `--format ctb-encrypted`, or `--format cbddlp` for those machines.
+
+Read the machine profile from an existing CTB, encrypted CTB, or CBDDLP file:
+
+```sh
+cargo run --release -p lumislice-cli -- assets/cube.stl cube.ctb --printer-file existing.ctb
+```
 
 ## Encrypted CTB
 

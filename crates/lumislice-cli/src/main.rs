@@ -1,5 +1,7 @@
-use lumislice_core::{Layer, LayerParams, PrintJob};
-use lumislice_fileformats::{cbddlp, ctb, ctb_encrypted};
+use lumislice_core::{
+    Layer, LayerParams, MachineProfile, PrintJob, PrinterDatabase, PrinterDefaults,
+};
+use lumislice_fileformats::{cbddlp, ctb, ctb_encrypted, profile};
 use lumislice_slice::{rasterize, slice_at_z, stl};
 use std::env;
 use std::error::Error;
@@ -23,8 +25,12 @@ Options:
   --display-mm-x <mm>     Physical display width (default: 120.96)
   --display-mm-y <mm>     Physical display height (default: 68.04)
   --machine-z <mm>        Maximum build height (default: 160)
+  --printer <model>       Fill machine geometry, print defaults, and output format
+  --printer-file <path>   Read a machine profile from a .ctb or .cbddlp file
+  --list-printers [vendor]
+                          List printer vendor, model, and id
   --format <ctb|ctb-encrypted|cbddlp>
-                          Output format (default: ctb)
+                          Output format (default: printer profile or ctb)
   --encryption-material <path>
                           Optional 52-byte key/IV/layer-seed override for
                           ctb-encrypted; UVtools-compatible derivation is default
@@ -53,6 +59,11 @@ struct Config {
     display_mm_x: f32,
     display_mm_y: f32,
     machine_z: f32,
+    lift_height_mm: f32,
+    lift_speed_mm_min: f32,
+    retract_speed_mm_min: f32,
+    light_off_delay_s: f32,
+    machine_name: String,
     format: OutputFormat,
     encryption_material: Option<PathBuf>,
 }
@@ -74,10 +85,35 @@ impl Default for Config {
             display_mm_x: 120.96,
             display_mm_y: 68.04,
             machine_z: 160.0,
+            lift_height_mm: 6.0,
+            lift_speed_mm_min: 60.0,
+            retract_speed_mm_min: 150.0,
+            light_off_delay_s: 0.5,
+            machine_name: "Lumislice CLI".into(),
             format: OutputFormat::Ctb,
             encryption_material: None,
         }
     }
+}
+
+#[derive(Default)]
+struct ArgumentOverrides {
+    printer: Option<String>,
+    printer_file: Option<PathBuf>,
+    layer_height: Option<f32>,
+    exposure: Option<f32>,
+    bottom_exposure: Option<f32>,
+    bottom_layers: Option<u32>,
+    anti_alias_level: Option<u32>,
+    resin_density_g_ml: Option<f32>,
+    resin_cost_per_kg: Option<f32>,
+    resolution_x: Option<u32>,
+    resolution_y: Option<u32>,
+    display_mm_x: Option<f32>,
+    display_mm_y: Option<f32>,
+    machine_z: Option<f32>,
+    format: Option<OutputFormat>,
+    encryption_material: Option<PathBuf>,
 }
 
 fn main() {
@@ -88,7 +124,18 @@ fn main() {
 }
 
 fn run() -> Result<(), Box<dyn Error>> {
-    let config = match parse_args(env::args().skip(1)).map_err(invalid_input)? {
+    let arguments: Vec<String> = env::args().skip(1).collect();
+    if arguments
+        .first()
+        .is_some_and(|argument| argument == "--list-printers")
+    {
+        if arguments.len() > 2 {
+            return Err(invalid_input("--list-printers accepts at most one vendor").into());
+        }
+        list_printers(arguments.get(1))?;
+        return Ok(());
+    }
+    let config = match parse_args(arguments).map_err(invalid_input)? {
         Some(config) => config,
         None => {
             println!("{USAGE}");
@@ -138,10 +185,10 @@ fn run() -> Result<(), Box<dyn Error>> {
 
     let normal = LayerParams {
         exposure_s: config.exposure,
-        lift_height_mm: 6.0,
-        lift_speed_mm_min: 60.0,
-        retract_speed_mm_min: 150.0,
-        light_off_delay_s: 0.5,
+        lift_height_mm: config.lift_height_mm,
+        lift_speed_mm_min: config.lift_speed_mm_min,
+        retract_speed_mm_min: config.retract_speed_mm_min,
+        light_off_delay_s: config.light_off_delay_s,
     };
     let bottom = LayerParams {
         exposure_s: config.bottom_exposure,
@@ -177,7 +224,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     }
 
     let job = PrintJob {
-        machine_name: "Lumislice CLI".into(),
+        machine_name: config.machine_name.clone(),
         resolution: (config.resolution_x, config.resolution_y),
         display_mm: (config.display_mm_x, config.display_mm_y),
         machine_z_mm: config.machine_z,
@@ -207,6 +254,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     };
     fs::write(&config.output, &bytes)?;
 
+    println!("Printer: {}", config.machine_name);
     println!("Layers: {layer_count}");
     println!("Output size: {} bytes", bytes.len());
     println!("Output: {}", config.output.display());
@@ -214,7 +262,7 @@ fn run() -> Result<(), Box<dyn Error>> {
 }
 
 fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Option<Config>, String> {
-    let mut config = Config::default();
+    let mut overrides = ArgumentOverrides::default();
     let mut positional = Vec::new();
     let mut args = args.into_iter();
     let mut options = true;
@@ -240,33 +288,42 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Option<Config>, 
                     .ok_or_else(|| format!("missing value for {name}"))?,
             };
             match name {
-                "--layer-height" => config.layer_height = positive_f32(name, &value)?,
-                "--exposure" => config.exposure = positive_f32(name, &value)?,
-                "--bottom-exposure" => config.bottom_exposure = positive_f32(name, &value)?,
-                "--bottom-layers" => config.bottom_layers = parse_value(name, &value)?,
+                "--layer-height" => overrides.layer_height = Some(positive_f32(name, &value)?),
+                "--exposure" => overrides.exposure = Some(positive_f32(name, &value)?),
+                "--bottom-exposure" => {
+                    overrides.bottom_exposure = Some(positive_f32(name, &value)?)
+                }
+                "--bottom-layers" => overrides.bottom_layers = Some(parse_value(name, &value)?),
                 "--anti-alias-level" => {
-                    config.anti_alias_level = positive_u32(name, &value)?;
-                    if config.anti_alias_level > 16 {
+                    let level = positive_u32(name, &value)?;
+                    if level > 16 {
                         return Err(format!("{name} must be between 1 and 16"));
                     }
+                    overrides.anti_alias_level = Some(level);
                 }
-                "--resin-density" => config.resin_density_g_ml = positive_f32(name, &value)?,
-                "--resin-cost-per-kg" => config.resin_cost_per_kg = positive_f32(name, &value)?,
-                "--resolution-x" => config.resolution_x = positive_u32(name, &value)?,
-                "--resolution-y" => config.resolution_y = positive_u32(name, &value)?,
-                "--display-mm-x" => config.display_mm_x = positive_f32(name, &value)?,
-                "--display-mm-y" => config.display_mm_y = positive_f32(name, &value)?,
-                "--machine-z" => config.machine_z = positive_f32(name, &value)?,
+                "--resin-density" => {
+                    overrides.resin_density_g_ml = Some(positive_f32(name, &value)?)
+                }
+                "--resin-cost-per-kg" => {
+                    overrides.resin_cost_per_kg = Some(positive_f32(name, &value)?)
+                }
+                "--resolution-x" => overrides.resolution_x = Some(positive_u32(name, &value)?),
+                "--resolution-y" => overrides.resolution_y = Some(positive_u32(name, &value)?),
+                "--display-mm-x" => overrides.display_mm_x = Some(positive_f32(name, &value)?),
+                "--display-mm-y" => overrides.display_mm_y = Some(positive_f32(name, &value)?),
+                "--machine-z" => overrides.machine_z = Some(positive_f32(name, &value)?),
+                "--printer" => overrides.printer = Some(value),
+                "--printer-file" => overrides.printer_file = Some(PathBuf::from(value)),
                 "--format" => {
-                    config.format = match value.as_str() {
+                    overrides.format = Some(match value.as_str() {
                         "ctb" => OutputFormat::Ctb,
                         "ctb-encrypted" => OutputFormat::CtbEncrypted,
                         "cbddlp" => OutputFormat::Cbddlp,
                         _ => return Err(format!("unsupported format: {value}")),
-                    }
+                    });
                 }
                 "--encryption-material" => {
-                    config.encryption_material = Some(PathBuf::from(value));
+                    overrides.encryption_material = Some(PathBuf::from(value));
                 }
                 _ => return Err(format!("unknown option: {name}\n\n{USAGE}")),
             }
@@ -278,9 +335,178 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Option<Config>, 
     if positional.len() != 2 {
         return Err(format!("expected an input STL and output path\n\n{USAGE}"));
     }
-    config.input = PathBuf::from(&positional[0]);
-    config.output = PathBuf::from(&positional[1]);
+    let mut config = Config {
+        input: PathBuf::from(&positional[0]),
+        output: PathBuf::from(&positional[1]),
+        ..Config::default()
+    };
+    resolve_profiles(&mut config, overrides)?;
     Ok(Some(config))
+}
+
+fn resolve_profiles(config: &mut Config, overrides: ArgumentOverrides) -> Result<(), String> {
+    if overrides.printer.is_some() && overrides.printer_file.is_some() {
+        return Err("--printer and --printer-file cannot be used together".into());
+    }
+    let mut profile = None;
+    let mut machine_name = None;
+    if let Some(query) = &overrides.printer {
+        let database = PrinterDatabase::built_in().map_err(|error| error.to_string())?;
+        let printer = database.lookup(query).map_err(|error| error.to_string())?;
+        profile = Some(printer.machine_profile());
+        machine_name = Some(printer.full_name());
+    } else if let Some(path) = &overrides.printer_file {
+        let bytes = fs::read(path)
+            .map_err(|error| format!("failed to read {}: {error}", path.display()))?;
+        profile = Some(profile::read_machine_profile(&bytes).map_err(|error| error.to_string())?);
+        machine_name = path
+            .file_stem()
+            .map(|stem| stem.to_string_lossy().into_owned());
+    }
+
+    if let Some(profile) = &profile {
+        apply_profile(config, profile);
+        config.format = match overrides.format {
+            Some(format) => format,
+            None => output_format_for_profile(profile)?,
+        };
+    } else if let Some(format) = overrides.format {
+        config.format = format;
+    }
+    if let Some(machine_name) = machine_name {
+        config.machine_name = machine_name;
+    }
+
+    if let Some(value) = overrides.layer_height {
+        config.layer_height = value;
+    }
+    if let Some(value) = overrides.exposure {
+        config.exposure = value;
+    }
+    if let Some(value) = overrides.bottom_exposure {
+        config.bottom_exposure = value;
+    }
+    if let Some(value) = overrides.bottom_layers {
+        config.bottom_layers = value;
+    }
+    if let Some(value) = overrides.anti_alias_level {
+        config.anti_alias_level = value;
+    }
+    if let Some(value) = overrides.resin_density_g_ml {
+        config.resin_density_g_ml = value;
+    }
+    if let Some(value) = overrides.resin_cost_per_kg {
+        config.resin_cost_per_kg = value;
+    }
+    if let Some(value) = overrides.resolution_x {
+        config.resolution_x = value;
+    }
+    if let Some(value) = overrides.resolution_y {
+        config.resolution_y = value;
+    }
+    if let Some(value) = overrides.display_mm_x {
+        config.display_mm_x = value;
+    }
+    if let Some(value) = overrides.display_mm_y {
+        config.display_mm_y = value;
+    }
+    if let Some(value) = overrides.machine_z {
+        config.machine_z = value;
+    }
+    if overrides.encryption_material.is_some() {
+        config.encryption_material = overrides.encryption_material;
+    }
+    Ok(())
+}
+
+fn apply_profile(config: &mut Config, profile: &MachineProfile) {
+    config.resolution_x = profile.resolution.0;
+    config.resolution_y = profile.resolution.1;
+    config.display_mm_x = profile.display_mm.0;
+    config.display_mm_y = profile.display_mm.1;
+    config.machine_z = profile.build_height_mm;
+    apply_defaults(config, &profile.defaults);
+}
+
+fn apply_defaults(config: &mut Config, defaults: &PrinterDefaults) {
+    if let Some(value) = defaults.default_layer_height_mm {
+        config.layer_height = value;
+    }
+    if let Some(value) = defaults.default_exposure_s {
+        config.exposure = value;
+    }
+    if let Some(value) = defaults.default_bottom_exposure_s {
+        config.bottom_exposure = value;
+    }
+    if let Some(value) = defaults.default_bottom_layers {
+        config.bottom_layers = value;
+    }
+    if let Some(value) = defaults.default_lift_height_mm {
+        config.lift_height_mm = value;
+    }
+    if let Some(value) = defaults.default_lift_speed_mm_min {
+        config.lift_speed_mm_min = value;
+    }
+    if let Some(value) = defaults.default_retract_speed_mm_min {
+        config.retract_speed_mm_min = value;
+    }
+    if let Some(value) = defaults.default_light_off_delay_s {
+        config.light_off_delay_s = value;
+    }
+    if let Some(value) = defaults.default_resin_density_g_ml {
+        config.resin_density_g_ml = value;
+    }
+    if let Some(value) = defaults.default_resin_cost_per_kg {
+        config.resin_cost_per_kg = value;
+    }
+}
+
+fn output_format_for_profile(profile: &MachineProfile) -> Result<OutputFormat, String> {
+    match profile.file_format.as_str() {
+        "ctb" => {
+            if profile.encryption_required == Some(true) || profile.format_version >= Some(5) {
+                Ok(OutputFormat::CtbEncrypted)
+            } else {
+                Ok(OutputFormat::Ctb)
+            }
+        }
+        "cbddlp" => Ok(OutputFormat::Cbddlp),
+        format => Err(format!(
+            "printer uses .{format} output; choose --format ctb, ctb-encrypted, or cbddlp to write with Lumislice"
+        )),
+    }
+}
+
+fn list_printers(vendor: Option<&String>) -> Result<(), Box<dyn Error>> {
+    let database = PrinterDatabase::built_in()?;
+    let mut printers: Vec<_> = match vendor {
+        Some(vendor) => database.by_vendor(vendor).collect(),
+        None => database.printers().iter().collect(),
+    };
+    printers.sort_by(|left, right| {
+        left.vendor
+            .cmp(&right.vendor)
+            .then_with(|| left.model.cmp(&right.model))
+            .then_with(|| left.id.cmp(&right.id))
+    });
+    if printers.is_empty() {
+        let mut vendors: Vec<_> = database
+            .printers()
+            .iter()
+            .map(|printer| printer.vendor.as_str())
+            .collect();
+        vendors.sort_unstable();
+        vendors.dedup();
+        return Err(invalid_input(format!(
+            "unknown printer vendor; available vendors: {}",
+            vendors.join(", ")
+        ))
+        .into());
+    }
+    for printer in printers {
+        println!("{}\t{}\t{}", printer.vendor, printer.model, printer.id);
+    }
+    Ok(())
 }
 
 fn parse_value<T>(name: &str, value: &str) -> Result<T, String>
@@ -393,6 +619,66 @@ mod tests {
         .unwrap();
         assert_eq!(configured.format, OutputFormat::CtbEncrypted);
         assert_eq!(configured.encryption_material, None);
+    }
+
+    #[test]
+    fn printer_profile_fills_defaults_and_explicit_flags_win() {
+        let configured = parse_args([
+            "in.stl".into(),
+            "out.ctb".into(),
+            "--resolution-x".into(),
+            "64".into(),
+            "--printer".into(),
+            "ELEGOO_mars 2".into(),
+        ])
+        .unwrap()
+        .unwrap();
+        assert_eq!(configured.resolution_x, 64);
+        assert_eq!(configured.resolution_y, 2560);
+        assert_eq!(configured.display_mm_x, 82.62);
+        assert_eq!(configured.display_mm_y, 130.56);
+        assert_eq!(configured.machine_z, 150.0);
+        assert_eq!(configured.exposure, 2.5);
+        assert_eq!(configured.bottom_exposure, 35.0);
+        assert_eq!(configured.lift_height_mm, 5.0);
+        assert_eq!(configured.format, OutputFormat::CtbEncrypted);
+        assert_eq!(configured.machine_name, "Elegoo Mars 2");
+
+        let configured = parse_args([
+            "in.stl".into(),
+            "out.ctb".into(),
+            "--printer".into(),
+            "Elegoo Mars 2".into(),
+            "--format".into(),
+            "ctb".into(),
+        ])
+        .unwrap()
+        .unwrap();
+        assert_eq!(configured.format, OutputFormat::Ctb);
+    }
+
+    #[test]
+    fn native_format_requires_an_explicit_writable_format() {
+        let error = parse_args([
+            "in.stl".into(),
+            "out.pm5".into(),
+            "--printer".into(),
+            "Anycubic Photon Mono M5".into(),
+        ])
+        .unwrap_err();
+        assert!(error.contains(".pm5"));
+
+        let configured = parse_args([
+            "in.stl".into(),
+            "out.ctb".into(),
+            "--printer".into(),
+            "Anycubic Photon Mono M5".into(),
+            "--format".into(),
+            "ctb".into(),
+        ])
+        .unwrap()
+        .unwrap();
+        assert_eq!(configured.format, OutputFormat::Ctb);
     }
 
     #[test]

@@ -1,4 +1,5 @@
-use lumislice_fileformats::ctb;
+use lumislice_core::PrinterDatabase;
+use lumislice_fileformats::{ctb, ctb_encrypted, profile};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
@@ -94,4 +95,103 @@ fn sample_cube_produces_valid_ctb_v4() {
     }
 
     fs::remove_file(output_path).unwrap();
+}
+
+fn workspace_and_temp(extension: &str) -> (PathBuf, PathBuf) {
+    let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let output = std::env::temp_dir().join(format!(
+        "lumislice-printer-{}-{unique}.{extension}",
+        std::process::id()
+    ));
+    (workspace, output)
+}
+
+fn run_cli(workspace: &PathBuf, output: &PathBuf, profile_args: &[&str]) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_lumislice"))
+        .current_dir(workspace)
+        .arg("assets/cube.stl")
+        .arg(output)
+        .args(profile_args)
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn printer_profile_writes_matching_encrypted_ctb_and_imports_back() {
+    let database = PrinterDatabase::built_in().unwrap();
+    let printer = database.get("elegoo-mars-2").unwrap();
+    let (workspace, encrypted_path) = workspace_and_temp("ctb");
+    let result = run_cli(
+        &workspace,
+        &encrypted_path,
+        &["--printer", "ELEGOO_mars 2", "--layer-height", "10"],
+    );
+    assert!(
+        result.status.success(),
+        "CLI failed\nstdout:\n{}\nstderr:\n{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+
+    let bytes = fs::read(&encrypted_path).unwrap();
+    assert_eq!(read_u32(&bytes, 0), ctb_encrypted::MAGIC_CTB_ENCRYPTED);
+    let job = ctb_encrypted::read(
+        &bytes,
+        &ctb_encrypted::EncryptionMaterial::uvtools_compatible(),
+    )
+    .unwrap();
+    assert_eq!(job.resolution, (printer.resolution_x, printer.resolution_y));
+    assert_eq!(job.display_mm, (printer.display_mm_x, printer.display_mm_y));
+    assert_eq!(job.machine_z_mm, printer.build_height_mm);
+    assert_eq!(job.machine_name, printer.full_name());
+
+    let (workspace, imported_path) = workspace_and_temp("ctb");
+    let result = run_cli(
+        &workspace,
+        &imported_path,
+        &[
+            "--printer-file",
+            encrypted_path.to_str().unwrap(),
+            "--format",
+            "ctb",
+        ],
+    );
+    assert!(
+        result.status.success(),
+        "import CLI failed\nstdout:\n{}\nstderr:\n{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let imported = profile::read_machine_profile(&fs::read(&imported_path).unwrap()).unwrap();
+    assert_eq!(imported.resolution, job.resolution);
+    assert_eq!(imported.display_mm, job.display_mm);
+    assert_eq!(imported.build_height_mm, job.machine_z_mm);
+    assert_eq!(imported.format_version, Some(4));
+    assert_eq!(imported.encryption_required, Some(false));
+
+    fs::remove_file(encrypted_path).unwrap();
+    fs::remove_file(imported_path).unwrap();
+}
+
+#[test]
+fn list_printers_filters_by_vendor() {
+    let result = Command::new(env!("CARGO_BIN_EXE_lumislice"))
+        .args(["--list-printers", "Elegoo"])
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    let stdout = String::from_utf8(result.stdout).unwrap();
+    let lines: Vec<_> = stdout.lines().collect();
+    assert_eq!(lines.len(), 26);
+    assert!(lines.iter().all(|line| line.starts_with("Elegoo\t")));
+    assert!(stdout.contains("Mars 5 Ultra\telegoo-mars-5-ultra"));
 }
