@@ -5,8 +5,8 @@
 //!
 //! Layout written here (all little-endian, unencrypted):
 //!   - CTB Header (0x70 bytes)
-//!   - Small preview block (32-byte header + 2-byte 1x1 black RGB565 pixel)
-//!   - Large preview block (32-byte header + 2-byte 1x1 black RGB565 pixel)
+//!   - Small 200x125 preview (32-byte header + RGB565/RLE15 payload)
+//!   - Large 400x300 preview (32-byte header + RGB565/RLE15 payload)
 //!   - PrintParameters block (0x3C bytes)
 //!   - SlicerInfo block (0x4C bytes, packed fields)
 //!   - Machine name UTF-8 bytes (if non-empty)
@@ -31,6 +31,9 @@ pub const VERSION: u32 = 4;
 
 const HEADER_LEN: u32 = 0x70; // 112 bytes, including total model height
 const PREVIEW_HEADER_LEN: u32 = 32; // 8 * u32
+const LARGE_PREVIEW_SIZE: (u32, u32) = (400, 300);
+const SMALL_PREVIEW_SIZE: (u32, u32) = (200, 125);
+const MAX_PREVIEW_RUN: usize = 0x0FFF;
 const PRINT_PARAMS_LEN: u32 = 0x3C; // 60 bytes (15 * 4)
 const SLICER_INFO_LEN: u32 = 0x4C; // 76 packed bytes, excluding machine name
 const NOTICE_LEN: u32 = 320;
@@ -190,25 +193,139 @@ pub fn decode_rle(data: &[u8], expected: usize) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-fn write_preview<W: Write>(w: &mut W, preview_off: u32) -> Result<u32> {
-    // Minimal 1x1 black RGB565 preview: 32-byte preview header + 2-byte pixel data.
-    let data: [u8; 2] = [0, 0];
+fn project_preview(layers: &[Layer], resolution: (u32, u32), size: (u32, u32)) -> Vec<u16> {
+    let (source_w, source_h) = (resolution.0 as usize, resolution.1 as usize);
+    let (target_w, target_h) = (size.0 as usize, size.1 as usize);
+    let mut projection = vec![0u8; source_w * source_h];
+    for layer in layers {
+        for (projected, &pixel) in projection.iter_mut().zip(&layer.image.pixels) {
+            *projected = (*projected).max(pixel);
+        }
+    }
+
+    let source_aspect = source_w as u64 * target_h as u64;
+    let target_aspect = target_w as u64 * source_h as u64;
+    let (fit_w, fit_h) = if source_aspect > target_aspect {
+        (target_w, (source_h * target_w / source_w).max(1))
+    } else {
+        ((source_w * target_h / source_h).max(1), target_h)
+    };
+    let offset_x = (target_w - fit_w) / 2;
+    let offset_y = (target_h - fit_h) / 2;
+    let mut result = vec![0u16; target_w * target_h];
+
+    for y in 0..fit_h {
+        let source_y0 = y * source_h / fit_h;
+        let source_y1 = ((y + 1) * source_h / fit_h).max(source_y0 + 1);
+        for x in 0..fit_w {
+            let source_x0 = x * source_w / fit_w;
+            let source_x1 = ((x + 1) * source_w / fit_w).max(source_x0 + 1);
+            let mut sum = 0u64;
+            let mut count = 0u64;
+            for source_y in source_y0..source_y1 {
+                for source_x in source_x0..source_x1 {
+                    sum += projection[source_y * source_w + source_x] as u64;
+                    count += 1;
+                }
+            }
+            let gray = ((sum + count / 2) / count) as u16;
+            result[(y + offset_y) * target_w + x + offset_x] =
+                ((gray >> 3) << 11) | ((gray >> 2) << 5) | (gray >> 3);
+        }
+    }
+    result
+}
+
+/// Encode canonical RGB565 pixels using CTB's RGB15/RLE15 preview grammar.
+pub fn encode_preview_rle(pixels: &[u16]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(pixels.len() * 2);
+    let mut index = 0;
+    while index < pixels.len() {
+        let color = pixels[index];
+        let mut run = 1;
+        while index + run < pixels.len() && pixels[index + run] == color {
+            run += 1;
+        }
+        let mut remaining = run;
+        while remaining > 0 {
+            let chunk = remaining.min(MAX_PREVIEW_RUN);
+            if chunk <= 2 {
+                for _ in 0..chunk {
+                    out.extend_from_slice(&(color & !0x20).to_le_bytes());
+                }
+            } else {
+                out.extend_from_slice(&(color | 0x20).to_le_bytes());
+                out.extend_from_slice(&(0x3000 | (chunk as u16 - 1)).to_le_bytes());
+            }
+            remaining -= chunk;
+        }
+        index += run;
+    }
+    out
+}
+
+/// Decode preview RLE into canonical RGB565 words with the run flag cleared.
+pub fn decode_preview_rle(data: &[u8], width: u32, height: u32) -> Result<Vec<u16>> {
+    let expected = (width as usize)
+        .checked_mul(height as usize)
+        .ok_or_else(|| Error::Invalid("preview dimensions overflow pixel count".into()))?;
+    let mut pixels = Vec::with_capacity(expected);
+    let mut index = 0;
+    while index < data.len() {
+        if index + 2 > data.len() {
+            return Err(Error::Invalid("truncated preview pixel".into()));
+        }
+        let color = u16::from_le_bytes([data[index], data[index + 1]]);
+        index += 2;
+        let mut run = 1usize;
+        if color & 0x20 != 0 {
+            if index + 2 > data.len() {
+                return Err(Error::Invalid("truncated preview run length".into()));
+            }
+            let encoded_run = u16::from_le_bytes([data[index], data[index + 1]]);
+            index += 2;
+            if encoded_run & 0xF000 != 0x3000 {
+                return Err(Error::Invalid("invalid preview run-length prefix".into()));
+            }
+            run += (encoded_run & 0x0FFF) as usize;
+        }
+        if pixels.len().checked_add(run).map_or(true, |n| n > expected) {
+            return Err(Error::Invalid("preview RLE exceeds image bounds".into()));
+        }
+        pixels.extend(std::iter::repeat(color & !0x20).take(run));
+    }
+    if pixels.len() != expected {
+        return Err(Error::Invalid(format!(
+            "preview RLE decoded {} pixels, expected {expected}",
+            pixels.len()
+        )));
+    }
+    Ok(pixels)
+}
+
+fn write_preview<W: Write>(
+    w: &mut W,
+    preview_off: u32,
+    size: (u32, u32),
+    data: &[u8],
+) -> Result<u32> {
     let image_data_offset = preview_off
         .checked_add(PREVIEW_HEADER_LEN)
         .ok_or_else(|| Error::Invalid("preview image offset overflow".into()))?;
-    let image_data_len = data.len() as u32;
+    let image_data_len = u32::try_from(data.len())
+        .map_err(|_| Error::Invalid("preview image exceeds u32::MAX bytes".into()))?;
     let total_size = PREVIEW_HEADER_LEN
         .checked_add(image_data_len)
         .ok_or_else(|| Error::Invalid("preview block size overflow".into()))?;
 
-    w.write_u32::<LittleEndian>(1)?; // width
-    w.write_u32::<LittleEndian>(1)?; // height
-    w.write_u32::<LittleEndian>(image_data_offset)?; // image data offset
-    w.write_u32::<LittleEndian>(image_data_len)?; // image data length
+    w.write_u32::<LittleEndian>(size.0)?;
+    w.write_u32::<LittleEndian>(size.1)?;
+    w.write_u32::<LittleEndian>(image_data_offset)?;
+    w.write_u32::<LittleEndian>(image_data_len)?;
     for _ in 0..4 {
-        w.write_u32::<LittleEndian>(0)?; // reserved
+        w.write_u32::<LittleEndian>(0)?;
     }
-    w.write_all(&data)?;
+    w.write_all(data)?;
     Ok(total_size)
 }
 
@@ -287,13 +404,17 @@ pub fn write(job: &PrintJob) -> Result<Vec<u8>> {
     }
 
     // Preview blocks immediately follow the header.
+    let small_pixels = project_preview(&job.layers, job.resolution, SMALL_PREVIEW_SIZE);
+    let large_pixels = project_preview(&job.layers, job.resolution, LARGE_PREVIEW_SIZE);
+    let small_data = encode_preview_rle(&small_pixels);
+    let large_data = encode_preview_rle(&large_pixels);
     let mut previews = Vec::new();
     let small_off = HEADER_LEN;
-    let small_size = write_preview(&mut previews, small_off)?;
+    let small_size = write_preview(&mut previews, small_off, SMALL_PREVIEW_SIZE, &small_data)?;
     let large_off = small_off
         .checked_add(small_size)
         .ok_or_else(|| Error::Invalid("large preview offset overflow".into()))?;
-    let large_size = write_preview(&mut previews, large_off)?;
+    let large_size = write_preview(&mut previews, large_off, LARGE_PREVIEW_SIZE, &large_data)?;
 
     // PrintParameters and SlicerInfo blocks.
     let print_params_off = large_off
@@ -594,20 +715,95 @@ mod tests {
         assert_eq!(u32_at(0x30), 4);
         assert_eq!(u32_at(0x34), 64);
         assert_eq!(u32_at(0x38), 64);
-        assert_eq!(u32_at(0x3C), 146);
-        assert_eq!(u32_at(0x40), 1113);
+        assert_eq!(u32_at(0x3C), 472);
+        assert_eq!(u32_at(0x40), 2269);
         assert_eq!(u32_at(0x44), 3);
         assert_eq!(u32_at(0x48), 112);
         assert_eq!(u32_at(0x4C), 0);
         assert_eq!(u32_at(0x50), 1);
-        assert_eq!(u32_at(0x54), 180);
+        assert_eq!(u32_at(0x54), 1336);
         assert_eq!(u32_at(0x58), 60);
         assert_eq!(u32_at(0x5C), 1);
         assert_eq!(u16::from_le_bytes([bytes[0x60], bytes[0x61]]), 255);
         assert_eq!(u16::from_le_bytes([bytes[0x62], bytes[0x63]]), 255);
         assert_eq!(u32_at(0x64), 0);
-        assert_eq!(u32_at(0x68), 240);
+        assert_eq!(u32_at(0x68), 1396);
         assert_eq!(u32_at(0x6C), 76);
+    }
+
+    #[test]
+    fn preview_rle_known_pattern_round_trip() {
+        let pixels = [
+            0x0000, 0x0000, 0x0000, 0x0000, 0xFFFF, 0xFFFF, 0x1234, 0x1234, 0x1234, 0x0000,
+        ];
+        let encoded = encode_preview_rle(&pixels);
+        assert_eq!(
+            encoded,
+            [
+                0x20, 0x00, 0x03, 0x30, // four black pixels
+                0xDF, 0xFF, 0xDF, 0xFF, // two white pixels, emitted individually
+                0x34, 0x12, 0x02, 0x30, // three pixels of color 0x1234
+                0x00, 0x00, // final black pixel
+            ]
+        );
+        let decoded = decode_preview_rle(&encoded, 10, 1).unwrap();
+        assert_eq!(
+            decoded,
+            [0, 0, 0, 0, 0xFFDF, 0xFFDF, 0x1214, 0x1214, 0x1214, 0]
+        );
+
+        let long = encode_preview_rle(&vec![0xFFFF; MAX_PREVIEW_RUN + 1]);
+        assert_eq!(long, [0xFF, 0xFF, 0xFE, 0x3F, 0xDF, 0xFF]);
+        assert_eq!(
+            decode_preview_rle(&long, (MAX_PREVIEW_RUN + 1) as u32, 1).unwrap(),
+            vec![0xFFDF; MAX_PREVIEW_RUN + 1]
+        );
+    }
+
+    #[test]
+    fn preview_headers_offsets_and_projection_are_valid() {
+        let job = demo_job();
+        let bytes = write(&job).unwrap();
+        for (header_offset, size) in [
+            (
+                u32::from_le_bytes(bytes[0x48..0x4C].try_into().unwrap()),
+                SMALL_PREVIEW_SIZE,
+            ),
+            (
+                u32::from_le_bytes(bytes[0x3C..0x40].try_into().unwrap()),
+                LARGE_PREVIEW_SIZE,
+            ),
+        ] {
+            let base = header_offset as usize;
+            assert_eq!(
+                u32::from_le_bytes(bytes[base..base + 4].try_into().unwrap()),
+                size.0
+            );
+            assert_eq!(
+                u32::from_le_bytes(bytes[base + 4..base + 8].try_into().unwrap()),
+                size.1
+            );
+            assert_eq!(
+                u32::from_le_bytes(bytes[base + 8..base + 12].try_into().unwrap()),
+                header_offset + PREVIEW_HEADER_LEN
+            );
+            let data_len =
+                u32::from_le_bytes(bytes[base + 12..base + 16].try_into().unwrap()) as usize;
+            assert!(data_len > 2);
+            let data_off = base + PREVIEW_HEADER_LEN as usize;
+            let decoded =
+                decode_preview_rle(&bytes[data_off..data_off + data_len], size.0, size.1).unwrap();
+            assert!(decoded.iter().any(|&pixel| pixel != 0));
+            assert!(decoded.iter().any(|&pixel| pixel == 0));
+            let expected = project_preview(&job.layers, job.resolution, size);
+            assert_eq!(
+                decoded,
+                expected
+                    .into_iter()
+                    .map(|pixel| pixel & !0x20)
+                    .collect::<Vec<_>>()
+            );
+        }
     }
 
     #[test]

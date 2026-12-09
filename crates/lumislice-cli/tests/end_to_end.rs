@@ -66,5 +66,22 @@ fn sample_cube_produces_valid_ctb_v4() {
     let decoded = ctb::decode_rle(encoded, 64 * 64).unwrap();
     assert!(decoded.iter().any(|&pixel| pixel == 0xFF));
 
+    for (header_field, width, height) in [(0x48, 200, 125), (0x3C, 400, 300)] {
+        let preview_offset = read_u32(&bytes, header_field) as usize;
+        assert_eq!(read_u32(&bytes, preview_offset), width);
+        assert_eq!(read_u32(&bytes, preview_offset + 4), height);
+        let image_offset = read_u32(&bytes, preview_offset + 8) as usize;
+        let image_len = read_u32(&bytes, preview_offset + 12) as usize;
+        assert_eq!(image_offset, preview_offset + 32);
+        let preview = ctb::decode_preview_rle(
+            &bytes[image_offset..image_offset + image_len],
+            width,
+            height,
+        )
+        .unwrap();
+        assert!(preview.iter().any(|&pixel| pixel != 0));
+        assert!(preview.iter().any(|&pixel| pixel == 0));
+    }
+
     fs::remove_file(output_path).unwrap();
 }

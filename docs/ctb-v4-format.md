@@ -29,6 +29,9 @@ UVtools specification.
   `SanitizeMagicVersion`, and `EncodeInternally`/`DecodeInternally`.
 - **[R]** [UVtools `CtbRleCodec.cs`](https://github.com/sn4k3/UVtools/blob/master/UVtools.Core/FileFormats/CtbRleCodec.cs),
   public gray7 run codec, including quantization and expansion.
+- **[P]** [UVtools `FileFormat.cs`](https://github.com/sn4k3/UVtools/blob/master/UVtools.Core/FileFormats/FileFormat.cs),
+  `EncodeChituImageRGB15Rle` and `DecodeChituImageRGB15Rle`, the public preview
+  pixel conversion and run codec.
 - **[C]** [Catibo CTB/CBDDLP format notes](https://github.com/cbiffle/catibo/blob/master/doc/cbddlp-ctb.adoc),
   public documentation, including practical printer testing,
   absolute offsets, 36-byte base layer entries, and RLE7 examples.
@@ -184,9 +187,38 @@ them as UTF-8 and trims trailing NULs; v4 names need no terminator. [U]
 | `0x0C` | `u32` | `image_len` | Payload byte length. | [U][C] |
 | `0x10` | `bytes[16]` | `unknown` | Zero. | [U][C] |
 
-Lumislice's placeholder is a 1×1 black preview with a two-byte payload. General
-preview payloads use RGB15/RLE15 as documented by [U] and [C]; that encoding is
-outside this document's layer-RLE scope.
+### Preview dimensions and generated content
+
+UVtools' CTB `ThumbnailsOriginalSize` list specifies **400×300 large** and
+**200×125 small** previews. [U]
+
+Lumislice generates both deterministically from the job rather than embedding an
+asset: it computes an 8-bit maximum projection over all layers, preserves the
+source aspect ratio with centered letterboxing, scales into the fitted rectangle
+using integer area/box averaging, and converts each gray pixel to RGB565. Black
+letterbox pixels remain zero. This is Lumislice's own rendering policy, not a
+format requirement.
+
+### Preview RGB15/RLE15 encoding
+
+Each pixel begins as a little-endian 16-bit RGB565 word: red bits 11–15, green
+bits 5–10, blue bits 0–4. Bit 5 is repurposed as the run flag and is clear for a
+single pixel. A reader reconstructs color with the run flag cleared. [P][C]
+
+| Run length | Encoding |
+|---:|---|
+| 1 or 2 | Emit each pixel separately as `color & !0x20`; no length word. |
+| 3–4095 | Emit `color | 0x20`, then little-endian `0x3000 | (run_length - 1)`. The low 12 bits therefore store one less than the run length. |
+| Over 4095 | Split into runs of at most 4095 pixels. |
+
+Runs may cross preview scanlines. For example, three pixels of color `0x1234`
+encode as `34 12 02 30`; two white pixels encode separately as `DF FF DF FF`.
+These exact vectors are covered in `ctb.rs` tests. [P]
+
+Preview payload lengths vary with content. Their headers carry the actual data
+length and absolute offset, and all following block pointers are calculated from
+those variable sizes. Both Lumislice previews decode to their declared pixel
+count in the unit and cube end-to-end tests.
 
 ## Base layer definition (`layer_table_off`, 36 bytes per layer)
 

@@ -30,7 +30,7 @@ Expected output summary:
 
 ```text
 Layers: 200
-Output size: 65676 bytes
+Output size: 68368 bytes
 Output: cube.ctb
 ```
 
