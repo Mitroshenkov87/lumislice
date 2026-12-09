@@ -1,11 +1,14 @@
 use crate::analysis::{FaceHighlight, HighlightMap};
+use crate::custom_printer::CustomPrinterProfile;
 use crate::i18n::{Language, Text};
 use crate::layer_preview::LayerSelection;
 use crate::print_settings::{PrintSettings, ProjectPrintProfile};
 use crate::scene::{ModelId, Scene, SceneModel};
-use crate::tools::{Command, ToolbarTool, TOOLBAR_GROUPS, TOOLBAR_GROUP_SIZES};
+use crate::tools::{
+    Command, ToolbarTool, ViewMode, TOOLBAR_GROUPS, TOOLBAR_GROUP_SIZES, VIEWPORT_TOOLS,
+};
 use crate::viewport::SupportSelection;
-use crate::{branding, engine, icons, layout, mesh_io, theme, viewport};
+use crate::{branding, custom_printer, engine, icons, layout, mesh_io, theme, viewport};
 use eframe::egui::{self, RichText};
 use lumislice_core::{
     PrintEstimate, PrintJob, Printer, PrinterDatabase, ResinDatabase, ResinProfile,
@@ -30,13 +33,6 @@ enum SliceScope {
     Active,
     #[default]
     All,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum ViewMode {
-    #[default]
-    Model,
-    Layers,
 }
 
 enum WorkerResult {
@@ -71,6 +67,12 @@ struct HighlightWorkerResult {
 pub struct LumisliceApp {
     language: Language,
     printers: Vec<Printer>,
+    custom_profiles: Vec<CustomPrinterProfile>,
+    custom_profiles_path: Option<PathBuf>,
+    custom_printer_draft: CustomPrinterProfile,
+    show_custom_printer: bool,
+    rotate_flyout_open: bool,
+    out_of_bounds: Vec<ModelId>,
     resins: Vec<ResinProfile>,
     vendors: Vec<String>,
     selected_printer: usize,
@@ -121,7 +123,15 @@ impl LumisliceApp {
         initial_model: Option<PathBuf>,
     ) -> Result<Self, String> {
         let database = PrinterDatabase::built_in().map_err(|error| error.to_string())?;
-        let printers = database.printers().to_vec();
+        let mut printers = database.printers().to_vec();
+        let custom_profiles_path = custom_printer::profiles_path();
+        let custom_profiles = match custom_profiles_path.as_deref() {
+            Some(path) => custom_printer::load(path)?,
+            None => Vec::new(),
+        };
+        for profile in &custom_profiles {
+            printers.push(profile.printer()?);
+        }
         let resin_database = ResinDatabase::built_in().map_err(|error| error.to_string())?;
         let resins = resin_database.profiles().to_vec();
         let selected_printer = printers
@@ -150,6 +160,12 @@ impl LumisliceApp {
         let mut app = Self {
             language: Language::default(),
             printers,
+            custom_profiles,
+            custom_profiles_path,
+            custom_printer_draft: CustomPrinterProfile::default(),
+            show_custom_printer: false,
+            rotate_flyout_open: false,
+            out_of_bounds: Vec::new(),
             resins,
             vendors,
             selected_printer,
@@ -207,11 +223,17 @@ impl LumisliceApp {
         &self.printers[self.selected_printer]
     }
 
+    fn machine_profile(&self) -> lumislice_core::MachineProfile {
+        self.printer().machine_profile()
+    }
+
     fn reload_printer_profile(&mut self) {
         self.selected_resin = self
             .resins
             .iter()
             .position(|resin| resin.matches_printer(self.printer()));
+        self.orbit = viewport::Orbit::default();
+        self.rotate_flyout_open = false;
         self.reset_print_settings();
     }
 
@@ -254,6 +276,9 @@ impl LumisliceApp {
         self.layer_selection = LayerSelection::default();
         self.layer_texture = None;
         self.layer_texture_number = None;
+        self.out_of_bounds = self
+            .scene
+            .out_of_bounds_model_ids(self.machine_profile().build_volume_mm());
         self.invalidate_highlights();
     }
 
@@ -352,8 +377,9 @@ impl LumisliceApp {
     }
 
     fn fit_selected_to_plate(&mut self) {
-        let plate = [self.printer().display_mm_x, self.printer().display_mm_y];
-        let result = self.scene.fit_selected_to_plate(plate);
+        let result = self
+            .scene
+            .fit_selected_to_plate(self.machine_profile().build_volume_mm());
         self.finish_transform(result);
     }
 
@@ -375,11 +401,17 @@ impl LumisliceApp {
     }
 
     fn auto_arrange(&mut self) {
-        let plate = [self.printer().display_mm_x, self.printer().display_mm_y];
-        match self.scene.auto_arrange(plate) {
+        let plate = self.machine_profile().display_mm;
+        match self.scene.auto_arrange(plate.into()) {
             Ok(()) => self.invalidate_job(),
             Err(error) => self.set_error(error),
         }
+    }
+
+    fn slicing_out_of_bounds(&self) -> bool {
+        self.models_for_slicing()
+            .iter()
+            .any(|model| self.out_of_bounds.contains(&model.id))
     }
 
     fn command_enabled(&self, command: Command) -> bool {
@@ -395,12 +427,16 @@ impl LumisliceApp {
             | Command::Rotate
             | Command::Scale
             | Command::DropOnPlate
+            | Command::AutoOrient
+            | Command::Rotate90(_)
+            | Command::FitToPlate
             | Command::Hollow
             | Command::Supports => idle && has_active,
             Command::ManualSupports => idle && (has_active || self.manual_supports),
             Command::AutoArrange => idle && !self.scene.models().is_empty(),
             Command::Slice => {
                 idle && !self.models_for_slicing().is_empty()
+                    && !self.slicing_out_of_bounds()
                     && self.print_profile.settings().validate().is_ok()
             }
             Command::Export => {
@@ -434,6 +470,9 @@ impl LumisliceApp {
                 };
             }
             Command::DropOnPlate => self.drop_selected_on_plate(),
+            Command::AutoOrient => self.auto_orient_selected(),
+            Command::Rotate90(axis) => self.rotate_selected_90(axis),
+            Command::FitToPlate => self.fit_selected_to_plate(),
             Command::AutoArrange => self.auto_arrange(),
             Command::Hollow => self.start_mesh_operation(Operation::Hollow, ctx),
             Command::Supports => self.start_support_generation(ctx),
@@ -579,17 +618,22 @@ impl LumisliceApp {
         if models.is_empty() {
             return;
         }
+        if self.slicing_out_of_bounds() {
+            self.status = self.t(Text::SliceBlockedOutside).to_owned();
+            self.status_is_error = true;
+            return;
+        }
         if let Err(error) = self.print_profile.settings().validate() {
             self.set_error(error);
             return;
         }
-        let printer = self.printer().clone();
+        let machine = self.machine_profile();
         let settings = self.print_profile.settings().clone();
         let revision = self.revision;
         let (sender, receiver) = std::sync::mpsc::channel();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let result = match engine::slice_models(&models, &printer, &settings) {
+            let result = match engine::slice_models(&models, &machine, &settings) {
                 Ok(job) => WorkerResult::Sliced { job, revision },
                 Err(error) => WorkerResult::Failed { error },
             };
@@ -1510,6 +1554,138 @@ impl LumisliceApp {
         if previous_printer != self.selected_printer {
             self.reload_printer_profile();
         }
+        if theme::secondary_button(
+            ui,
+            self.t(Text::CustomPrinter),
+            self.busy.is_none(),
+            Some(egui::vec2(ui.available_width(), 26.0)),
+        )
+        .on_hover_text(self.t(Text::CustomPrinterHint))
+        .clicked()
+        {
+            self.custom_printer_draft = CustomPrinterProfile {
+                name: self.t(Text::CustomPrinter).to_owned(),
+                ..CustomPrinterProfile::default()
+            };
+            self.show_custom_printer = true;
+        }
+    }
+
+    fn save_custom_printer(&mut self) {
+        let mut profile = self.custom_printer_draft.clone();
+        let mut serial = self.custom_profiles.len() + 1;
+        loop {
+            profile.id = format!("custom-{serial}");
+            if !self.printers.iter().any(|printer| printer.id == profile.id) {
+                break;
+            }
+            serial += 1;
+        }
+        let printer = match profile.printer() {
+            Ok(printer) => printer,
+            Err(error) => {
+                self.set_error(error);
+                return;
+            }
+        };
+        let Some(path) = self.custom_profiles_path.clone() else {
+            self.set_error("The user configuration directory is unavailable".into());
+            return;
+        };
+        let mut profiles = self.custom_profiles.clone();
+        profiles.push(profile);
+        if let Err(error) = custom_printer::save(&path, &profiles) {
+            self.set_error(error);
+            return;
+        }
+        self.printers.push(printer);
+        self.custom_profiles = profiles;
+        self.selected_printer = self.printers.len() - 1;
+        if !self.vendors.iter().any(|vendor| vendor == "Custom") {
+            self.vendors.push("Custom".into());
+            self.vendors.sort();
+        }
+        self.show_custom_printer = false;
+        self.reload_printer_profile();
+        self.status = self.t(Text::CustomProfileSaved).to_owned();
+        self.status_is_error = false;
+    }
+
+    fn custom_printer_dialog(&mut self, ui: &mut egui::Ui) {
+        if !self.show_custom_printer {
+            return;
+        }
+        let mut open = self.show_custom_printer;
+        let mut draft = self.custom_printer_draft.clone();
+        let mut save = false;
+        egui::Window::new(self.t(Text::CustomPrinter))
+            .open(&mut open)
+            .resizable(false)
+            .collapsible(false)
+            .show(ui, |ui| {
+                layout::property_grid(ui, "custom-printer-grid", |ui| {
+                    ui.label(self.t(Text::PrinterName));
+                    ui.text_edit_singleline(&mut draft.name)
+                        .on_hover_text(self.t(Text::CustomPrinterHint));
+                    ui.end_row();
+                    ui.label(self.t(Text::BuildVolume));
+                    layout::property_cell(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            for (axis, label) in ["X", "Y", "Z"].into_iter().enumerate() {
+                                ui.add(
+                                    egui::DragValue::new(&mut draft.build_volume_mm[axis])
+                                        .prefix(label)
+                                        .range(1.0..=2000.0)
+                                        .speed(1.0)
+                                        .fixed_decimals(1),
+                                );
+                            }
+                        });
+                    });
+                    ui.end_row();
+                    ui.label(self.t(Text::Resolution));
+                    layout::property_cell(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            for (axis, label) in ["X", "Y"].into_iter().enumerate() {
+                                ui.add(
+                                    egui::DragValue::new(&mut draft.resolution[axis])
+                                        .prefix(label)
+                                        .range(1..=32768),
+                                );
+                            }
+                        });
+                    });
+                    ui.end_row();
+                    ui.label(self.t(Text::PixelSize));
+                    layout::property_cell(ui, |ui| {
+                        ui.add(
+                            egui::DragValue::new(&mut draft.pixel_size_um)
+                                .range(0.1..=1000.0)
+                                .speed(0.1)
+                                .fixed_decimals(1),
+                        )
+                        .on_hover_text(self.t(Text::CustomPrinterHint));
+                    });
+                    ui.end_row();
+                });
+                ui.add_space(8.0);
+                if theme::primary_button(
+                    ui,
+                    self.t(Text::SaveCustomPrinter),
+                    true,
+                    Some(egui::vec2(ui.available_width(), 28.0)),
+                )
+                .on_hover_text(self.t(Text::CustomPrinterHint))
+                .clicked()
+                {
+                    save = true;
+                }
+            });
+        self.show_custom_printer = open;
+        self.custom_printer_draft = draft;
+        if save {
+            self.save_custom_printer();
+        }
     }
 
     fn printer_controls(&mut self, ui: &mut egui::Ui) {
@@ -1608,10 +1784,11 @@ impl LumisliceApp {
         }
         let printer = self.printer();
         ui.label(format!(
-            "{}: {:.1} × {:.1}; {} × {} px",
-            self.t(Text::Plate),
+            "{}: {:.1} × {:.1} × {:.1}; {} × {} px",
+            self.t(Text::BuildVolume),
             printer.display_mm_x,
             printer.display_mm_y,
+            printer.build_height_mm,
             printer.resolution_x,
             printer.resolution_y
         ));
@@ -2062,64 +2239,71 @@ impl LumisliceApp {
         }
     }
 
-    fn layer_preview_view(&mut self, ui: &mut egui::Ui) {
+    fn layer_preview_view(&mut self, ui: &mut egui::Ui) -> egui::Rect {
+        let available = ui.available_size().max(egui::vec2(240.0, 240.0));
+        let (rect, _) = ui.allocate_exact_size(available, egui::Sense::hover());
+        ui.painter().rect_filled(rect, 6.0, theme::FIELD);
         let Some(job) = self.job.as_ref() else {
-            ui.centered_and_justified(|ui| {
-                ui.label(RichText::new(self.t(Text::NoLayerPreview)).color(theme::MUTED));
-            });
-            return;
+            ui.painter().text(
+                rect.center(),
+                egui::Align2::CENTER_CENTER,
+                self.t(Text::NoLayerPreview),
+                egui::TextStyle::Body.resolve(ui.style()),
+                theme::MUTED,
+            );
+            return rect;
         };
         let layer_count = job.layers.len();
         let Some(mut number) = self.layer_selection.number(layer_count) else {
-            ui.label(RichText::new(self.t(Text::NoLayerPreview)).color(theme::MUTED));
-            return;
+            return rect;
         };
         let max_layer = u32::try_from(layer_count).unwrap_or(u32::MAX);
-        let mut changed = false;
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(self.t(Text::LayerNumber)).color(theme::TEXT));
-            let slider_width = (ui.available_width() - 90.0).max(60.0);
-            changed |= ui
-                .add_sized(
-                    [slider_width, 24.0],
-                    egui::Slider::new(&mut number, 1..=max_layer).show_value(false),
+        let slider_rect =
+            egui::Rect::from_min_max(egui::pos2(rect.right() - 86.0, rect.top()), rect.max);
+        ui.scope_builder(
+            egui::UiBuilder::new()
+                .max_rect(slider_rect)
+                .layout(egui::Layout::top_down(egui::Align::Center)),
+            |ui| {
+                ui.add_space(12.0);
+                ui.label(RichText::new(self.t(Text::LayerNumber)).color(theme::TEXT));
+                ui.label(
+                    RichText::new(format!("{number}/{layer_count}"))
+                        .color(theme::TEXT)
+                        .strong(),
+                );
+                ui.add(
+                    egui::DragValue::new(&mut number)
+                        .range(1..=max_layer)
+                        .fixed_decimals(0),
                 )
-                .on_hover_text(self.t(Text::LayerPreviewHint))
-                .changed();
-            changed |= ui
-                .add(egui::DragValue::new(&mut number).range(1..=max_layer))
-                .on_hover_text(self.t(Text::LayerPreviewHint))
-                .changed();
-        });
-        if changed {
-            self.layer_selection.set_number(number, layer_count);
-        }
+                .on_hover_text(self.t(Text::LayerSliderHint));
+                let slider_height = (rect.height() - 160.0).max(80.0);
+                ui.spacing_mut().slider_width = slider_height;
+                ui.add_sized(
+                    [30.0, slider_height],
+                    egui::Slider::new(&mut number, 1..=max_layer)
+                        .vertical()
+                        .show_value(false),
+                )
+                .on_hover_text(self.t(Text::LayerSliderHint));
+                let index = number.saturating_sub(1) as usize;
+                ui.label(
+                    RichText::new(format!("Z {:.3} mm", job.layers[index].z_mm)).color(theme::TEXT),
+                );
+                ui.label(
+                    RichText::new(format!(
+                        "{} × {} px",
+                        job.layers[index].image.width, job.layers[index].image.height
+                    ))
+                    .color(theme::MUTED)
+                    .small(),
+                );
+            },
+        );
+        self.layer_selection.set_number(number, layer_count);
         let number = self.layer_selection.number(layer_count).unwrap_or(1);
         let index = self.layer_selection.index(layer_count).unwrap_or(0);
-        ui.horizontal(|ui| {
-            ui.label(
-                RichText::new(format!(
-                    "{} {number}/{layer_count}",
-                    self.t(Text::LayerNumber)
-                ))
-                .color(theme::TEXT)
-                .strong(),
-            );
-            ui.separator();
-            ui.label(
-                RichText::new(format!("Z: {:.3} mm", job.layers[index].z_mm)).color(theme::TEXT),
-            );
-            ui.separator();
-            ui.label(
-                RichText::new(format!(
-                    "{} × {} px",
-                    job.layers[index].image.width, job.layers[index].image.height
-                ))
-                .color(theme::MUTED),
-            );
-        });
-        ui.separator();
-
         if self.layer_texture_number != Some(number) {
             self.layer_texture =
                 crate::layer_preview::selected_layer(&job.layers, self.layer_selection)
@@ -2133,71 +2317,185 @@ impl LumisliceApp {
                     });
             self.layer_texture_number = Some(number);
         }
+        let image_area = layer_image_area(rect);
         if let Some(texture) = &self.layer_texture {
-            let available = ui.available_size().max(egui::vec2(120.0, 120.0));
-            let (rect, response) = ui.allocate_exact_size(available, egui::Sense::hover());
             let texture_size = texture.resolution_vec2();
-            let scale = (rect.width() / texture_size.x.max(1.0))
-                .min(rect.height() / texture_size.y.max(1.0));
-            let image_rect = egui::Rect::from_center_size(rect.center(), texture_size * scale);
-            ui.painter().rect_filled(rect, 6.0, theme::FIELD);
+            let scale = (image_area.width() / texture_size.x.max(1.0))
+                .min(image_area.height() / texture_size.y.max(1.0));
+            let image_rect =
+                egui::Rect::from_center_size(image_area.center(), texture_size * scale);
             ui.painter().image(
                 texture.id(),
                 image_rect,
                 egui::Rect::from_min_max(egui::Pos2::ZERO, egui::Pos2::new(1.0, 1.0)),
                 egui::Color32::WHITE,
             );
-            response.on_hover_text(self.t(Text::LayerPreviewHint));
         } else {
-            ui.label(RichText::new(self.t(Text::LayerImageInvalid)).color(theme::MUTED));
+            ui.painter().text(
+                image_area.center(),
+                egui::Align2::CENTER_CENTER,
+                self.t(Text::LayerImageInvalid),
+                egui::TextStyle::Body.resolve(ui.style()),
+                theme::MUTED,
+            );
+        }
+        ui.painter().text(
+            egui::pos2(image_area.left() + 12.0, image_area.bottom() - 12.0),
+            egui::Align2::LEFT_BOTTOM,
+            format!(
+                "{} {number}/{layer_count} · Z {:.3} mm",
+                self.t(Text::LayerNumber),
+                job.layers[index].z_mm
+            ),
+            egui::TextStyle::Body.resolve(ui.style()),
+            theme::TEXT,
+        );
+        rect
+    }
+
+    fn viewport_toolbar(&mut self, ui: &mut egui::Ui, viewport_rect: egui::Rect) {
+        let ctx = ui.ctx().clone();
+        let toolbar_rect = egui::Rect::from_min_size(
+            viewport_rect.left_top() + egui::vec2(10.0, 10.0),
+            egui::vec2(40.0, (viewport_rect.height() - 20.0).min(370.0)),
+        );
+        ui.scope_builder(
+            egui::UiBuilder::new()
+                .max_rect(toolbar_rect)
+                .layout(egui::Layout::top_down(egui::Align::Center)),
+            |ui| {
+                egui::Frame::NONE
+                    .fill(theme::PANEL)
+                    .stroke(egui::Stroke::new(1.0, theme::BORDER))
+                    .corner_radius(6.0)
+                    .inner_margin(egui::Margin::same(4))
+                    .show(ui, |ui| {
+                        ui.spacing_mut().item_spacing = egui::vec2(2.0, 2.0);
+                        for tool in VIEWPORT_TOOLS {
+                            let enabled = self.view_mode == ViewMode::Model
+                                && self.command_enabled(tool.command());
+                            let selected = match tool {
+                                ToolbarTool::Move => {
+                                    self.transform_mode == viewport::GizmoMode::Move
+                                }
+                                ToolbarTool::Rotate => {
+                                    self.transform_mode == viewport::GizmoMode::Rotate
+                                }
+                                ToolbarTool::Scale => {
+                                    self.transform_mode == viewport::GizmoMode::Scale
+                                }
+                                _ => false,
+                            };
+                            let response = self.viewport_tool_button(ui, tool, enabled, selected);
+                            if response.clicked() {
+                                if tool == ToolbarTool::Rotate90 {
+                                    self.rotate_flyout_open = !self.rotate_flyout_open;
+                                } else {
+                                    self.rotate_flyout_open = false;
+                                    self.execute_command(tool.command(), &ctx);
+                                }
+                            }
+                            if tool == ToolbarTool::Scale {
+                                ui.separator();
+                            }
+                        }
+                        ui.separator();
+                        for mode in [ViewMode::Model, ViewMode::Layers] {
+                            let enabled = mode == ViewMode::Model || self.job.is_some();
+                            let selected = self.view_mode == mode;
+                            let response = self.view_mode_button(ui, mode, enabled, selected);
+                            if response.clicked() && self.view_mode.select(mode, self.job.is_some())
+                            {
+                                self.rotate_flyout_open = false;
+                                if mode == ViewMode::Layers {
+                                    self.manual_supports = false;
+                                }
+                            }
+                        }
+                    });
+            },
+        );
+        if self.rotate_flyout_open && self.view_mode == ViewMode::Model {
+            let position = viewport_rect.left_top() + egui::vec2(54.0, 178.0);
+            egui::Area::new(egui::Id::unique("rotate-90-flyout"))
+                .order(egui::Order::Foreground)
+                .fixed_pos(position)
+                .show(&ctx, |ui| {
+                    egui::Frame::NONE
+                        .fill(theme::PANEL)
+                        .stroke(egui::Stroke::new(1.0, theme::PURPLE_LIGHT))
+                        .corner_radius(6.0)
+                        .inner_margin(egui::Margin::same(4))
+                        .show(ui, |ui| {
+                            for (axis, label) in
+                                ["X +90°", "Y +90°", "Z +90°"].into_iter().enumerate()
+                            {
+                                if theme::secondary_button(ui, label, true, None)
+                                    .on_hover_text(self.t(Text::Rotate90Hint))
+                                    .clicked()
+                                {
+                                    self.execute_command(Command::Rotate90(axis), &ctx);
+                                    self.rotate_flyout_open = false;
+                                }
+                            }
+                        });
+                });
         }
     }
 
-    fn transform_helpers(&mut self, ui: &mut egui::Ui) {
-        let enabled = self.scene.selected_model().is_some() && self.busy.is_none();
-        ui.horizontal_wrapped(|ui| {
-            if theme::secondary_button(
-                ui,
-                self.t(Text::DropOnPlate),
-                enabled,
-                Some(egui::vec2(0.0, 26.0)),
-            )
-            .on_hover_text(self.t(Text::DropOnPlateHint))
-            .clicked()
-            {
-                self.drop_selected_on_plate();
-            }
-            if theme::secondary_button(
-                ui,
-                self.t(Text::BestOrientation),
-                enabled,
-                Some(egui::vec2(0.0, 26.0)),
-            )
-            .on_hover_text(self.t(Text::BestOrientationHint))
-            .clicked()
-            {
-                self.auto_orient_selected();
-            }
-            for (axis, label) in ["X +90°", "Y +90°", "Z +90°"].into_iter().enumerate() {
-                if theme::secondary_button(ui, label, enabled, Some(egui::vec2(0.0, 26.0)))
-                    .on_hover_text(self.t(Text::Rotate90Hint))
-                    .clicked()
-                {
-                    self.rotate_selected_90(axis);
-                }
-            }
-            if theme::secondary_button(
-                ui,
-                self.t(Text::FitToPlate),
-                enabled,
-                Some(egui::vec2(0.0, 26.0)),
-            )
-            .on_hover_text(self.t(Text::FitToPlateHint))
-            .clicked()
-            {
-                self.fit_selected_to_plate();
-            }
-        });
+    fn viewport_tool_button(
+        &mut self,
+        ui: &mut egui::Ui,
+        tool: ToolbarTool,
+        enabled: bool,
+        selected: bool,
+    ) -> egui::Response {
+        let size = Some(egui::vec2(30.0, 30.0));
+        let response = if selected {
+            theme::selected_button(ui, "", enabled, size)
+        } else {
+            theme::secondary_button(ui, "", enabled, size)
+        };
+        let mut hint = format!("{}\n{}", self.t(tool.label()), self.t(tool.hint()));
+        if !tool.shortcut().is_empty() {
+            hint.push('\n');
+            hint.push_str(tool.shortcut());
+        }
+        let response = response.on_hover_text(hint);
+        let color = if enabled {
+            theme::TEXT
+        } else {
+            theme::DISABLED_TEXT
+        };
+        icons::paint(ui.painter(), tool, response.rect, color);
+        response
+    }
+
+    fn view_mode_button(
+        &mut self,
+        ui: &mut egui::Ui,
+        mode: ViewMode,
+        enabled: bool,
+        selected: bool,
+    ) -> egui::Response {
+        let size = Some(egui::vec2(30.0, 30.0));
+        let response = if selected {
+            theme::selected_button(ui, "", enabled, size)
+        } else {
+            theme::secondary_button(ui, "", enabled, size)
+        };
+        let (label, hint) = match mode {
+            ViewMode::Model => (Text::ModelView, Text::ViewportHint),
+            ViewMode::Layers => (Text::LayerPreview, Text::LayerPreviewHint),
+        };
+        let response = response.on_hover_text(format!("{}\n{}", self.t(label), self.t(hint)));
+        let color = if enabled {
+            theme::TEXT
+        } else {
+            theme::DISABLED_TEXT
+        };
+        icons::paint_mode(ui.painter(), mode, response.rect, color);
+        response
     }
 
     fn visible_printers(&self) -> Vec<usize> {
@@ -2255,8 +2553,20 @@ impl eframe::App for LumisliceApp {
                 };
                 ui.label(RichText::new(self.t(hint)).color(theme::MUTED).small());
                 ui.separator();
+                let warning_color = egui::Color32::from_rgb(255, 135, 125);
+                if !self.out_of_bounds.is_empty() {
+                    ui.label(
+                        RichText::new(format!(
+                            "{} · {}",
+                            self.t(Text::OutsideBuildVolume),
+                            self.t(Text::SliceBlockedOutside)
+                        ))
+                        .color(warning_color),
+                    );
+                    ui.separator();
+                }
                 let color = if self.status_is_error {
-                    egui::Color32::from_rgb(255, 135, 125)
+                    warning_color
                 } else {
                     theme::TEXT
                 };
@@ -2277,39 +2587,14 @@ impl eframe::App for LumisliceApp {
         });
         self.controls(ui);
         egui::CentralPanel::default().show(ui, |ui| {
-            let model_view = self.t(Text::ModelView);
-            let layer_preview = self.t(Text::LayerPreview);
-            let viewport_hint = self.t(Text::ViewportHint);
-            let preview_hint = self.t(Text::LayerPreviewHint);
-            let has_layers = self.job.is_some();
-            ui.horizontal(|ui| {
-                ui.selectable_value(
-                    &mut self.view_mode,
-                    ViewMode::Model,
-                    RichText::new(model_view).color(theme::TEXT),
-                )
-                .on_hover_text(viewport_hint);
-                ui.add_enabled_ui(has_layers, |ui| {
-                    ui.selectable_value(
-                        &mut self.view_mode,
-                        ViewMode::Layers,
-                        RichText::new(layer_preview).color(theme::TEXT),
-                    )
-                    .on_hover_text(preview_hint);
-                });
-            });
-            ui.separator();
-            match self.view_mode {
+            let viewport_rect = match self.view_mode {
                 ViewMode::Model => {
-                    if !self.manual_supports {
-                        self.transform_helpers(ui);
-                        ui.add_space(6.0);
-                    }
-                    let plate = [self.printer().display_mm_x, self.printer().display_mm_y];
+                    let machine = self.machine_profile();
                     let event = viewport::show(
                         ui,
                         &self.scene,
-                        plate,
+                        &machine,
+                        &self.out_of_bounds,
                         &self.overhang_highlights,
                         &mut self.orbit,
                         self.transform_mode,
@@ -2379,12 +2664,25 @@ impl eframe::App for LumisliceApp {
                             }
                         }
                     }
+                    event.rect
                 }
                 ViewMode::Layers => self.layer_preview_view(ui),
-            }
+            };
+            self.viewport_toolbar(ui, viewport_rect);
         });
+        self.custom_printer_dialog(ui);
         self.about(ui);
     }
+}
+
+fn layer_image_area(viewport: egui::Rect) -> egui::Rect {
+    egui::Rect::from_min_max(
+        viewport.min,
+        egui::pos2(
+            (viewport.right() - 86.0).max(viewport.left()),
+            viewport.bottom(),
+        ),
+    )
 }
 
 fn estimate_rows(
@@ -2554,6 +2852,15 @@ fn command_button(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn layer_image_keeps_full_height_beside_the_vertical_slider() {
+        let viewport = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 700.0));
+        let image = layer_image_area(viewport);
+        assert_eq!(image.width(), 814.0);
+        assert_eq!(image.height(), 700.0);
+        assert_eq!(image.bottom(), viewport.bottom());
+    }
 
     #[test]
     fn estimate_has_layer_count_bottle_cost_and_a_separate_support_volume_row() {

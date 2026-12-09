@@ -82,6 +82,7 @@ pub struct Printer {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct MachineProfile {
+    pub name: String,
     pub resolution: (u32, u32),
     pub display_mm: (f32, f32),
     pub build_height_mm: f32,
@@ -92,9 +93,23 @@ pub struct MachineProfile {
     pub defaults: PrinterDefaults,
 }
 
+impl MachineProfile {
+    pub fn build_volume_mm(&self) -> [f32; 3] {
+        [self.display_mm.0, self.display_mm.1, self.build_height_mm]
+    }
+
+    pub fn pixel_size_um(&self) -> [f32; 2] {
+        [
+            self.display_mm.0 * 1000.0 / self.resolution.0 as f32,
+            self.display_mm.1 * 1000.0 / self.resolution.1 as f32,
+        ]
+    }
+}
+
 impl Printer {
     pub fn machine_profile(&self) -> MachineProfile {
         MachineProfile {
+            name: self.full_name(),
             resolution: (self.resolution_x, self.resolution_y),
             display_mm: (self.display_mm_x, self.display_mm_y),
             build_height_mm: self.build_height_mm,

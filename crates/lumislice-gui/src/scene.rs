@@ -158,6 +158,22 @@ impl Scene {
         self.model(self.selected?)
     }
 
+    pub fn out_of_bounds_model_ids(&self, build_volume_mm: [f32; 3]) -> Vec<ModelId> {
+        self.models
+            .iter()
+            .filter(|model| {
+                let (lo, hi) = model.world_bounds();
+                (0..3).any(|axis| {
+                    !lo[axis].is_finite()
+                        || !hi[axis].is_finite()
+                        || lo[axis] < -BOUNDS_EPSILON_MM
+                        || hi[axis] > build_volume_mm[axis] + BOUNDS_EPSILON_MM
+                })
+            })
+            .map(|model| model.id)
+            .collect()
+    }
+
     pub fn model(&self, id: ModelId) -> Option<&SceneModel> {
         self.models.iter().find(|model| model.id == id)
     }
@@ -472,12 +488,12 @@ impl Scene {
         Ok(true)
     }
 
-    pub fn fit_selected_to_plate(&mut self, plate: [f32; 2]) -> Result<bool, String> {
+    pub fn fit_selected_to_plate(&mut self, build_volume_mm: [f32; 3]) -> Result<bool, String> {
         let Some(model) = self.selected_model() else {
             return Ok(false);
         };
         let id = model.id;
-        let transform = fit_to_plate(&model.mesh, model.transform, plate)?;
+        let transform = fit_to_plate(&model.mesh, model.transform, build_volume_mm)?;
         self.set_transform(id, transform)?;
         Ok(true)
     }
@@ -644,15 +660,19 @@ impl Scene {
     }
 }
 
-fn fit_to_plate(mesh: &Mesh, original: Transform, plate: [f32; 2]) -> Result<Transform, String> {
-    if !plate
+fn fit_to_plate(
+    mesh: &Mesh,
+    original: Transform,
+    build_volume_mm: [f32; 3],
+) -> Result<Transform, String> {
+    if !build_volume_mm
         .iter()
         .all(|dimension| dimension.is_finite() && *dimension > LAYOUT_MARGIN_MM * 2.0)
     {
-        return Err("The build plate is too small".into());
+        return Err("The build volume is too small".into());
     }
     let (lo, hi) = bounds_for_transform(mesh, original);
-    let size = [hi[0] - lo[0], hi[1] - lo[1]];
+    let size = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
     if !size
         .iter()
         .all(|dimension| dimension.is_finite() && *dimension >= 0.0)
@@ -660,10 +680,11 @@ fn fit_to_plate(mesh: &Mesh, original: Transform, plate: [f32; 2]) -> Result<Tra
         return Err("The model has invalid bounds".into());
     }
     let available = [
-        plate[0] - LAYOUT_MARGIN_MM * 2.0,
-        plate[1] - LAYOUT_MARGIN_MM * 2.0,
+        build_volume_mm[0] - LAYOUT_MARGIN_MM * 2.0,
+        build_volume_mm[1] - LAYOUT_MARGIN_MM * 2.0,
+        build_volume_mm[2],
     ];
-    let scale_factor = (0..2)
+    let scale_factor = (0..3)
         .filter(|axis| size[*axis] > BOUNDS_EPSILON_MM)
         .map(|axis| available[axis] / size[axis])
         .fold(f32::INFINITY, f32::min);
@@ -678,8 +699,8 @@ fn fit_to_plate(mesh: &Mesh, original: Transform, plate: [f32; 2]) -> Result<Tra
     }
     transform.validate()?;
     let (fitted_lo, fitted_hi) = bounds_for_transform(mesh, transform);
-    transform.position[0] += plate[0] * 0.5 - (fitted_lo[0] + fitted_hi[0]) * 0.5;
-    transform.position[1] += plate[1] * 0.5 - (fitted_lo[1] + fitted_hi[1]) * 0.5;
+    transform.position[0] += build_volume_mm[0] * 0.5 - (fitted_lo[0] + fitted_hi[0]) * 0.5;
+    transform.position[1] += build_volume_mm[1] * 0.5 - (fitted_lo[1] + fitted_hi[1]) * 0.5;
     transform.position[2] -= fitted_lo[2];
     Ok(transform)
 }
@@ -1060,7 +1081,7 @@ mod tests {
         transform.scale_percent = [200.0, 100.0, 50.0];
         transform.position[2] = 8.0;
         scene.set_transform(id, transform).unwrap();
-        assert!(scene.fit_selected_to_plate([12.0, 14.0]).unwrap());
+        assert!(scene.fit_selected_to_plate([12.0, 14.0, 20.0]).unwrap());
         let model = scene.selected_model().unwrap();
         assert_eq!(model.transform.scale_percent, [80.0, 40.0, 20.0]);
         let (lo, hi) = model.world_bounds();
@@ -1068,6 +1089,27 @@ mod tests {
         assert_vec3_near(hi, [10.0, 9.0, 2.0]);
         assert!(scene.undo());
         assert_eq!(scene.selected_model().unwrap().transform, transform);
+    }
+
+    #[test]
+    fn out_of_bounds_detection_covers_xyz_and_fit_repairs_excess_height() {
+        let mut scene = Scene::default();
+        let id = add_cube(&mut scene, "Cube");
+        let volume = [100.0, 100.0, 8.0];
+        assert!(scene
+            .out_of_bounds_model_ids([100.0, 100.0, 20.0])
+            .is_empty());
+
+        let mut transform = scene.selected_model().unwrap().transform;
+        transform.position = [-5.0, 50.0, 30.0];
+        scene.set_transform(id, transform).unwrap();
+        assert_eq!(scene.out_of_bounds_model_ids(volume), vec![id]);
+
+        assert!(scene.fit_selected_to_plate(volume).unwrap());
+        let model = scene.selected_model().unwrap();
+        assert_eq!(model.transform.scale_percent, [80.0; 3]);
+        assert_vec3_near(model.world_bounds().1, [54.0, 54.0, 8.0]);
+        assert!(scene.out_of_bounds_model_ids(volume).is_empty());
     }
 
     #[test]

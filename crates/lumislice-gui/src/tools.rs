@@ -1,5 +1,23 @@
 use crate::i18n::Text;
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ViewMode {
+    #[default]
+    Model,
+    Layers,
+}
+
+impl ViewMode {
+    pub fn select(&mut self, requested: Self, has_layers: bool) -> bool {
+        if requested == Self::Layers && !has_layers {
+            return false;
+        }
+        let changed = *self != requested;
+        *self = requested;
+        changed
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
     Open,
@@ -12,6 +30,9 @@ pub enum Command {
     Rotate,
     Scale,
     DropOnPlate,
+    AutoOrient,
+    Rotate90(usize),
+    FitToPlate,
     AutoArrange,
     Hollow,
     Supports,
@@ -32,6 +53,9 @@ pub enum ToolbarTool {
     Rotate,
     Scale,
     DropOnPlate,
+    AutoOrient,
+    Rotate90,
+    FitToPlate,
     AutoArrange,
     Hollow,
     Supports,
@@ -51,6 +75,9 @@ impl ToolbarTool {
             Self::Rotate => Command::Rotate,
             Self::Scale => Command::Scale,
             Self::DropOnPlate => Command::DropOnPlate,
+            Self::AutoOrient => Command::AutoOrient,
+            Self::Rotate90 => Command::Rotate90(2),
+            Self::FitToPlate => Command::FitToPlate,
             Self::AutoArrange => Command::AutoArrange,
             Self::Hollow => Command::Hollow,
             Self::Supports => Command::Supports,
@@ -70,6 +97,9 @@ impl ToolbarTool {
             Self::Rotate => Text::Rotate,
             Self::Scale => Text::Scale,
             Self::DropOnPlate => Text::DropOnPlate,
+            Self::AutoOrient => Text::BestOrientation,
+            Self::Rotate90 => Text::Rotate90,
+            Self::FitToPlate => Text::FitToPlate,
             Self::AutoArrange => Text::AutoArrange,
             Self::Hollow => Text::Hollow,
             Self::Supports => Text::Supports,
@@ -89,6 +119,9 @@ impl ToolbarTool {
             Self::Rotate => Text::RotateToolHint,
             Self::Scale => Text::ScaleToolHint,
             Self::DropOnPlate => Text::DropOnPlateHint,
+            Self::AutoOrient => Text::BestOrientationHint,
+            Self::Rotate90 => Text::Rotate90Hint,
+            Self::FitToPlate => Text::FitToPlateHint,
             Self::AutoArrange => Text::AutoArrangeHint,
             Self::Hollow => Text::HollowHint,
             Self::Supports => Text::SupportsHint,
@@ -108,6 +141,7 @@ impl ToolbarTool {
             Self::Rotate => "R",
             Self::Scale => "S",
             Self::DropOnPlate => "B",
+            Self::AutoOrient | Self::Rotate90 | Self::FitToPlate => "",
             Self::AutoArrange => "A",
             Self::Hollow => "H",
             Self::Supports => "T",
@@ -120,13 +154,6 @@ impl ToolbarTool {
 
 const FILE_TOOLS: &[ToolbarTool] = &[ToolbarTool::Open, ToolbarTool::SaveProject];
 const HISTORY_TOOLS: &[ToolbarTool] = &[ToolbarTool::Undo, ToolbarTool::Redo];
-const TRANSFORM_TOOLS: &[ToolbarTool] = &[
-    ToolbarTool::Move,
-    ToolbarTool::Rotate,
-    ToolbarTool::Scale,
-    ToolbarTool::DropOnPlate,
-    ToolbarTool::AutoArrange,
-];
 const MESH_TOOLS: &[ToolbarTool] = &[
     ToolbarTool::Hollow,
     ToolbarTool::Supports,
@@ -134,14 +161,19 @@ const MESH_TOOLS: &[ToolbarTool] = &[
 ];
 const OUTPUT_TOOLS: &[ToolbarTool] = &[ToolbarTool::Slice, ToolbarTool::Export];
 
-pub const TOOLBAR_GROUPS: [&[ToolbarTool]; 5] = [
-    FILE_TOOLS,
-    HISTORY_TOOLS,
-    TRANSFORM_TOOLS,
-    MESH_TOOLS,
-    OUTPUT_TOOLS,
+pub const TOOLBAR_GROUPS: [&[ToolbarTool]; 4] =
+    [FILE_TOOLS, HISTORY_TOOLS, MESH_TOOLS, OUTPUT_TOOLS];
+pub const TOOLBAR_GROUP_SIZES: [usize; 4] = [2, 2, 3, 2];
+pub const VIEWPORT_TOOLS: [ToolbarTool; 8] = [
+    ToolbarTool::Move,
+    ToolbarTool::Rotate,
+    ToolbarTool::Scale,
+    ToolbarTool::DropOnPlate,
+    ToolbarTool::AutoOrient,
+    ToolbarTool::Rotate90,
+    ToolbarTool::FitToPlate,
+    ToolbarTool::AutoArrange,
 ];
-pub const TOOLBAR_GROUP_SIZES: [usize; 5] = [2, 2, 5, 3, 2];
 
 #[cfg(test)]
 mod tests {
@@ -149,13 +181,27 @@ mod tests {
     use crate::i18n::Language;
 
     #[test]
-    fn every_toolbar_icon_has_localized_tooltip_and_shortcut() {
-        for tool in TOOLBAR_GROUPS.into_iter().flatten() {
+    fn every_toolbar_icon_has_a_localized_tooltip() {
+        for tool in TOOLBAR_GROUPS
+            .into_iter()
+            .flatten()
+            .chain(VIEWPORT_TOOLS.iter())
+        {
             for language in [Language::Russian, Language::English] {
                 assert!(!tool.label().get(language).is_empty());
                 assert!(!tool.hint().get(language).is_empty());
             }
-            assert!(!tool.shortcut().is_empty());
         }
+    }
+
+    #[test]
+    fn view_mode_switch_allows_layers_only_after_slicing() {
+        let mut mode = ViewMode::Model;
+        assert!(!mode.select(ViewMode::Layers, false));
+        assert_eq!(mode, ViewMode::Model);
+        assert!(mode.select(ViewMode::Layers, true));
+        assert_eq!(mode, ViewMode::Layers);
+        assert!(mode.select(ViewMode::Model, true));
+        assert_eq!(mode, ViewMode::Model);
     }
 }

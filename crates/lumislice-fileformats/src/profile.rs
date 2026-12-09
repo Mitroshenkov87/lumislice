@@ -12,6 +12,7 @@ pub fn read_machine_profile(data: &[u8]) -> Result<MachineProfile> {
                 &ctb_encrypted::EncryptionMaterial::uvtools_compatible(),
             )?;
             Ok(MachineProfile {
+                name: "Imported printer".into(),
                 resolution: job.resolution,
                 display_mm: job.display_mm,
                 build_height_mm: job.machine_z_mm,
@@ -42,6 +43,7 @@ pub fn read_machine_profile(data: &[u8]) -> Result<MachineProfile> {
 fn read_ctb(data: &[u8]) -> Result<MachineProfile> {
     require_header(data)?;
     Ok(MachineProfile {
+        name: "Imported printer".into(),
         resolution: (u32_at(data, 0x34)?, u32_at(data, 0x38)?),
         display_mm: (f32_at(data, 0x08)?, f32_at(data, 0x0C)?),
         build_height_mm: f32_at(data, 0x10)?,
@@ -56,6 +58,7 @@ fn read_ctb(data: &[u8]) -> Result<MachineProfile> {
 fn read_cbddlp(data: &[u8]) -> Result<MachineProfile> {
     require_header(data)?;
     Ok(MachineProfile {
+        name: "Imported printer".into(),
         resolution: (u32_at(data, 0x30)?, u32_at(data, 0x34)?),
         display_mm: (f32_at(data, 0x08)?, f32_at(data, 0x0C)?),
         build_height_mm: f32_at(data, 0x10)?,

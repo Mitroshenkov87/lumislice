@@ -1,5 +1,5 @@
 use crate::scene::SceneModel;
-use lumislice_core::{Layer, PrintJob, Printer};
+use lumislice_core::{Layer, MachineProfile, PrintJob, Printer};
 use lumislice_fileformats::{anycubic, cbddlp, ctb, ctb_encrypted};
 use lumislice_slice::{rasterize, slice_at_z, Mesh};
 use std::path::Path;
@@ -53,7 +53,7 @@ impl OutputFormat {
 
 pub fn slice_models(
     models: &[SceneModel],
-    printer: &Printer,
+    machine: &MachineProfile,
     settings: &crate::print_settings::PrintSettings,
 ) -> Result<PrintJob, String> {
     settings.validate()?;
@@ -85,13 +85,10 @@ pub fn slice_models(
     };
     let mesh = Mesh { tris: triangles };
     let (lo, hi) = mesh.bounds();
-    if lo[0] < -BOUNDS_EPSILON_MM
-        || lo[1] < -BOUNDS_EPSILON_MM
-        || lo[2] < -BOUNDS_EPSILON_MM
-        || hi[0] > printer.display_mm_x + BOUNDS_EPSILON_MM
-        || hi[1] > printer.display_mm_y + BOUNDS_EPSILON_MM
-        || hi[2] > printer.build_height_mm + BOUNDS_EPSILON_MM
-    {
+    let build_volume = machine.build_volume_mm();
+    if (0..3).any(|axis| {
+        lo[axis] < -BOUNDS_EPSILON_MM || hi[axis] > build_volume[axis] + BOUNDS_EPSILON_MM
+    }) {
         return Err("A model exceeds the selected printer's build volume".into());
     }
     let layer_count = (hi[2] / settings.layer_height_mm).ceil();
@@ -102,8 +99,8 @@ pub fn slice_models(
     let bottom = settings.bottom_params();
     let normal = settings.normal_params();
     let px_per_mm = [
-        printer.resolution_x as f32 / printer.display_mm_x,
-        printer.resolution_y as f32 / printer.display_mm_y,
+        machine.resolution.0 as f32 / machine.display_mm.0,
+        machine.resolution.1 as f32 / machine.display_mm.1,
     ];
     let mut support_pixels = 0_u64;
     let mut layers = Vec::with_capacity(layer_count as usize);
@@ -112,11 +109,11 @@ pub fn slice_models(
         let z_bottom = (index - 1) as f32 * settings.layer_height_mm;
         let z_middle = (z_bottom + z_top) * 0.5;
         let segments = slice_at_z(&mesh, z_middle);
-        let image = rasterize_with_settings(&segments, printer, px_per_mm, settings);
+        let image = rasterize_with_settings(&segments, machine, px_per_mm, settings);
         if has_supports {
             let model_segments = slice_at_z(&model_mesh, z_middle);
             let model_image =
-                rasterize_with_settings(&model_segments, printer, px_per_mm, settings);
+                rasterize_with_settings(&model_segments, machine, px_per_mm, settings);
             support_pixels += image.nonzero().saturating_sub(model_image.nonzero());
         }
         layers.push(Layer {
@@ -125,8 +122,8 @@ pub fn slice_models(
             params: settings.params_for_layer(index),
         });
     }
-    let pixel_area_mm2 = f64::from(printer.display_mm_x) * f64::from(printer.display_mm_y)
-        / (f64::from(printer.resolution_x) * f64::from(printer.resolution_y));
+    let pixel_area_mm2 = f64::from(machine.display_mm.0) * f64::from(machine.display_mm.1)
+        / (f64::from(machine.resolution.0) * f64::from(machine.resolution.1));
     let support_volume_ml =
         pixel_area_mm2 * support_pixels as f64 * f64::from(settings.layer_height_mm) / 1000.0;
     let modified_timestamp_minutes = SystemTime::now()
@@ -135,10 +132,10 @@ pub fn slice_models(
         .as_secs()
         / 60;
     Ok(PrintJob {
-        machine_name: printer.full_name(),
-        resolution: (printer.resolution_x, printer.resolution_y),
-        display_mm: (printer.display_mm_x, printer.display_mm_y),
-        machine_z_mm: printer.build_height_mm,
+        machine_name: machine.name.clone(),
+        resolution: machine.resolution,
+        display_mm: machine.display_mm,
+        machine_z_mm: machine.build_height_mm,
         layer_height_mm: settings.layer_height_mm,
         bottom_layers: settings.bottom_layers,
         bottom,
@@ -157,27 +154,27 @@ pub fn slice_models(
 
 fn rasterize_with_settings(
     segments: &[lumislice_slice::Seg],
-    printer: &Printer,
+    machine: &MachineProfile,
     px_per_mm: [f32; 2],
     settings: &crate::print_settings::PrintSettings,
 ) -> lumislice_core::LayerImage {
     let mut image = if settings.anti_alias_level == 1 {
         rasterize(
             segments,
-            printer.resolution_x,
-            printer.resolution_y,
+            machine.resolution.0,
+            machine.resolution.1,
             [0.0, 0.0],
             px_per_mm,
         )
     } else {
         let samples = [-0.25, 0.25];
-        let mut accumulated = vec![0_u16; (printer.resolution_x * printer.resolution_y) as usize];
+        let mut accumulated = vec![0_u16; (machine.resolution.0 * machine.resolution.1) as usize];
         for x_offset in samples {
             for y_offset in samples {
                 let sample = rasterize(
                     segments,
-                    printer.resolution_x,
-                    printer.resolution_y,
+                    machine.resolution.0,
+                    machine.resolution.1,
                     [x_offset / px_per_mm[0], y_offset / px_per_mm[1]],
                     px_per_mm,
                 );
@@ -187,8 +184,8 @@ fn rasterize_with_settings(
             }
         }
         lumislice_core::LayerImage {
-            width: printer.resolution_x,
-            height: printer.resolution_y,
+            width: machine.resolution.0,
+            height: machine.resolution.1,
             pixels: accumulated.into_iter().map(|sum| (sum / 4) as u8).collect(),
         }
     };
@@ -308,7 +305,7 @@ mod tests {
         scene
             .auto_arrange([printer.display_mm_x, printer.display_mm_y])
             .unwrap();
-        let job = slice_models(scene.models(), &printer, &settings).unwrap();
+        let job = slice_models(scene.models(), &printer.machine_profile(), &settings).unwrap();
         assert_eq!(job.layers.len(), 40);
         assert_eq!(job.resolution, (64, 64));
         assert!(job.layers.iter().all(|layer| layer.image.nonzero() > 0));
@@ -345,7 +342,7 @@ mod tests {
             cube(),
             [printer.display_mm_x, printer.display_mm_y],
         );
-        let job = slice_models(scene.models(), &printer, &settings).unwrap();
+        let job = slice_models(scene.models(), &printer.machine_profile(), &settings).unwrap();
         assert_eq!(job.layer_height_mm, 0.25);
         assert_eq!(job.bottom_layers, 2);
         assert_eq!(job.transition_layers, 2);
@@ -406,7 +403,44 @@ mod tests {
         let mut transform = scene.selected_model().unwrap().transform;
         transform.position[0] = -20.0;
         scene.set_transform(id, transform).unwrap();
-        assert!(slice_models(scene.models(), &printer, &settings).is_err());
+        assert!(slice_models(scene.models(), &printer.machine_profile(), &settings).is_err());
+    }
+
+    #[test]
+    fn view_geometry_and_sliced_output_share_xyz_and_resolution() {
+        let printer = small_printer();
+        let machine = printer.machine_profile();
+        let view = crate::viewport::ViewGeometry::from(&machine);
+        let settings = crate::print_settings::PrintSettings::from_profiles(&printer, None);
+        let mut scene = Scene::default();
+        scene.add_model(
+            "Cube".into(),
+            None,
+            cube(),
+            [printer.display_mm_x, printer.display_mm_y],
+        );
+        let job = slice_models(scene.models(), &machine, &settings).unwrap();
+
+        assert_eq!(view.plate, [job.display_mm.0, job.display_mm.1]);
+        assert_eq!(view.build_height_mm, job.machine_z_mm);
+        assert_eq!(view.resolution, job.resolution);
+        assert!(job
+            .layers
+            .iter()
+            .all(|layer| (layer.image.width, layer.image.height) == view.resolution));
+    }
+
+    #[test]
+    fn slicing_rejects_geometry_above_the_build_volume() {
+        let printer = small_printer();
+        let machine = printer.machine_profile();
+        let settings = crate::print_settings::PrintSettings::from_profiles(&printer, None);
+        let mut scene = Scene::default();
+        let id = scene.add_model("Cube".into(), None, cube(), machine.display_mm.into());
+        let mut transform = scene.selected_model().unwrap().transform;
+        transform.position[2] = machine.build_height_mm;
+        scene.set_transform(id, transform).unwrap();
+        assert!(slice_models(scene.models(), &machine, &settings).is_err());
     }
 
     #[test]
@@ -424,7 +458,8 @@ mod tests {
         let mut transform = scene.selected_model().unwrap().transform;
         transform.position[2] = 5.0;
         scene.set_transform(id, transform).unwrap();
-        let unsupported = slice_models(scene.models(), &printer, &settings).unwrap();
+        let unsupported =
+            slice_models(scene.models(), &printer.machine_profile(), &settings).unwrap();
         assert_eq!(unsupported.layers[2].image.nonzero(), 0);
         assert_eq!(unsupported.support_volume_ml, 0.0);
 
@@ -434,7 +469,8 @@ mod tests {
         };
         scene.regenerate_auto_supports(id, vec![contact], SupportLevel::Medium);
         scene.add_support(id, [8.0, 8.0, 0.0], SupportLevel::Heavy);
-        let supported = slice_models(scene.models(), &printer, &settings).unwrap();
+        let supported =
+            slice_models(scene.models(), &printer.machine_profile(), &settings).unwrap();
         let pixels_near = |x_mm: f32, y_mm: f32| {
             let x = (x_mm / printer.display_mm_x * printer.resolution_x as f32) as i32;
             let y = (y_mm / printer.display_mm_y * printer.resolution_y as f32) as i32;

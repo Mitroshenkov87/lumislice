@@ -1,4 +1,4 @@
-use crate::tools::ToolbarTool;
+use crate::tools::{ToolbarTool, ViewMode};
 use eframe::egui;
 
 pub fn paint(
@@ -98,7 +98,7 @@ pub fn paint(
                 &[[0.74, 0.36], [0.88, 0.5], [0.74, 0.64]],
             );
         }
-        ToolbarTool::Rotate => {
+        ToolbarTool::Rotate | ToolbarTool::Rotate90 => {
             lines(
                 painter,
                 rect,
@@ -147,6 +147,47 @@ pub fn paint(
                 rect,
                 stroke,
                 &[[0.52, 0.72], [0.28, 0.72], [0.28, 0.46]],
+            );
+        }
+        ToolbarTool::AutoOrient => {
+            lines(
+                painter,
+                rect,
+                stroke,
+                &[[0.5, 0.1], [0.9, 0.8], [0.1, 0.8], [0.5, 0.1]],
+            );
+            line(painter, rect, stroke, [0.5, 0.28], [0.5, 0.65]);
+            lines(
+                painter,
+                rect,
+                stroke,
+                &[[0.35, 0.45], [0.5, 0.28], [0.65, 0.45]],
+            );
+        }
+        ToolbarTool::FitToPlate => {
+            lines(
+                painter,
+                rect,
+                stroke,
+                &[[0.12, 0.4], [0.12, 0.12], [0.4, 0.12]],
+            );
+            lines(
+                painter,
+                rect,
+                stroke,
+                &[[0.88, 0.6], [0.88, 0.88], [0.6, 0.88]],
+            );
+            lines(
+                painter,
+                rect,
+                stroke,
+                &[
+                    [0.28, 0.28],
+                    [0.72, 0.28],
+                    [0.72, 0.72],
+                    [0.28, 0.72],
+                    [0.28, 0.28],
+                ],
             );
         }
         ToolbarTool::DropOnPlate => {
@@ -228,6 +269,55 @@ pub fn paint(
                 stroke,
                 &[[0.15, 0.58], [0.15, 0.86], [0.85, 0.86], [0.85, 0.58]],
             );
+        }
+    }
+}
+
+pub fn paint_mode(
+    painter: &egui::Painter,
+    mode: ViewMode,
+    button_rect: egui::Rect,
+    color: egui::Color32,
+) {
+    let rect = egui::Rect::from_center_size(button_rect.center(), egui::vec2(20.0, 20.0));
+    let stroke = egui::Stroke::new(1.6, color);
+    match mode {
+        ViewMode::Model => {
+            lines(
+                painter,
+                rect,
+                stroke,
+                &[[0.5, 0.1], [0.88, 0.3], [0.5, 0.5], [0.12, 0.3], [0.5, 0.1]],
+            );
+            lines(
+                painter,
+                rect,
+                stroke,
+                &[
+                    [0.12, 0.3],
+                    [0.12, 0.7],
+                    [0.5, 0.9],
+                    [0.88, 0.7],
+                    [0.88, 0.3],
+                ],
+            );
+            line(painter, rect, stroke, [0.5, 0.5], [0.5, 0.9]);
+        }
+        ViewMode::Layers => {
+            for y in [0.25, 0.5, 0.75] {
+                lines(
+                    painter,
+                    rect,
+                    stroke,
+                    &[
+                        [0.12, y],
+                        [0.5, y - 0.12],
+                        [0.88, y],
+                        [0.5, y + 0.12],
+                        [0.12, y],
+                    ],
+                );
+            }
         }
     }
 }

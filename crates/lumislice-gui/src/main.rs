@@ -1,6 +1,7 @@
 mod analysis;
 mod app;
 mod branding;
+mod custom_printer;
 mod engine;
 mod i18n;
 mod icons;

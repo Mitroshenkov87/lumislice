@@ -1371,9 +1371,11 @@ dependencies = [
  "lumislice-slice",
  "lumislice-supports",
  "rfd",
+ "serde",
  "stl_io",
  "threemf",
  "tobj",
+ "toml",
  "wgpu",
 ]
 

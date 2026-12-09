@@ -7,7 +7,7 @@ pub const STATUS_HEIGHT: f32 = 24.0;
 pub const RIGHT_PANEL_WIDTH: f32 = 320.0;
 pub const COLLAPSED_PANEL_WIDTH: f32 = 36.0;
 pub const TOOL_BUTTON_SIZE: egui::Vec2 = egui::Vec2::new(30.0, 26.0);
-pub const TOOLBAR_GROUP_COUNT: usize = 5;
+pub const TOOLBAR_GROUP_COUNT: usize = 4;
 
 const TOOL_SPACING: f32 = 2.0;
 const GROUP_SEPARATOR_WIDTH: f32 = 11.0;
@@ -182,15 +182,15 @@ mod tests {
 
     #[test]
     fn toolbar_fits_at_1280_and_uses_overflow_when_narrow() {
-        let groups = [2, 2, 5, 3, 2];
+        let groups = [2, 2, 3, 2];
         assert_eq!(
             visible_toolbar_groups(1280.0, groups),
             [true; TOOLBAR_GROUP_COUNT]
         );
-        let narrow = visible_toolbar_groups(420.0, groups);
+        let narrow = visible_toolbar_groups(240.0, groups);
         assert!(narrow.iter().any(|visible| !visible));
         let width = groups_width(groups, narrow) + OVERFLOW_BUTTON_WIDTH;
-        assert!(width <= 420.0, "toolbar width {width} exceeds 420");
+        assert!(width <= 240.0, "toolbar width {width} exceeds 240");
     }
 
     #[test]

@@ -3,6 +3,7 @@ use crate::scene::{ModelId, Scene, SceneModel, SceneSupport, SupportId, SupportO
 use crate::theme;
 use eframe::egui::{self, PaintCallbackInfo};
 use eframe::egui_wgpu::{self, wgpu};
+use lumislice_core::MachineProfile;
 use lumislice_supports::SupportProfile;
 use std::num::NonZeroU64;
 use std::sync::Arc;
@@ -53,14 +54,29 @@ pub struct SupportSurfaceEdit {
     pub position: [f32; 3],
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug)]
 pub struct ViewportEvent {
+    pub rect: egui::Rect,
     pub selected: Option<ModelId>,
     pub transform: Option<TransformEdit>,
     pub support_added: Option<SupportSurfaceEdit>,
     pub support_removed: Option<SupportSelection>,
     pub support_moved: Option<SupportSurfaceEdit>,
     pub support_selected: Option<SupportSelection>,
+}
+
+impl Default for ViewportEvent {
+    fn default() -> Self {
+        Self {
+            rect: egui::Rect::from_min_size(egui::Pos2::ZERO, egui::Vec2::ZERO),
+            selected: None,
+            transform: None,
+            support_added: None,
+            support_removed: None,
+            support_moved: None,
+            support_selected: None,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -206,11 +222,29 @@ pub fn initialize(cc: &eframe::CreationContext<'_>) {
         });
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ViewGeometry {
+    pub plate: [f32; 2],
+    pub build_height_mm: f32,
+    pub resolution: (u32, u32),
+}
+
+impl From<&MachineProfile> for ViewGeometry {
+    fn from(profile: &MachineProfile) -> Self {
+        Self {
+            plate: [profile.display_mm.0, profile.display_mm.1],
+            build_height_mm: profile.build_height_mm,
+            resolution: profile.resolution,
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn show(
     ui: &mut egui::Ui,
     scene: &Scene,
-    plate: [f32; 2],
+    machine: &MachineProfile,
+    out_of_bounds: &[ModelId],
     highlights: &Arc<HighlightMap>,
     orbit: &mut Orbit,
     mode: GizmoMode,
@@ -218,10 +252,17 @@ pub fn show(
     manual_supports: bool,
     selected_support: Option<SupportSelection>,
 ) -> ViewportEvent {
+    let geometry = ViewGeometry::from(machine);
     let available = ui.available_size().max(egui::vec2(240.0, 240.0));
     let (rect, response) = ui.allocate_exact_size(available, egui::Sense::click_and_drag());
     let aspect = rect.width() / rect.height().max(1.0);
-    let previous_camera = Camera::new(plate, scene.models(), *orbit, aspect);
+    let previous_camera = Camera::new(
+        geometry.plate,
+        geometry.build_height_mm,
+        scene.models(),
+        *orbit,
+        aspect,
+    );
     let drag = response.drag_motion();
     if response.dragged_by(egui::PointerButton::Secondary) {
         orbit.yaw += drag.x * 0.008;
@@ -237,9 +278,18 @@ pub fn show(
             ),
         );
     }
-    let camera = Camera::new(plate, scene.models(), *orbit, aspect);
+    let camera = Camera::new(
+        geometry.plate,
+        geometry.build_height_mm,
+        scene.models(),
+        *orbit,
+        aspect,
+    );
     let modifiers = ui.input(|input| input.modifiers);
-    let mut event = ViewportEvent::default();
+    let mut event = ViewportEvent {
+        rect,
+        ..ViewportEvent::default()
+    };
 
     if response.hovered() {
         let scroll = ui.input(|input| input.smooth_scroll_delta.y);
@@ -262,7 +312,13 @@ pub fn show(
         }
     }
 
-    let camera = Camera::new(plate, scene.models(), *orbit, aspect);
+    let camera = Camera::new(
+        geometry.plate,
+        geometry.build_height_mm,
+        scene.models(),
+        *orbit,
+        aspect,
+    );
     let pointer_over_selected = response
         .hover_pos()
         .and_then(|position| pick_model(scene.models(), &camera, rect, position))
@@ -359,7 +415,9 @@ pub fn show(
             models: scene.models().to_vec(),
             selected: scene.selected(),
             selected_support,
-            plate,
+            plate: geometry.plate,
+            build_height_mm: geometry.build_height_mm,
+            out_of_bounds: out_of_bounds.to_vec(),
             highlights: Arc::clone(highlights),
             orbit: *orbit,
             aspect,
@@ -384,6 +442,8 @@ struct ViewportCallback {
     selected: Option<ModelId>,
     selected_support: Option<SupportSelection>,
     plate: [f32; 2],
+    build_height_mm: f32,
+    out_of_bounds: Vec<ModelId>,
     highlights: Arc<HighlightMap>,
     orbit: Orbit,
     aspect: f32,
@@ -399,7 +459,13 @@ impl egui_wgpu::CallbackTrait for ViewportCallback {
         _egui_encoder: &mut wgpu::CommandEncoder,
         resources: &mut egui_wgpu::CallbackResources,
     ) -> Vec<wgpu::CommandBuffer> {
-        let camera = Camera::new(self.plate, &self.models, self.orbit, self.aspect);
+        let camera = Camera::new(
+            self.plate,
+            self.build_height_mm,
+            &self.models,
+            self.orbit,
+            self.aspect,
+        );
         if let Some(viewport) = resources.get::<ViewportResources>() {
             queue.write_buffer(
                 &viewport.camera_buffer,
@@ -409,8 +475,10 @@ impl egui_wgpu::CallbackTrait for ViewportCallback {
         }
         let vertices = build_vertices(
             self.plate,
+            self.build_height_mm,
             &self.models,
             self.selected,
+            &self.out_of_bounds,
             &self.highlights,
             &camera,
             self.show_supports,
@@ -461,17 +529,19 @@ struct Camera {
 }
 
 impl Camera {
-    fn new(plate: [f32; 2], models: &[SceneModel], orbit: Orbit, aspect: f32) -> Self {
-        let model_height = models
-            .iter()
-            .map(|model| model.world_bounds().1[2])
-            .fold(0.0_f32, f32::max);
-        let scene_size = plate[0].max(plate[1]).max(model_height * 1.5);
+    fn new(
+        plate: [f32; 2],
+        build_height_mm: f32,
+        _models: &[SceneModel],
+        orbit: Orbit,
+        aspect: f32,
+    ) -> Self {
+        let scene_size = plate[0].max(plate[1]).max(build_height_mm);
         let target = add(
-            [plate[0] * 0.5, plate[1] * 0.5, model_height * 0.15],
+            [plate[0] * 0.5, plate[1] * 0.5, build_height_mm * 0.35],
             orbit.pan,
         );
-        let distance = scene_size * 1.75 / orbit.zoom;
+        let distance = scene_size * 2.1 / orbit.zoom;
         let eye = add(
             target,
             [
@@ -1077,69 +1147,167 @@ fn ray_aabb(origin: [f32; 3], direction: [f32; 3], lo: [f32; 3], hi: [f32; 3]) -
     (far >= 0.0).then_some(near.max(0.0))
 }
 
-fn build_vertices(
-    plate: [f32; 2],
-    models: &[SceneModel],
-    selected: Option<ModelId>,
-    highlights: &HighlightMap,
-    camera: &Camera,
-    show_supports: bool,
-    selected_support: Option<SupportSelection>,
-) -> Vec<Vertex> {
-    let mut vertices = Vec::new();
+fn push_build_volume(vertices: &mut Vec<Vertex>, plate: [f32; 2], height: f32) {
     push_quad(
-        &mut vertices,
+        vertices,
         [0.0, 0.0, -0.08],
         [plate[0], 0.0, -0.08],
         [plate[0], plate[1], -0.08],
         [0.0, plate[1], -0.08],
         [0.10, 0.035, 0.13, 1.0],
     );
-    let divisions = 20;
-    let line_width = plate[0].max(plate[1]) / 700.0;
-    for index in 0..=divisions {
-        let x = plate[0] * index as f32 / divisions as f32;
-        let y = plate[1] * index as f32 / divisions as f32;
-        let color = if index == 0 || index == divisions {
-            [0.45, 0.25, 0.52, 1.0]
-        } else {
-            [0.30, 0.13, 0.34, 1.0]
-        };
-        push_quad(
-            &mut vertices,
-            [x - line_width, 0.0, -0.04],
-            [x + line_width, 0.0, -0.04],
-            [x + line_width, plate[1], -0.04],
-            [x - line_width, plate[1], -0.04],
-            color,
+    let line_width = plate[0].max(plate[1]) / 900.0;
+    let grid_color = [0.30, 0.13, 0.34, 1.0];
+    for index in 1..=(plate[0] / 10.0).ceil() as u32 {
+        let x = index as f32 * 10.0;
+        if x < plate[0] {
+            push_world_line(
+                vertices,
+                [x, 0.0, -0.03],
+                [x, plate[1], -0.03],
+                line_width,
+                grid_color,
+            );
+        }
+    }
+    for index in 1..=(plate[1] / 10.0).ceil() as u32 {
+        let y = index as f32 * 10.0;
+        if y < plate[1] {
+            push_world_line(
+                vertices,
+                [0.0, y, -0.02],
+                [plate[0], y, -0.02],
+                line_width,
+                grid_color,
+            );
+        }
+    }
+    let bottom = [
+        [0.0, 0.0, 0.0],
+        [plate[0], 0.0, 0.0],
+        [plate[0], plate[1], 0.0],
+        [0.0, plate[1], 0.0],
+    ];
+    for (index, start) in bottom.iter().enumerate() {
+        let end = bottom[(index + 1) % bottom.len()];
+        push_world_line(
+            vertices,
+            *start,
+            end,
+            line_width * 1.6,
+            [0.58, 0.32, 0.68, 1.0],
         );
-        push_quad(
-            &mut vertices,
-            [0.0, y - line_width, -0.03],
-            [plate[0], y - line_width, -0.03],
-            [plate[0], y + line_width, -0.03],
-            [0.0, y + line_width, -0.03],
-            color,
+        let top = [start[0], start[1], height];
+        push_world_line(
+            vertices,
+            *start,
+            top,
+            line_width * 1.4,
+            [0.42, 0.24, 0.52, 1.0],
+        );
+        push_world_line(
+            vertices,
+            top,
+            [end[0], end[1], height],
+            line_width * 1.4,
+            [0.42, 0.24, 0.52, 1.0],
         );
     }
+    let marker = 10.0_f32.min(plate[0] * 0.2).min(plate[1] * 0.2);
+    push_world_line(
+        vertices,
+        [0.0; 3],
+        [marker, 0.0, 0.0],
+        line_width * 3.0,
+        [0.9, 0.2, 0.2, 1.0],
+    );
+    push_world_line(
+        vertices,
+        [0.0; 3],
+        [0.0, marker, 0.0],
+        line_width * 3.0,
+        [0.3, 0.8, 0.4, 1.0],
+    );
+    push_world_line(
+        vertices,
+        [0.0; 3],
+        [0.0, 0.0, marker],
+        line_width * 3.0,
+        [0.3, 0.55, 0.95, 1.0],
+    );
+    let center_x = plate[0] * 0.5;
+    push_quad(
+        vertices,
+        [center_x - marker * 0.25, 0.0, 0.02],
+        [center_x + marker * 0.25, 0.0, 0.02],
+        [center_x, marker * 0.45, 0.02],
+        [center_x, 0.0, 0.02],
+        [0.95, 0.7, 0.2, 1.0],
+    );
+}
+
+fn push_world_line(
+    vertices: &mut Vec<Vertex>,
+    start: [f32; 3],
+    end: [f32; 3],
+    width: f32,
+    color: [f32; 4],
+) {
+    let direction = normalize(sub(end, start));
+    let mut side = cross(direction, [0.0, 0.0, 1.0]);
+    if dot(side, side) <= f32::EPSILON {
+        side = cross(direction, [0.0, 1.0, 0.0]);
+    }
+    let offset = scale(normalize(side), width);
+    push_quad(
+        vertices,
+        sub(start, offset),
+        add(start, offset),
+        add(end, offset),
+        sub(end, offset),
+        color,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_vertices(
+    plate: [f32; 2],
+    build_height_mm: f32,
+    models: &[SceneModel],
+    selected: Option<ModelId>,
+    out_of_bounds: &[ModelId],
+    highlights: &HighlightMap,
+    camera: &Camera,
+    show_supports: bool,
+    selected_support: Option<SupportSelection>,
+) -> Vec<Vertex> {
+    let mut vertices = Vec::new();
+    push_build_volume(&mut vertices, plate, build_height_mm);
     let mut triangles = Vec::new();
     for model in models {
-        let base_color = if selected == Some(model.id) {
+        let outside = out_of_bounds.contains(&model.id);
+        let base_color = if outside {
+            [0.95, 0.08, 0.12, 1.0]
+        } else if selected == Some(model.id) {
             [0.78, 0.61, 0.88, 1.0]
         } else {
             [0.48, 0.27, 0.66, 1.0]
         };
         let world_mesh = model.world_mesh();
         for (index, triangle) in world_mesh.tris.iter().enumerate() {
-            let color = match highlights
-                .get(&model.id)
-                .and_then(|faces| faces.get(index))
-                .copied()
-                .unwrap_or_default()
-            {
-                FaceHighlight::None => base_color,
-                FaceHighlight::Overhang => [1.0, 0.32, 0.08, 1.0],
-                FaceHighlight::Island => [1.0, 0.08, 0.18, 1.0],
+            let color = if outside {
+                base_color
+            } else {
+                match highlights
+                    .get(&model.id)
+                    .and_then(|faces| faces.get(index))
+                    .copied()
+                    .unwrap_or_default()
+                {
+                    FaceHighlight::None => base_color,
+                    FaceHighlight::Overhang => [1.0, 0.32, 0.08, 1.0],
+                    FaceHighlight::Island => [1.0, 0.08, 0.18, 1.0],
+                }
             };
             push_render_triangle(&mut triangles, camera, *triangle, color);
         }
