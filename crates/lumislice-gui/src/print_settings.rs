@@ -9,6 +9,8 @@ pub const MAX_SPEED_MM_MIN: f32 = 10_000.0;
 pub const MAX_LIGHT_OFF_DELAY_S: f32 = 600.0;
 pub const MAX_ANTI_ALIAS_LEVEL: u32 = 16;
 pub const MAX_BLUR_LEVEL: u32 = 16;
+pub const DEFAULT_RESIN_BOTTLE_VOLUME_ML: f32 = 1000.0;
+pub const DEFAULT_RESIN_CURRENCY: &str = "USD";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PrintSettings {
@@ -27,7 +29,9 @@ pub struct PrintSettings {
     pub anti_alias_level: u32,
     pub blur_level: u32,
     pub resin_density_g_ml: f32,
-    pub resin_cost_per_kg: f32,
+    pub resin_bottle_price: f32,
+    pub resin_bottle_volume_ml: f32,
+    pub resin_currency: String,
 }
 
 impl PrintSettings {
@@ -53,6 +57,14 @@ impl PrintSettings {
             .map(|profile| profile.retract_speed_mm_min)
             .or(defaults.default_retract_speed_mm_min)
             .unwrap_or(150.0);
+        let resin_density_g_ml = resin
+            .map(|profile| profile.resin_density_g_ml)
+            .or(defaults.default_resin_density_g_ml)
+            .unwrap_or(1.1);
+        let resin_cost_per_kg = resin
+            .map(|profile| profile.resin_cost_per_kg)
+            .or(defaults.default_resin_cost_per_kg)
+            .unwrap_or(30.0);
         Self {
             layer_height_mm: defaults.default_layer_height_mm.unwrap_or(0.05),
             exposure_s,
@@ -74,16 +86,19 @@ impl PrintSettings {
             light_off_delay_s: defaults.default_light_off_delay_s.unwrap_or(0.5),
             anti_alias_level: 1,
             blur_level: 0,
-            // TODO(block E): replace fallback material properties with a named default resin profile.
-            resin_density_g_ml: resin
-                .map(|profile| profile.resin_density_g_ml)
-                .or(defaults.default_resin_density_g_ml)
-                .unwrap_or(1.1),
-            resin_cost_per_kg: resin
-                .map(|profile| profile.resin_cost_per_kg)
-                .or(defaults.default_resin_cost_per_kg)
-                .unwrap_or(30.0),
+            resin_density_g_ml,
+            resin_bottle_price: resin_cost_per_kg * resin_density_g_ml,
+            resin_bottle_volume_ml: DEFAULT_RESIN_BOTTLE_VOLUME_ML,
+            resin_currency: DEFAULT_RESIN_CURRENCY.to_owned(),
         }
+    }
+
+    pub fn resin_cost_per_kg(&self) -> f32 {
+        self.resin_bottle_price * 1000.0 / (self.resin_bottle_volume_ml * self.resin_density_g_ml)
+    }
+
+    pub fn resin_cost(&self, volume_ml: f64) -> f64 {
+        volume_ml * f64::from(self.resin_bottle_price) / f64::from(self.resin_bottle_volume_ml)
     }
 
     pub fn normal_params(&self) -> LayerParams {
@@ -174,7 +189,22 @@ impl PrintSettings {
             return Err(format!("blur level must be at most {MAX_BLUR_LEVEL}"));
         }
         validate_float("resin density", self.resin_density_g_ml, f32::EPSILON, 10.0)?;
-        validate_float("resin cost", self.resin_cost_per_kg, 0.0, 1_000_000.0)
+        validate_float(
+            "resin bottle price",
+            self.resin_bottle_price,
+            0.0,
+            1_000_000.0,
+        )?;
+        validate_float(
+            "resin bottle volume",
+            self.resin_bottle_volume_ml,
+            f32::EPSILON,
+            1_000_000.0,
+        )?;
+        if self.resin_currency.trim().is_empty() {
+            return Err("resin currency must not be empty".into());
+        }
+        Ok(())
     }
 }
 
@@ -246,7 +276,33 @@ mod tests {
             settings.bottom_retract_speed_mm_min,
             resin.bottom_retract_speed_mm_min
         );
+        assert_eq!(settings.resin_density_g_ml, resin.resin_density_g_ml);
+        assert_eq!(
+            settings.resin_bottle_price,
+            resin.resin_cost_per_kg * resin.resin_density_g_ml
+        );
+        assert_eq!(
+            settings.resin_bottle_volume_ml,
+            DEFAULT_RESIN_BOTTLE_VOLUME_ML
+        );
+        assert_eq!(settings.resin_currency, DEFAULT_RESIN_CURRENCY);
         assert!(settings.validate().is_ok());
+    }
+
+    #[test]
+    fn bottle_price_and_volume_determine_resin_cost() {
+        let (printer, resin) = profiles();
+        let mut settings = PrintSettings::from_profiles(&printer, Some(&resin));
+        settings.resin_density_g_ml = 1.2;
+        settings.resin_bottle_price = 90.0;
+        settings.resin_bottle_volume_ml = 750.0;
+        settings.resin_currency = "EUR".into();
+
+        assert!((settings.resin_cost_per_kg() - 100.0).abs() < 0.0001);
+        assert!((settings.resin_cost(250.0) - 30.0).abs() < 0.000_000_001);
+        assert!(settings.validate().is_ok());
+        settings.resin_bottle_volume_ml = 0.0;
+        assert!(settings.validate().is_err());
     }
 
     #[test]

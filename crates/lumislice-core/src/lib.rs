@@ -95,6 +95,7 @@ pub struct PrintJob {
     pub blur_level: u32,
     pub resin_density_g_ml: f32,
     pub resin_cost_per_kg: f32,
+    pub support_volume_ml: f64,
     pub modified_timestamp_minutes: u32,
     pub layers: Vec<Layer>,
 }

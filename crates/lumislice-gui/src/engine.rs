@@ -60,9 +60,12 @@ pub fn slice_models(
     if models.is_empty() {
         return Err("There are no models to slice".into());
     }
+    let mut model_triangles = Vec::new();
     let mut triangles = Vec::new();
+    let mut has_supports = false;
     for model in models {
         let world_mesh = model.world_mesh();
+        model_triangles.extend(world_mesh.tris.iter().copied());
         let supports: Vec<_> = model
             .world_supports()
             .into_iter()
@@ -71,11 +74,15 @@ pub fn slice_models(
                 level: support.level,
             })
             .collect();
+        has_supports |= !supports.is_empty();
         let world_mesh =
             lumislice_supports::add_support_points_on_platform(&world_mesh, &supports, 0.0)
                 .map_err(|error| error.to_string())?;
         triangles.extend(world_mesh.tris);
     }
+    let model_mesh = Mesh {
+        tris: model_triangles,
+    };
     let mesh = Mesh { tris: triangles };
     let (lo, hi) = mesh.bounds();
     if lo[0] < -BOUNDS_EPSILON_MM
@@ -98,18 +105,30 @@ pub fn slice_models(
         printer.resolution_x as f32 / printer.display_mm_x,
         printer.resolution_y as f32 / printer.display_mm_y,
     ];
+    let mut support_pixels = 0_u64;
     let mut layers = Vec::with_capacity(layer_count as usize);
     for index in 1..=layer_count {
         let z_top = (index as f32 * settings.layer_height_mm).min(hi[2]);
         let z_bottom = (index - 1) as f32 * settings.layer_height_mm;
-        let segments = slice_at_z(&mesh, (z_bottom + z_top) * 0.5);
+        let z_middle = (z_bottom + z_top) * 0.5;
+        let segments = slice_at_z(&mesh, z_middle);
         let image = rasterize_with_settings(&segments, printer, px_per_mm, settings);
+        if has_supports {
+            let model_segments = slice_at_z(&model_mesh, z_middle);
+            let model_image =
+                rasterize_with_settings(&model_segments, printer, px_per_mm, settings);
+            support_pixels += image.nonzero().saturating_sub(model_image.nonzero());
+        }
         layers.push(Layer {
             image,
             z_mm: z_top,
             params: settings.params_for_layer(index),
         });
     }
+    let pixel_area_mm2 = f64::from(printer.display_mm_x) * f64::from(printer.display_mm_y)
+        / (f64::from(printer.resolution_x) * f64::from(printer.resolution_y));
+    let support_volume_ml =
+        pixel_area_mm2 * support_pixels as f64 * f64::from(settings.layer_height_mm) / 1000.0;
     let modified_timestamp_minutes = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|error| error.to_string())?
@@ -128,7 +147,8 @@ pub fn slice_models(
         anti_alias_level: settings.anti_alias_level,
         blur_level: settings.blur_level,
         resin_density_g_ml: settings.resin_density_g_ml,
-        resin_cost_per_kg: settings.resin_cost_per_kg,
+        resin_cost_per_kg: settings.resin_cost_per_kg(),
+        support_volume_ml,
         modified_timestamp_minutes: u32::try_from(modified_timestamp_minutes)
             .map_err(|_| "The current timestamp is out of range".to_owned())?,
         layers,
@@ -406,6 +426,7 @@ mod tests {
         scene.set_transform(id, transform).unwrap();
         let unsupported = slice_models(scene.models(), &printer, &settings).unwrap();
         assert_eq!(unsupported.layers[2].image.nonzero(), 0);
+        assert_eq!(unsupported.support_volume_ml, 0.0);
 
         let contact = lumislice_supports::ContactPoint {
             position: [2.0, 2.0, 0.0],
@@ -434,6 +455,10 @@ mod tests {
         };
         assert!(pixels_near(12.0, 12.0) > 0, "auto support is missing");
         assert!(pixels_near(18.0, 18.0) > 0, "manual support is missing");
+        assert!(supported.support_volume_ml > 0.0);
+        let estimate = lumislice_core::PrintEstimate::from_job(&supported);
+        assert_eq!(estimate.support_volume_ml, supported.support_volume_ml);
+        assert!(estimate.support_volume_ml < estimate.resin_volume_ml);
     }
 
     #[test]

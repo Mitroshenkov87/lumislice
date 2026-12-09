@@ -17,9 +17,6 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-// TODO(block E): read the currency from resin/printer profiles when they provide it.
-const RESIN_CURRENCY: &str = "USD";
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Operation {
     Hollow,
@@ -216,8 +213,6 @@ impl LumisliceApp {
             .iter()
             .position(|resin| resin.matches_printer(self.printer()));
         self.reset_print_settings();
-        self.estimate_job = None;
-        self.estimate = None;
     }
 
     fn reset_print_settings(&mut self) {
@@ -238,7 +233,7 @@ impl LumisliceApp {
             job.normal = settings.normal_params();
             job.transition_layers = settings.transition_layers;
             job.resin_density_g_ml = settings.resin_density_g_ml;
-            job.resin_cost_per_kg = settings.resin_cost_per_kg;
+            job.resin_cost_per_kg = settings.resin_cost_per_kg();
             for (index, layer) in job.layers.iter_mut().enumerate() {
                 let number = u32::try_from(index + 1).unwrap_or(u32::MAX);
                 layer.params = settings.params_for_layer(number);
@@ -768,13 +763,7 @@ impl LumisliceApp {
             WorkerResult::Sliced { job, revision } => {
                 if revision == self.revision {
                     let estimate = PrintEstimate::from_job(&job);
-                    self.status = format!(
-                        "{}: {} · {} · {:.2} мл",
-                        self.t(Text::SliceDone),
-                        job.layers.len(),
-                        format_duration(estimate.print_time_s, self.language),
-                        estimate.resin_volume_ml
-                    );
+                    self.status = self.t(Text::SliceDone).to_owned();
                     self.status_is_error = false;
                     self.layer_selection = LayerSelection::default();
                     self.layer_texture = None;
@@ -1194,24 +1183,9 @@ impl LumisliceApp {
             return;
         };
         layout::property_grid(ui, "estimate-grid", |ui| {
-            for (label, value) in [
-                (
-                    self.t(Text::PrintTime),
-                    format_duration(estimate.print_time_s, self.language),
-                ),
-                (
-                    self.t(Text::ResinVolume),
-                    format!("{:.2} мл", estimate.resin_volume_ml),
-                ),
-                (
-                    self.t(Text::ResinWeight),
-                    format!("{:.2} г", estimate.resin_weight_g),
-                ),
-                (
-                    self.t(Text::ResinCost),
-                    format!("{:.2} {RESIN_CURRENCY}", estimate.resin_cost),
-                ),
-            ] {
+            for (label, value) in
+                estimate_rows(&estimate, self.print_profile.settings(), self.language)
+            {
                 ui.label(label);
                 layout::property_cell(ui, |ui| {
                     ui.label(RichText::new(value).color(theme::TEXT));
@@ -1743,6 +1717,41 @@ impl LumisliceApp {
                     0..=crate::print_settings::MAX_BLUR_LEVEL,
                     self.t(Text::BlurLevelHint),
                 );
+                float_print_field(
+                    ui,
+                    self.t(Text::ResinBottlePrice),
+                    &mut settings.resin_bottle_price,
+                    0.0..=1_000_000.0,
+                    1.0,
+                    2,
+                    self.t(Text::ResinBottlePrice),
+                );
+                float_print_field(
+                    ui,
+                    self.t(Text::ResinBottleVolume),
+                    &mut settings.resin_bottle_volume_ml,
+                    f32::EPSILON..=1_000_000.0,
+                    10.0,
+                    1,
+                    self.t(Text::ResinBottleVolume),
+                );
+                float_print_field(
+                    ui,
+                    self.t(Text::ResinDensity),
+                    &mut settings.resin_density_g_ml,
+                    f32::EPSILON..=10.0,
+                    0.01,
+                    3,
+                    self.t(Text::ResinDensity),
+                );
+                ui.label(RichText::new(self.t(Text::ResinCurrency)).color(theme::TEXT));
+                layout::property_cell(ui, |ui| {
+                    ui.add(
+                        egui::TextEdit::singleline(&mut settings.resin_currency)
+                            .desired_width(64.0),
+                    );
+                });
+                ui.end_row();
             });
             if theme::secondary_button(ui, self.t(Text::ResetPrintSettings), true, None)
                 .on_hover_text(self.t(Text::ResetPrintSettingsHint))
@@ -2252,6 +2261,18 @@ impl eframe::App for LumisliceApp {
                     theme::TEXT
                 };
                 ui.label(RichText::new(&self.status).color(color));
+                if let Some(estimate) = self.estimate {
+                    ui.separator();
+                    ui.label(
+                        RichText::new(compact_estimate(
+                            &estimate,
+                            self.print_profile.settings(),
+                            self.language,
+                        ))
+                        .color(theme::TEXT)
+                        .small(),
+                    );
+                }
             });
         });
         self.controls(ui);
@@ -2366,6 +2387,64 @@ impl eframe::App for LumisliceApp {
     }
 }
 
+fn estimate_rows(
+    estimate: &PrintEstimate,
+    settings: &PrintSettings,
+    language: Language,
+) -> Vec<(&'static str, String)> {
+    let (volume_unit, weight_unit) = match language {
+        Language::Russian => ("мл", "г"),
+        Language::English => ("ml", "g"),
+    };
+    vec![
+        (
+            Text::PrintTime.get(language),
+            format_duration(estimate.print_time_s, language),
+        ),
+        (Text::Layers.get(language), estimate.layer_count.to_string()),
+        (
+            Text::ResinVolume.get(language),
+            format!("{:.2} {volume_unit}", estimate.resin_volume_ml),
+        ),
+        (
+            Text::ResinWeight.get(language),
+            format!("{:.2} {weight_unit}", estimate.resin_weight_g),
+        ),
+        (
+            Text::ResinCost.get(language),
+            format!(
+                "{:.2} {}",
+                settings.resin_cost(estimate.resin_volume_ml),
+                settings.resin_currency
+            ),
+        ),
+        (
+            Text::SupportVolume.get(language),
+            format!("{:.2} {volume_unit}", estimate.support_volume_ml),
+        ),
+    ]
+}
+
+fn compact_estimate(
+    estimate: &PrintEstimate,
+    settings: &PrintSettings,
+    language: Language,
+) -> String {
+    let volume_unit = match language {
+        Language::Russian => "мл",
+        Language::English => "ml",
+    };
+    format!(
+        "{}: {} · {} · {:.2} {volume_unit} · {:.2} {}",
+        Text::Layers.get(language),
+        estimate.layer_count,
+        format_duration(estimate.print_time_s, language),
+        estimate.resin_volume_ml,
+        settings.resin_cost(estimate.resin_volume_ml),
+        settings.resin_currency
+    )
+}
+
 fn format_duration(seconds: f64, language: Language) -> String {
     let total_seconds = seconds.max(0.0).round() as u64;
     let hours = total_seconds / 3600;
@@ -2459,12 +2538,10 @@ fn command_button(
     } else {
         theme::secondary_button(ui, text, enabled, Some(min_size))
     };
-    let color = if !enabled {
-        theme::DISABLED_TEXT
-    } else if primary {
-        theme::BACKGROUND
-    } else {
+    let color = if enabled {
         theme::TEXT
+    } else {
+        theme::DISABLED_TEXT
     };
     let icon_rect = egui::Rect::from_center_size(
         egui::pos2(response.rect.left() + 17.0, response.rect.center().y),
@@ -2472,4 +2549,42 @@ fn command_button(
     );
     icons::paint(ui.painter(), tool, icon_rect, color);
     response
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn estimate_has_layer_count_bottle_cost_and_a_separate_support_volume_row() {
+        let printers = PrinterDatabase::built_in().unwrap();
+        let printer = printers.get("elegoo-mars-3-pro").unwrap();
+        let mut settings = PrintSettings::from_profiles(printer, None);
+        settings.resin_density_g_ml = 1.2;
+        settings.resin_bottle_price = 90.0;
+        settings.resin_bottle_volume_ml = 750.0;
+        settings.resin_currency = "EUR".into();
+        let estimate = PrintEstimate {
+            print_time_s: 65.0,
+            layer_count: 40,
+            resin_volume_ml: 250.0,
+            support_volume_ml: 25.0,
+            resin_weight_g: 300.0,
+            resin_cost: 999.0,
+        };
+
+        let rows = estimate_rows(&estimate, &settings, Language::Russian);
+        assert_eq!(rows.len(), 6);
+        assert_eq!(rows[0].0, "Время печати");
+        assert_eq!(rows[1], ("Количество слоёв", "40".into()));
+        assert_eq!(rows[2], ("Объём смолы", "250.00 мл".into()));
+        assert_eq!(rows[3], ("Вес", "300.00 г".into()));
+        assert_eq!(rows[4], ("Стоимость", "30.00 EUR".into()));
+        assert_eq!(rows[5], ("Объём поддержек", "25.00 мл".into()));
+
+        let compact = compact_estimate(&estimate, &settings, Language::Russian);
+        assert!(compact.contains("40"));
+        assert!(compact.contains("250.00 мл"));
+        assert!(compact.contains("30.00 EUR"));
+    }
 }

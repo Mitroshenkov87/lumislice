@@ -595,6 +595,7 @@ pub fn read(data: &[u8], material: &EncryptionMaterial) -> Result<PrintJob> {
         blur_level: 0,
         resin_density_g_ml,
         resin_cost_per_kg,
+        support_volume_ml: 0.0,
         modified_timestamp_minutes: u32_at(&settings, 0xAC)?,
         layers,
     })
@@ -661,6 +662,7 @@ mod tests {
             blur_level: 0,
             resin_density_g_ml: 1.1,
             resin_cost_per_kg: 30.0,
+            support_volume_ml: 0.0,
             modified_timestamp_minutes: 1_234_567,
             layers,
         }

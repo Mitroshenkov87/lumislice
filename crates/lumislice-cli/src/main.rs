@@ -280,6 +280,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         blur_level: 0,
         resin_density_g_ml: config.resin_density_g_ml,
         resin_cost_per_kg: config.resin_cost_per_kg,
+        support_volume_ml: 0.0,
         modified_timestamp_minutes: unix_timestamp_minutes()?,
         layers,
     };

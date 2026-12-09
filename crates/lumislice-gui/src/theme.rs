@@ -8,8 +8,9 @@ pub const PANEL: Color32 = Color32::from_rgb(0x2A, 0x12, 0x33);
 pub const FIELD: Color32 = Color32::from_rgb(0x12, 0x0A, 0x18);
 pub const BORDER: Color32 = Color32::from_rgb(0x53, 0x35, 0x60);
 pub const GOLD: Color32 = Color32::from_rgb(0xF2, 0xB2, 0x33);
-pub const GOLD_LIGHT: Color32 = Color32::from_rgb(0xFF, 0xD1, 0x66);
+#[cfg(test)]
 pub const GOLD_DARK: Color32 = Color32::from_rgb(0xD9, 0x92, 0x1C);
+pub const PRIMARY_FILL: Color32 = Color32::from_rgb(0x6E, 0x3A, 0x93);
 pub const TEXT: Color32 = Color32::from_rgb(0xF1, 0xEA, 0xDC);
 pub const MUTED: Color32 = Color32::from_rgb(0xC9, 0xB9, 0xD0);
 pub const DISABLED_TEXT: Color32 = Color32::from_rgb(0xB9, 0xA9, 0xC4);
@@ -106,6 +107,11 @@ pub fn primary_button(
     enabled: bool,
     min_size: Option<Vec2>,
 ) -> Response {
+    let text = if enabled {
+        egui::RichText::new(text).color(TEXT).strong()
+    } else {
+        egui::RichText::new(text).color(DISABLED_TEXT)
+    };
     styled_button(ui, text, enabled, min_size, ButtonKind::Primary)
 }
 
@@ -142,20 +148,14 @@ fn styled_button(
 }
 
 fn apply_primary_button_style(visuals: &mut egui::Visuals) {
-    set_state(&mut visuals.widgets.inactive, GOLD, BACKGROUND, GOLD_DARK);
-    set_state(
+    for state in [
+        &mut visuals.widgets.inactive,
         &mut visuals.widgets.hovered,
-        GOLD_LIGHT,
-        BACKGROUND,
-        GOLD_DARK,
-    );
-    set_state(
         &mut visuals.widgets.active,
-        GOLD_DARK,
-        BACKGROUND,
-        GOLD_DARK,
-    );
-    set_state(&mut visuals.widgets.open, GOLD, BACKGROUND, GOLD_DARK);
+        &mut visuals.widgets.open,
+    ] {
+        set_state(state, PRIMARY_FILL, TEXT, GOLD);
+    }
 }
 
 fn apply_selected_button_style(visuals: &mut egui::Visuals) {
@@ -209,54 +209,96 @@ mod tests {
         (foreground.max(background) + 0.05) / (foreground.min(background) + 0.05)
     }
 
-    #[test]
-    fn key_color_pairs_meet_wcag_contrast_targets() {
-        for background in [FIELD, PANEL, PANEL_ALT, BORDER, PURPLE_DARK] {
-            let ratio = contrast(TEXT, background);
-            assert!(
-                ratio >= 4.5,
-                "ivory contrast {ratio:.2} is below 4.5 on {background:?}"
-            );
-        }
-        assert!(contrast(DISABLED_TEXT, PANEL) >= 3.0);
-        assert!(contrast(BACKGROUND, GOLD) >= 4.5);
+    fn assert_light_readable_text(
+        name: &str,
+        foreground: Color32,
+        background: Color32,
+        minimum_contrast: f64,
+    ) {
+        let lightness = luminance(foreground);
+        let ratio = contrast(foreground, background);
+        assert!(
+            lightness >= 0.5,
+            "{name} uses dark text: relative luminance {lightness:.3}"
+        );
+        assert!(
+            ratio >= minimum_contrast,
+            "{name} contrast {ratio:.2} is below {minimum_contrast}"
+        );
     }
 
     #[test]
-    fn button_foregrounds_are_consistent_in_every_state() {
+    fn key_color_pairs_meet_wcag_contrast_targets() {
+        for background in [FIELD, PANEL, PANEL_ALT, BORDER, PURPLE_DARK, PRIMARY_FILL] {
+            assert_light_readable_text("ivory text", TEXT, background, 4.5);
+        }
+        assert!(contrast(DISABLED_TEXT, PANEL) >= 4.5);
+        assert!(
+            contrast(TEXT, GOLD_DARK) < 4.5,
+            "the primary fallback is only needed while amber lacks contrast"
+        );
+    }
+
+    #[test]
+    fn button_and_selected_chip_foregrounds_are_light_in_every_state() {
         let ctx = egui::Context::default();
         apply(&ctx);
         let style = ctx.style_of(egui::Theme::Dark);
         let visuals = &style.visuals;
-        for state in [
-            visuals.widgets.noninteractive,
-            visuals.widgets.inactive,
-            visuals.widgets.hovered,
-            visuals.widgets.active,
-            visuals.widgets.open,
+        for (name, state) in [
+            ("inactive", visuals.widgets.inactive),
+            ("hovered", visuals.widgets.hovered),
+            ("active", visuals.widgets.active),
+            ("open", visuals.widgets.open),
         ] {
-            assert_eq!(state.fg_stroke.color, TEXT);
-            assert_ne!(state.bg_fill, GOLD);
-            assert_ne!(state.bg_stroke.color, GOLD);
+            assert_eq!(state.fg_stroke.color, TEXT, "{name} button text");
+            assert_light_readable_text(name, state.fg_stroke.color, state.bg_fill, 4.5);
         }
+        assert_light_readable_text(
+            "noninteractive",
+            visuals.widgets.noninteractive.fg_stroke.color,
+            visuals.widgets.noninteractive.bg_fill,
+            4.5,
+        );
         assert_eq!(visuals.selection.stroke.color, TEXT);
+        assert_light_readable_text(
+            "selected chip",
+            visuals.selection.stroke.color,
+            visuals.selection.bg_fill,
+            4.5,
+        );
 
-        let mut primary = egui::Visuals::dark();
+        let mut primary = visuals.clone();
         apply_primary_button_style(&mut primary);
-        for state in [
-            primary.widgets.inactive,
-            primary.widgets.hovered,
-            primary.widgets.active,
-            primary.widgets.open,
+        for (name, state) in [
+            ("primary inactive", primary.widgets.inactive),
+            ("primary hovered", primary.widgets.hovered),
+            ("primary active", primary.widgets.active),
+            ("primary open", primary.widgets.open),
         ] {
-            assert_eq!(state.fg_stroke.color, BACKGROUND);
+            assert_eq!(state.fg_stroke.color, TEXT, "{name} text");
+            assert_eq!(state.bg_fill, PRIMARY_FILL, "{name} fill");
+            assert_eq!(state.bg_stroke.color, GOLD, "{name} border");
+            assert_light_readable_text(name, state.fg_stroke.color, state.bg_fill, 4.5);
         }
 
-        let mut disabled = egui::Visuals::dark();
+        let mut selected = visuals.clone();
+        apply_selected_button_style(&mut selected);
+        let state = selected.widgets.inactive;
+        assert_eq!(state.fg_stroke.color, TEXT);
+        assert_light_readable_text("selected button", state.fg_stroke.color, state.bg_fill, 4.5);
+
+        let mut disabled = visuals.clone();
         apply_disabled_button_style(&mut disabled);
         assert_eq!(
             disabled.widgets.noninteractive.fg_stroke.color,
             DISABLED_TEXT
+        );
+        assert!(
+            contrast(
+                disabled.widgets.noninteractive.fg_stroke.color,
+                disabled.widgets.noninteractive.bg_fill
+            ) >= 4.5
         );
     }
 

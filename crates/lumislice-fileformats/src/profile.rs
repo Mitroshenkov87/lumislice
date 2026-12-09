@@ -146,6 +146,7 @@ mod tests {
             blur_level: 0,
             resin_density_g_ml: 1.1,
             resin_cost_per_kg: 30.0,
+            support_volume_ml: 0.0,
             modified_timestamp_minutes: 1,
             layers: vec![Layer {
                 image: LayerImage::new(64, 32),

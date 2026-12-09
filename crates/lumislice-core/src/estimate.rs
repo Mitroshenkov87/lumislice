@@ -3,7 +3,9 @@ use crate::{LayerParams, PrintJob};
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PrintEstimate {
     pub print_time_s: f64,
+    pub layer_count: usize,
     pub resin_volume_ml: f64,
+    pub support_volume_ml: f64,
     pub resin_weight_g: f64,
     pub resin_cost: f64,
 }
@@ -28,7 +30,9 @@ impl PrintEstimate {
         let resin_cost = resin_weight_g * f64::from(job.resin_cost_per_kg) / 1000.0;
         Self {
             print_time_s,
+            layer_count: job.layers.len(),
             resin_volume_ml,
+            support_volume_ml: job.support_volume_ml,
             resin_weight_g,
             resin_cost,
         }
@@ -78,6 +82,7 @@ mod tests {
             blur_level: 0,
             resin_density_g_ml: 1.25,
             resin_cost_per_kg: 40.0,
+            support_volume_ml: 0.0,
             modified_timestamp_minutes: 0,
             layers,
         }
@@ -122,7 +127,21 @@ mod tests {
         job.layers = vec![layer(first, normal), layer(second, normal)];
 
         let estimate = PrintEstimate::from_job(&job);
+        assert_eq!(estimate.layer_count, 2);
         assert!((estimate.resin_volume_ml - 0.003).abs() < 0.000_000_001);
+    }
+
+    #[test]
+    fn support_volume_is_reported_separately_from_total_resin_volume() {
+        let mut job = job(Vec::new());
+        let normal = job.normal;
+        job.layers = vec![layer(vec![255; 200], normal)];
+        job.support_volume_ml = 0.025;
+
+        let estimate = PrintEstimate::from_job(&job);
+        assert!((estimate.resin_volume_ml - 0.1).abs() < 0.000_000_001);
+        assert_eq!(estimate.support_volume_ml, 0.025);
+        assert!(estimate.support_volume_ml < estimate.resin_volume_ml);
     }
 
     #[test]
