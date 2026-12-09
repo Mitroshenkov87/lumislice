@@ -1,0 +1,128 @@
+solid pyramid-overhang
+facet normal 0 0 -1
+outer loop
+vertex 0 0 0
+vertex 10 10 0
+vertex 10 0 0
+endloop
+endfacet
+facet normal 0 0 -1
+outer loop
+vertex 0 0 0
+vertex 0 10 0
+vertex 10 10 0
+endloop
+endfacet
+facet normal 0 -1 1
+outer loop
+vertex 0 0 0
+vertex 10 0 0
+vertex 5 5 10
+endloop
+endfacet
+facet normal 1 0 1
+outer loop
+vertex 10 0 0
+vertex 10 10 0
+vertex 5 5 10
+endloop
+endfacet
+facet normal 0 1 1
+outer loop
+vertex 10 10 0
+vertex 0 10 0
+vertex 5 5 10
+endloop
+endfacet
+facet normal -1 0 1
+outer loop
+vertex 0 10 0
+vertex 0 0 0
+vertex 5 5 10
+endloop
+endfacet
+facet normal 0 0 -1
+outer loop
+vertex 4.5 4.5 12
+vertex 5.5 5.5 12
+vertex 5.5 4.5 12
+endloop
+endfacet
+facet normal 0 0 -1
+outer loop
+vertex 4.5 4.5 12
+vertex 4.5 5.5 12
+vertex 5.5 5.5 12
+endloop
+endfacet
+facet normal 0 0 1
+outer loop
+vertex 4.5 4.5 13
+vertex 5.5 4.5 13
+vertex 5.5 5.5 13
+endloop
+endfacet
+facet normal 0 0 1
+outer loop
+vertex 4.5 4.5 13
+vertex 5.5 5.5 13
+vertex 4.5 5.5 13
+endloop
+endfacet
+facet normal 0 -1 0
+outer loop
+vertex 4.5 4.5 12
+vertex 5.5 4.5 12
+vertex 5.5 4.5 13
+endloop
+endfacet
+facet normal 0 -1 0
+outer loop
+vertex 4.5 4.5 12
+vertex 5.5 4.5 13
+vertex 4.5 4.5 13
+endloop
+endfacet
+facet normal 1 0 0
+outer loop
+vertex 5.5 4.5 12
+vertex 5.5 5.5 12
+vertex 5.5 5.5 13
+endloop
+endfacet
+facet normal 1 0 0
+outer loop
+vertex 5.5 4.5 12
+vertex 5.5 5.5 13
+vertex 5.5 4.5 13
+endloop
+endfacet
+facet normal 0 1 0
+outer loop
+vertex 5.5 5.5 12
+vertex 4.5 5.5 12
+vertex 4.5 5.5 13
+endloop
+endfacet
+facet normal 0 1 0
+outer loop
+vertex 5.5 5.5 12
+vertex 4.5 5.5 13
+vertex 5.5 5.5 13
+endloop
+endfacet
+facet normal -1 0 0
+outer loop
+vertex 4.5 5.5 12
+vertex 4.5 4.5 12
+vertex 4.5 4.5 13
+endloop
+endfacet
+facet normal -1 0 0
+outer loop
+vertex 4.5 5.5 12
+vertex 4.5 4.5 13
+vertex 4.5 5.5 13
+endloop
+endfacet
+endsolid pyramid-overhang

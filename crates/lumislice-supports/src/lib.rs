@@ -307,12 +307,15 @@ fn dot(left: [f32; 3], right: [f32; 3]) -> f32 {
 }
 
 fn support_column(profile: &SupportProfile, platform_z: f32, contact: [f32; 3]) -> Manifold {
+    const CONTACT_EMBED_MM: f32 = 0.5;
+
     let pillar_radius = profile.pillar_diameter_mm * 0.5;
     let tip_radius = profile.contact_tip_diameter_mm * 0.5;
     let tip_start = contact[2] - profile.contact_tip_length_mm;
+    let tip_end = contact[2] + CONTACT_EMBED_MM;
     let body_start = platform_z + profile.raft_height_mm;
     let mut support = Manifold::cylinder_centered(
-        f64::from(contact[2] - tip_start),
+        f64::from(tip_end - tip_start),
         f64::from(pillar_radius),
         f64::from(tip_radius),
         64,
@@ -321,7 +324,7 @@ fn support_column(profile: &SupportProfile, platform_z: f32, contact: [f32; 3]) 
     .translate(Vec3::new(
         f64::from(contact[0]),
         f64::from(contact[1]),
-        f64::from(tip_start + profile.contact_tip_length_mm * 0.5),
+        f64::from((tip_start + tip_end) * 0.5),
     ));
     if tip_start > body_start {
         let body = Manifold::cylinder_centered(
@@ -434,6 +437,16 @@ mod tests {
         assert_eq!(contacts[0].kind, ContactKind::Island);
         assert_eq!(contacts[0].position[2], 6.0);
         assert!(detect_islands(&cube(4.0, 0.0), 0.05).is_empty());
+    }
+
+    #[test]
+    fn support_tip_embeds_into_the_contact_surface() {
+        let profile = SupportProfile::load(SupportLevel::Medium).unwrap();
+        let support = support_column(&profile, 0.0, [2.0, 3.0, 6.0]);
+        let mesh = from_manifold(&support, "test support").unwrap();
+        let (lo, hi) = mesh.bounds();
+        assert!(lo[2] >= 0.0);
+        assert!((hi[2] - 6.5).abs() < 0.0001);
     }
 
     #[test]

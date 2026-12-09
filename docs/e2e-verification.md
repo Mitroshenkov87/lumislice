@@ -1,0 +1,56 @@
+# Проверка сквозного сценария
+
+Проверка выполнялась из корня репозитория. GUI-бинарь собран с `CARGO_TARGET_DIR=/workspace/open-chitubox/target-box`; файлы записаны в `/tmp/lumislice-e2e`. Во всех безголовых запусках окно не создавалось, код завершения был 0.
+
+## Anycubic Photon Mono 4 Ultra, PM4U
+
+```bash
+/workspace/open-chitubox/target-box/debug/lumislice-gui \
+  --open assets/cube.stl \
+  --printer anycubic-photon-mono-4-ultra \
+  --lay-flat --slice --export /tmp/lumislice-e2e/cube.pm4u
+/workspace/open-chitubox/uvtools/app/UVtoolsCmd --no-progress \
+  print-properties /tmp/lumislice-e2e/cube.pm4u
+/workspace/open-chitubox/uvtools/app/UVtoolsCmd --no-progress \
+  print-issues /tmp/lumislice-e2e/cube.pm4u
+```
+
+Ключевые поля UVtools: `MachineName: Anycubic Photon Mono 4 Ultra`, `LayerCount: 100`, разрешение `9024 × 5120`, `DisplayWidth: 153.408`, `DisplayHeight: 87.04`, `MachineZ: 165`, `PrintHeight: 10`, высота слоёв по данным слоёв `0.1 mm`, последний слой `PositionZ: 10mm`. Результат анализа: `Issues: 0`.
+
+## Elegoo Mars 3 Pro, зашифрованный CTB v5
+
+```bash
+/workspace/open-chitubox/target-box/debug/lumislice-gui \
+  --open assets/cube.stl \
+  --printer elegoo-mars-3-pro \
+  --lay-flat --slice --export /tmp/lumislice-e2e/cube.ctb
+/workspace/open-chitubox/uvtools/app/UVtoolsCmd --no-progress \
+  print-properties /tmp/lumislice-e2e/cube.ctb
+/workspace/open-chitubox/uvtools/app/UVtoolsCmd --no-progress \
+  print-issues /tmp/lumislice-e2e/cube.ctb
+```
+
+Ключевые поля UVtools: `Version: 5`, `MachineName: Elegoo Mars 3 Pro`, `LayerCount: 200`, `LayerHeight: 0.05`, разрешение `4098 × 2560`, `DisplayWidth: 143.43`, `DisplayHeight: 89.6`, `MachineZ: 175`, `PrintHeight: 10`. Результат анализа: `Issues: 0`.
+
+## Полость, дренаж и поддержки на нависании
+
+`assets/overhang.stl` содержит пирамиду 10 × 10 × 10 мм и отдельный куб 1 × 1 × 1 мм на Z = 12 мм. Для ускорения проверки задана высота слоя 0,2 мм; дренаж диаметром 10 мм исключает эффект присоски у этой полой модели.
+
+```bash
+/workspace/open-chitubox/target-box/debug/lumislice-gui \
+  --open assets/overhang.stl \
+  --printer elegoo-mars-3-pro \
+  --lay-flat --hollow --drain-hole-diameter 10 \
+  --supports medium --slice --layer-height 0.2 \
+  --export /tmp/lumislice-e2e/overhang-hollow-supported.ctb
+/workspace/open-chitubox/uvtools/app/UVtoolsCmd --no-progress \
+  print-properties /tmp/lumislice-e2e/overhang-hollow-supported.ctb
+/workspace/open-chitubox/uvtools/app/UVtoolsCmd --no-progress \
+  print-issues /tmp/lumislice-e2e/overhang-hollow-supported.ctb
+```
+
+Вывод движка: `Support points: 1`, `Layers: 65`. Ключевые поля UVtools: `Version: 5`, разрешение `4098 × 2560`, дисплей `143.43 × 89.6 мм`, `LayerHeight: 0.2`, `LayerCount: 65`, `PrintHeight: 13`. Результат анализа: `Issues: 0`.
+
+## Автоматические проверки
+
+`cargo test -p lumislice-gui` дополнительно запускает GUI-бинарь без `DISPLAY` и `WAYLAND_DISPLAY`: успешная цепочка возвращает код 0 и создаёт CTB с нативным расширением, неизвестный принтер возвращает код 1. Модульные тесты покрывают разбор флагов и цепочки PM4U/CTB с полостью, дренажом и поддержками на уменьшенном профиле.

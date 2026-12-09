@@ -16,6 +16,7 @@ pub struct Config {
     pub slice: bool,
     pub export: Option<PathBuf>,
     pub layer_height_mm: Option<f32>,
+    pub drain_diameter_mm: Option<f32>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -36,6 +37,7 @@ pub fn is_headless(args: &[OsString]) -> bool {
         "--slice",
         "--export",
         "--layer-height",
+        "--drain-hole-diameter",
     ];
     args.iter().any(|argument| {
         let argument = argument.to_string_lossy();
@@ -57,6 +59,7 @@ pub fn parse_args(args: impl IntoIterator<Item = OsString>) -> Result<Config, St
     let mut slice = false;
     let mut export = None;
     let mut layer_height_mm = None;
+    let mut drain_diameter_mm = None;
     let mut index = 0;
     while index < args.len() {
         let argument = args[index]
@@ -120,16 +123,20 @@ pub fn parse_args(args: impl IntoIterator<Item = OsString>) -> Result<Config, St
                 }
                 export = Some(PathBuf::from(value));
             }
-            "--layer-height" => {
-                let value = value
+            "--layer-height" | "--drain-hole-diameter" => {
+                let number = value
                     .to_str()
-                    .ok_or_else(|| "--layer-height requires a number".to_owned())?
+                    .ok_or_else(|| format!("{name} requires a number"))?
                     .parse::<f32>()
-                    .map_err(|_| "--layer-height requires a number".to_owned())?;
-                if !value.is_finite() || value <= 0.0 {
-                    return Err("--layer-height must be a finite number greater than zero".into());
+                    .map_err(|_| format!("{name} requires a number"))?;
+                if !number.is_finite() || number <= 0.0 {
+                    return Err(format!("{name} must be a finite number greater than zero"));
                 }
-                layer_height_mm = Some(value);
+                if name == "--layer-height" {
+                    layer_height_mm = Some(number);
+                } else {
+                    drain_diameter_mm = Some(number);
+                }
             }
             _ => return Err(format!("unknown headless option: {name}")),
         }
@@ -153,6 +160,7 @@ pub fn parse_args(args: impl IntoIterator<Item = OsString>) -> Result<Config, St
         slice,
         export,
         layer_height_mm,
+        drain_diameter_mm,
     })
 }
 
@@ -194,7 +202,12 @@ fn run_with_printer(config: &Config, printer: &Printer) -> Result<Report, String
         let model = scene
             .model(active)
             .ok_or_else(|| "The selected model no longer exists".to_owned())?;
-        let mesh = engine::hollow_model(&model.mesh, 2.0, true, 5.0)?;
+        let mesh = engine::hollow_model(
+            &model.mesh,
+            2.0,
+            true,
+            config.drain_diameter_mm.unwrap_or(5.0),
+        )?;
         if !scene.replace_mesh(active, std::sync::Arc::new(mesh)) {
             return Err("The selected model no longer exists".into());
         }
@@ -310,6 +323,7 @@ mod tests {
             "--export",
             "out.ctb",
             "--layer-height=0.1",
+            "--drain-hole-diameter=10",
         ]))
         .unwrap();
         assert_eq!(
@@ -321,6 +335,7 @@ mod tests {
         assert_eq!(config.supports, Some(SupportLevel::Heavy));
         assert_eq!(config.export, Some(PathBuf::from("out.ctb")));
         assert_eq!(config.layer_height_mm, Some(0.1));
+        assert_eq!(config.drain_diameter_mm, Some(10.0));
     }
 
     #[test]
@@ -369,6 +384,7 @@ mod tests {
             slice: true,
             export: Some(output.with_extension("")),
             layer_height_mm: Some(0.25),
+            drain_diameter_mm: None,
         };
         let report = run_with_printer(&config, &small_printer()).unwrap();
         assert_eq!(report.models, 1);
@@ -403,6 +419,7 @@ mod tests {
             slice: true,
             export: Some(output.clone()),
             layer_height_mm: Some(0.25),
+            drain_diameter_mm: None,
         };
         let report = run_with_printer(&config, &printer).unwrap();
         assert_eq!(report.layers, 40);

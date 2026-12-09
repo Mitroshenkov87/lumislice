@@ -3,6 +3,7 @@
 *.ctb
 *.stl
 !assets/cube.stl
+!assets/overhang.stl
 /evidence
 
 # Build-session artifacts (never commit)

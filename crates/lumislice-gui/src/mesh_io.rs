@@ -127,6 +127,14 @@ mod tests {
     }
 
     #[test]
+    fn loads_the_overhang_fixture() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/overhang.stl");
+        let mesh = load_model(&path).unwrap();
+        assert_eq!(mesh.tris.len(), 18);
+        assert_eq!(mesh.bounds().1, [10.0, 10.0, 13.0]);
+    }
+
+    #[test]
     fn converts_3mf_units_to_millimeters() {
         let source = threemf::Mesh {
             vertices: threemf::model::Vertices {
