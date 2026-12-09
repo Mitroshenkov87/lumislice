@@ -235,7 +235,7 @@ impl LumisliceApp {
 
     fn open_model(&mut self) {
         let path = rfd::FileDialog::new()
-            .add_filter("3D models", &["stl", "3mf", "obj"])
+            .add_filter(self.t(Text::ModelFiles), &["stl", "3mf", "obj"])
             .pick_file();
         let Some(path) = path else {
             return;
@@ -250,7 +250,7 @@ impl LumisliceApp {
         let name = path
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "Model".into());
+            .unwrap_or_else(|| self.t(Text::Model).into());
         let plate = [self.printer().display_mm_x, self.printer().display_mm_y];
         self.scene
             .add_model(name, Some(path), Arc::new(mesh), plate);
@@ -618,7 +618,7 @@ impl LumisliceApp {
                     self.highlight_busy = false;
                     self.highlight_worker_rx = None;
                     self.highlight_dirty = false;
-                    self.set_error("The overhang worker stopped without a result".into());
+                    self.set_error(self.t(Text::OverhangWorkerStopped).into());
                     return;
                 }
             },
@@ -643,7 +643,8 @@ impl LumisliceApp {
         let format = engine::OutputFormat::native(&printer);
         if !format.is_supported() {
             self.set_error(format!(
-                "The native .{} writer is not implemented",
+                "{}: .{}",
+                self.t(Text::NativeWriterMissing),
                 format.extension()
             ));
             return;
@@ -687,7 +688,7 @@ impl LumisliceApp {
                 Err(TryRecvError::Disconnected) => {
                     self.busy = None;
                     self.worker_rx = None;
-                    self.set_error("The worker stopped without a result".into());
+                    self.set_error(self.t(Text::WorkerStopped).into());
                     return;
                 }
             },
@@ -745,10 +746,11 @@ impl LumisliceApp {
             }
             WorkerResult::Exported { bytes, path } => {
                 self.status = format!(
-                    "{}: {} ({} bytes)",
+                    "{}: {} ({} {})",
                     self.t(Text::ExportDone),
                     path.display(),
-                    bytes
+                    bytes,
+                    self.t(Text::Bytes)
                 );
                 self.status_is_error = false;
             }
@@ -784,7 +786,7 @@ impl LumisliceApp {
                 ui.label(
                     RichText::new("Lumislice")
                         .size(18.0)
-                        .color(theme::GOLD)
+                        .color(theme::TEXT)
                         .strong(),
                 );
                 ui.separator();
@@ -883,7 +885,7 @@ impl LumisliceApp {
                 });
                 ui.menu_button(self.t(Text::Printer), |ui| {
                     ui.set_min_width(300.0);
-                    ui.label(RichText::new(self.t(Text::Printer)).color(theme::GOLD));
+                    ui.label(RichText::new(self.t(Text::Printer)).color(theme::TEXT));
                     let previous_printer = self.selected_printer;
                     let visible_printers = self.visible_printers();
                     egui::ScrollArea::vertical()
@@ -903,7 +905,7 @@ impl LumisliceApp {
                         self.reload_printer_profile();
                     }
                     ui.separator();
-                    ui.label(RichText::new(self.t(Text::Resin)).color(theme::GOLD));
+                    ui.label(RichText::new(self.t(Text::Resin)).color(theme::TEXT));
                     let previous_resin = self.selected_resin;
                     for (index, resin) in self.resins.iter().enumerate() {
                         ui.selectable_value(
@@ -960,7 +962,7 @@ impl LumisliceApp {
         let ctx = ui.ctx().clone();
         layout::toolbar().show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 4.0;
+                ui.spacing_mut().item_spacing.x = 2.0;
                 let visible =
                     layout::visible_toolbar_groups(ui.available_width(), TOOLBAR_GROUP_SIZES);
                 let mut first_group = true;
@@ -980,7 +982,7 @@ impl LumisliceApp {
                     if !first_group {
                         ui.separator();
                     }
-                    ui.menu_button(RichText::new("⋯").size(20.0), |ui| {
+                    ui.menu_button(RichText::new("...").size(14.0), |ui| {
                         for (group, tools) in TOOLBAR_GROUPS.into_iter().enumerate() {
                             if visible[group] {
                                 continue;
@@ -989,12 +991,8 @@ impl LumisliceApp {
                                 let response = ui
                                     .add_enabled(
                                         self.command_enabled(tool.command()),
-                                        egui::Button::new(format!(
-                                            "{}  {}",
-                                            tool.icon(),
-                                            self.t(tool.label())
-                                        ))
-                                        .shortcut_text(tool.shortcut()),
+                                        egui::Button::new(self.t(tool.label()))
+                                            .shortcut_text(tool.shortcut()),
                                     )
                                     .on_hover_text(self.t(tool.hint()));
                                 if response.clicked() {
@@ -1043,12 +1041,12 @@ impl LumisliceApp {
         layout::controls(ui, &mut panel_open, |ui, expanded| {
             if !expanded {
                 ui.vertical_centered(|ui| {
-                    ui.add_space(10.0);
-                    if ui
-                        .button(RichText::new("◀").size(20.0).color(theme::TEXT))
-                        .on_hover_text(self.t(Text::ShowPanel))
-                        .clicked()
-                    {
+                    ui.add_space(4.0);
+                    let response =
+                        theme::secondary_button(ui, "", true, Some(egui::vec2(24.0, 24.0)))
+                            .on_hover_text(self.t(Text::ShowPanel));
+                    icons::chevron(ui.painter(), response.rect, theme::TEXT, false);
+                    if response.clicked() {
                         toggle_panel = true;
                     }
                 });
@@ -1057,15 +1055,16 @@ impl LumisliceApp {
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(self.t(Text::Settings))
+                        .size(14.0)
                         .color(theme::TEXT)
                         .strong(),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .button(RichText::new("→").color(theme::TEXT))
-                        .on_hover_text(self.t(Text::HidePanel))
-                        .clicked()
-                    {
+                    let response =
+                        theme::secondary_button(ui, "", true, Some(egui::vec2(24.0, 24.0)))
+                            .on_hover_text(self.t(Text::HidePanel));
+                    icons::chevron(ui.painter(), response.rect, theme::TEXT, true);
+                    if response.clicked() {
                         toggle_panel = true;
                     }
                 });
@@ -1086,9 +1085,9 @@ impl LumisliceApp {
                         |ui| self.scene_controls(ui),
                     );
                     self.printer_simple_controls(ui);
-                    ui.add_space(8.0);
+                    ui.add_space(4.0);
                     self.primary_actions(ui, &ctx);
-                    ui.add_space(8.0);
+                    ui.add_space(4.0);
                     let advanced_open = self.panels.advanced_open;
                     let response = layout::section(
                         ui,
@@ -1103,7 +1102,7 @@ impl LumisliceApp {
                     if response.header_response.clicked() {
                         self.panels.toggle_advanced();
                     }
-                    ui.add_space(12.0);
+                    ui.add_space(4.0);
                 });
         });
         if toggle_panel {
@@ -1113,18 +1112,21 @@ impl LumisliceApp {
     }
 
     fn primary_actions(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        for (label, hint, command) in [
-            (Text::Hollow, Text::HollowHint, Command::Hollow),
-            (Text::Supports, Text::SupportsHint, Command::Supports),
-            (Text::Slice, Text::SliceHint, Command::Slice),
+        for (tool, primary, height) in [
+            (ToolbarTool::Hollow, false, 26.0),
+            (ToolbarTool::Supports, false, 26.0),
+            (ToolbarTool::Slice, true, 28.0),
         ] {
-            if theme::primary_button(
+            let command = tool.command();
+            if command_button(
                 ui,
-                self.t(label),
+                tool,
+                self.t(tool.label()),
                 self.command_enabled(command),
-                Some(egui::vec2(ui.available_width(), 38.0)),
+                egui::vec2(ui.available_width(), height),
+                primary,
             )
-            .on_hover_text(self.t(hint))
+            .on_hover_text(self.t(tool.hint()))
             .clicked()
             {
                 self.execute_command(command, ctx);
@@ -1198,19 +1200,14 @@ impl LumisliceApp {
             ui,
             self.t(Text::OpenModel),
             self.busy.is_none(),
-            Some(egui::vec2(ui.available_width(), 36.0)),
+            Some(egui::vec2(ui.available_width(), 26.0)),
         )
         .on_hover_text(self.t(Text::OpenModelHint))
         .clicked()
         {
             self.open_model();
         }
-        ui.add_space(8.0);
-        ui.label(
-            RichText::new(self.t(Text::Models))
-                .color(theme::GOLD)
-                .strong(),
-        );
+        ui.add_space(4.0);
         if self.scene.models().is_empty() {
             ui.label(RichText::new(self.t(Text::NoModel)).color(theme::MUTED));
         } else {
@@ -1222,7 +1219,7 @@ impl LumisliceApp {
                 .collect();
             egui::ScrollArea::vertical()
                 .id_salt("scene-models")
-                .max_height(130.0)
+                .max_height(110.0)
                 .show(ui, |ui| {
                     for (id, name) in models {
                         if ui
@@ -1261,23 +1258,32 @@ impl LumisliceApp {
             return;
         };
         let (lo, hi) = model.world_bounds();
-        ui.label(format!("{}: {}", self.t(Text::Model), model.name));
+        layout::property_grid(ui, "model-details-grid", |ui| {
+            ui.label(self.t(Text::Model));
+            layout::property_cell(ui, |ui| {
+                ui.label(RichText::new(&model.name).color(theme::TEXT));
+            });
+            ui.end_row();
+            ui.label(self.t(Text::Triangles));
+            layout::property_cell(ui, |ui| {
+                ui.label(model.mesh.tris.len().to_string());
+            });
+            ui.end_row();
+            ui.label(self.t(Text::Dimensions));
+            layout::property_cell(ui, |ui| {
+                ui.label(format!(
+                    "{:.1} × {:.1} × {:.1}",
+                    hi[0] - lo[0],
+                    hi[1] - lo[1],
+                    hi[2] - lo[2]
+                ));
+            });
+            ui.end_row();
+        });
         if let Some(source) = &model.source {
             ui.label(RichText::new(source.display().to_string()).color(theme::MUTED));
         }
-        ui.label(format!(
-            "{}: {}",
-            self.t(Text::Triangles),
-            model.mesh.tris.len()
-        ));
-        ui.label(format!(
-            "{}: {:.1} × {:.1} × {:.1}",
-            self.t(Text::Dimensions),
-            hi[0] - lo[0],
-            hi[1] - lo[1],
-            hi[2] - lo[2]
-        ));
-        ui.add_space(8.0);
+        ui.add_space(4.0);
     }
 
     fn transform_section(&mut self, ui: &mut egui::Ui) {
@@ -1287,7 +1293,7 @@ impl LumisliceApp {
             ui,
             self.t(Text::AutoArrange),
             !self.scene.models().is_empty() && self.busy.is_none(),
-            Some(egui::vec2(ui.available_width(), 32.0)),
+            Some(egui::vec2(ui.available_width(), 26.0)),
         )
         .on_hover_text(self.t(Text::AutoArrangeHint))
         .clicked()
@@ -1327,11 +1333,11 @@ impl LumisliceApp {
             );
             ui.horizontal_wrapped(|ui| {
                 for (axis, delta, label) in [
-                    (0, -1.0, "X−"),
+                    (0, -1.0, "X-"),
                     (0, 1.0, "X+"),
-                    (1, -1.0, "Y−"),
+                    (1, -1.0, "Y-"),
                     (1, 1.0, "Y+"),
-                    (2, -1.0, "Z−"),
+                    (2, -1.0, "Z-"),
                     (2, 1.0, "Z+"),
                 ] {
                     if ui
@@ -1365,7 +1371,7 @@ impl LumisliceApp {
             ui.horizontal_wrapped(|ui| {
                 ui.label(self.t(Text::Scale));
                 if ui
-                    .small_button("−10%")
+                    .small_button("-10%")
                     .on_hover_text(self.t(Text::ScaleDownHint))
                     .clicked()
                 {
@@ -1446,7 +1452,6 @@ impl LumisliceApp {
     }
 
     fn printer_controls(&mut self, ui: &mut egui::Ui) {
-        ui.label(RichText::new(self.t(Text::Vendor)).color(theme::GOLD));
         let all_vendors = self.t(Text::AllVendors);
         let vendor_name = if self.selected_vendor == 0 {
             all_vendors.to_owned()
@@ -1454,25 +1459,77 @@ impl LumisliceApp {
             self.vendors[self.selected_vendor - 1].clone()
         };
         let previous_vendor = self.selected_vendor;
-        egui::ComboBox::from_id_salt("vendor")
-            .selected_text(vendor_name)
-            .width(ui.available_width())
-            .show_ui(ui, |ui| {
-                ui.selectable_value(
-                    &mut self.selected_vendor,
-                    0,
-                    RichText::new(all_vendors).color(theme::TEXT),
-                );
-                for (index, vendor) in self.vendors.iter().enumerate() {
-                    ui.selectable_value(
-                        &mut self.selected_vendor,
-                        index + 1,
-                        RichText::new(vendor).color(theme::TEXT),
-                    );
-                }
-            })
-            .response
-            .on_hover_text(self.t(Text::VendorHint));
+        let previous_printer = self.selected_printer;
+        let previous_resin = self.selected_resin;
+        let selected_name = self.printer().full_name();
+        let resin_name = self
+            .selected_resin
+            .map(|index| self.resins[index].id.clone())
+            .unwrap_or_else(|| self.t(Text::PrinterProfile).to_owned());
+        let compatible_printers = self.t(Text::CompatiblePrinters);
+        layout::property_grid(ui, "printer-properties-grid", |ui| {
+            ui.label(self.t(Text::Vendor));
+            layout::property_cell(ui, |ui| {
+                egui::ComboBox::from_id_salt("vendor")
+                    .selected_text(vendor_name)
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(
+                            &mut self.selected_vendor,
+                            0,
+                            RichText::new(all_vendors).color(theme::TEXT),
+                        );
+                        for (index, vendor) in self.vendors.iter().enumerate() {
+                            ui.selectable_value(
+                                &mut self.selected_vendor,
+                                index + 1,
+                                RichText::new(vendor).color(theme::TEXT),
+                            );
+                        }
+                    })
+                    .response
+                    .on_hover_text(self.t(Text::VendorHint));
+            });
+            ui.end_row();
+            ui.label(self.t(Text::Printer));
+            layout::property_cell(ui, |ui| {
+                egui::ComboBox::from_id_salt("printer")
+                    .selected_text(selected_name)
+                    .show_ui(ui, |ui| {
+                        for index in self.visible_printers() {
+                            ui.selectable_value(
+                                &mut self.selected_printer,
+                                index,
+                                RichText::new(self.printers[index].full_name()).color(theme::TEXT),
+                            );
+                        }
+                    })
+                    .response
+                    .on_hover_text(self.t(Text::PrinterHint));
+            });
+            ui.end_row();
+            ui.label(self.t(Text::Resin));
+            layout::property_cell(ui, |ui| {
+                egui::ComboBox::from_id_salt("resin-profile")
+                    .selected_text(resin_name)
+                    .show_ui(ui, |ui| {
+                        for (index, resin) in self.resins.iter().enumerate() {
+                            ui.selectable_value(
+                                &mut self.selected_resin,
+                                Some(index),
+                                RichText::new(format!(
+                                    "{} ({} {})",
+                                    resin.id, resin.machine_count, compatible_printers
+                                ))
+                                .color(theme::TEXT),
+                            )
+                            .on_hover_text(self.t(Text::ResinHint));
+                        }
+                    })
+                    .response
+                    .on_hover_text(self.t(Text::ResinHint));
+            });
+            ui.end_row();
+        });
         if previous_vendor != self.selected_vendor {
             let visible = self.visible_printers();
             if !visible.contains(&self.selected_printer) {
@@ -1482,174 +1539,124 @@ impl LumisliceApp {
                 }
             }
         }
-        ui.label(RichText::new(self.t(Text::Printer)).color(theme::GOLD));
-        let selected_name = self.printer().full_name();
-        let previous_printer = self.selected_printer;
-        egui::ComboBox::from_id_salt("printer")
-            .selected_text(selected_name)
-            .width(ui.available_width())
-            .show_ui(ui, |ui| {
-                for index in self.visible_printers() {
-                    ui.selectable_value(
-                        &mut self.selected_printer,
-                        index,
-                        RichText::new(self.printers[index].full_name()).color(theme::TEXT),
-                    );
-                }
-            })
-            .response
-            .on_hover_text(self.t(Text::PrinterHint));
         if previous_printer != self.selected_printer {
             self.reload_printer_profile();
         }
-        ui.label(RichText::new(self.t(Text::Resin)).color(theme::GOLD));
-        let resin_name = self
-            .selected_resin
-            .map(|index| self.resins[index].id.clone())
-            .unwrap_or_else(|| self.t(Text::PrinterProfile).to_owned());
-        let previous_resin = self.selected_resin;
-        egui::ComboBox::from_id_salt("resin-profile")
-            .selected_text(resin_name)
-            .width(ui.available_width())
-            .show_ui(ui, |ui| {
-                for (index, resin) in self.resins.iter().enumerate() {
-                    ui.selectable_value(
-                        &mut self.selected_resin,
-                        Some(index),
-                        RichText::new(format!("{} ({} machines)", resin.id, resin.machine_count))
-                            .color(theme::TEXT),
-                    )
-                    .on_hover_text(self.t(Text::ResinHint));
-                }
-            })
-            .response
-            .on_hover_text(self.t(Text::ResinHint));
         if previous_resin != self.selected_resin {
             self.reset_print_settings();
         }
         let printer = self.printer();
         ui.label(format!(
-            "{}: {:.1} × {:.1}",
+            "{}: {:.1} × {:.1}; {} × {} px",
             self.t(Text::Plate),
             printer.display_mm_x,
-            printer.display_mm_y
+            printer.display_mm_y,
+            printer.resolution_x,
+            printer.resolution_y
         ));
-        ui.label(format!(
-            "{} × {} px",
-            printer.resolution_x, printer.resolution_y
-        ));
-        ui.separator();
     }
 
     fn print_settings_controls(&mut self, ui: &mut egui::Ui) {
-        ui.label(
-            RichText::new(self.t(Text::PrintSettings))
-                .color(theme::GOLD)
-                .strong(),
-        );
         ui.label(RichText::new(self.t(Text::ProjectProfileHint)).color(theme::MUTED));
         let before: PrintSettings = self.print_profile.settings().clone();
         let mut edited = before.clone();
         let mut reset = false;
         ui.add_enabled_ui(self.busy.is_none(), |ui| {
             let settings = &mut edited;
-            egui::Grid::new("print-settings-grid")
-                .num_columns(2)
-                .spacing([12.0, 7.0])
-                .show(ui, |ui| {
-                    float_print_field(
-                        ui,
-                        self.t(Text::LayerHeight),
-                        &mut settings.layer_height_mm,
-                        crate::print_settings::MIN_LAYER_HEIGHT_MM
-                            ..=crate::print_settings::MAX_LAYER_HEIGHT_MM,
-                        0.005,
-                        3,
-                        self.t(Text::LayerHeightHint),
-                    );
-                    float_print_field(
-                        ui,
-                        self.t(Text::Exposure),
-                        &mut settings.exposure_s,
-                        f32::EPSILON..=crate::print_settings::MAX_EXPOSURE_S,
-                        0.1,
-                        2,
-                        self.t(Text::ExposureHint),
-                    );
-                    integer_print_field(
-                        ui,
-                        self.t(Text::BottomLayers),
-                        &mut settings.bottom_layers,
-                        0..=crate::print_settings::MAX_LAYER_COUNT,
-                        self.t(Text::BottomLayersHint),
-                    );
-                    float_print_field(
-                        ui,
-                        self.t(Text::BottomExposure),
-                        &mut settings.bottom_exposure_s,
-                        f32::EPSILON..=crate::print_settings::MAX_EXPOSURE_S,
-                        0.5,
-                        2,
-                        self.t(Text::BottomExposureHint),
-                    );
-                    integer_print_field(
-                        ui,
-                        self.t(Text::TransitionLayers),
-                        &mut settings.transition_layers,
-                        0..=crate::print_settings::MAX_LAYER_COUNT,
-                        self.t(Text::TransitionLayersHint),
-                    );
-                    float_print_field(
-                        ui,
-                        self.t(Text::LiftHeight),
-                        &mut settings.lift_height_mm,
-                        0.0..=crate::print_settings::MAX_LIFT_HEIGHT_MM,
-                        0.1,
-                        2,
-                        self.t(Text::LiftHeightHint),
-                    );
-                    float_print_field(
-                        ui,
-                        self.t(Text::LiftSpeed),
-                        &mut settings.lift_speed_mm_min,
-                        0.0..=crate::print_settings::MAX_SPEED_MM_MIN,
-                        5.0,
-                        1,
-                        self.t(Text::LiftSpeedHint),
-                    );
-                    float_print_field(
-                        ui,
-                        self.t(Text::RetractSpeed),
-                        &mut settings.retract_speed_mm_min,
-                        0.0..=crate::print_settings::MAX_SPEED_MM_MIN,
-                        5.0,
-                        1,
-                        self.t(Text::RetractSpeedHint),
-                    );
-                    float_print_field(
-                        ui,
-                        self.t(Text::LightOffDelay),
-                        &mut settings.light_off_delay_s,
-                        0.0..=crate::print_settings::MAX_LIGHT_OFF_DELAY_S,
-                        0.1,
-                        2,
-                        self.t(Text::LightOffDelayHint),
-                    );
-                    integer_print_field(
-                        ui,
-                        self.t(Text::AntiAliasLevel),
-                        &mut settings.anti_alias_level,
-                        1..=crate::print_settings::MAX_ANTI_ALIAS_LEVEL,
-                        self.t(Text::AntiAliasLevelHint),
-                    );
-                    integer_print_field(
-                        ui,
-                        self.t(Text::BlurLevel),
-                        &mut settings.blur_level,
-                        0..=crate::print_settings::MAX_BLUR_LEVEL,
-                        self.t(Text::BlurLevelHint),
-                    );
-                });
+            layout::property_grid(ui, "print-settings-grid", |ui| {
+                float_print_field(
+                    ui,
+                    self.t(Text::LayerHeight),
+                    &mut settings.layer_height_mm,
+                    crate::print_settings::MIN_LAYER_HEIGHT_MM
+                        ..=crate::print_settings::MAX_LAYER_HEIGHT_MM,
+                    0.005,
+                    3,
+                    self.t(Text::LayerHeightHint),
+                );
+                float_print_field(
+                    ui,
+                    self.t(Text::Exposure),
+                    &mut settings.exposure_s,
+                    f32::EPSILON..=crate::print_settings::MAX_EXPOSURE_S,
+                    0.1,
+                    2,
+                    self.t(Text::ExposureHint),
+                );
+                integer_print_field(
+                    ui,
+                    self.t(Text::BottomLayers),
+                    &mut settings.bottom_layers,
+                    0..=crate::print_settings::MAX_LAYER_COUNT,
+                    self.t(Text::BottomLayersHint),
+                );
+                float_print_field(
+                    ui,
+                    self.t(Text::BottomExposure),
+                    &mut settings.bottom_exposure_s,
+                    f32::EPSILON..=crate::print_settings::MAX_EXPOSURE_S,
+                    0.5,
+                    2,
+                    self.t(Text::BottomExposureHint),
+                );
+                integer_print_field(
+                    ui,
+                    self.t(Text::TransitionLayers),
+                    &mut settings.transition_layers,
+                    0..=crate::print_settings::MAX_LAYER_COUNT,
+                    self.t(Text::TransitionLayersHint),
+                );
+                float_print_field(
+                    ui,
+                    self.t(Text::LiftHeight),
+                    &mut settings.lift_height_mm,
+                    0.0..=crate::print_settings::MAX_LIFT_HEIGHT_MM,
+                    0.1,
+                    2,
+                    self.t(Text::LiftHeightHint),
+                );
+                float_print_field(
+                    ui,
+                    self.t(Text::LiftSpeed),
+                    &mut settings.lift_speed_mm_min,
+                    0.0..=crate::print_settings::MAX_SPEED_MM_MIN,
+                    5.0,
+                    1,
+                    self.t(Text::LiftSpeedHint),
+                );
+                float_print_field(
+                    ui,
+                    self.t(Text::RetractSpeed),
+                    &mut settings.retract_speed_mm_min,
+                    0.0..=crate::print_settings::MAX_SPEED_MM_MIN,
+                    5.0,
+                    1,
+                    self.t(Text::RetractSpeedHint),
+                );
+                float_print_field(
+                    ui,
+                    self.t(Text::LightOffDelay),
+                    &mut settings.light_off_delay_s,
+                    0.0..=crate::print_settings::MAX_LIGHT_OFF_DELAY_S,
+                    0.1,
+                    2,
+                    self.t(Text::LightOffDelayHint),
+                );
+                integer_print_field(
+                    ui,
+                    self.t(Text::AntiAliasLevel),
+                    &mut settings.anti_alias_level,
+                    1..=crate::print_settings::MAX_ANTI_ALIAS_LEVEL,
+                    self.t(Text::AntiAliasLevelHint),
+                );
+                integer_print_field(
+                    ui,
+                    self.t(Text::BlurLevel),
+                    &mut settings.blur_level,
+                    0..=crate::print_settings::MAX_BLUR_LEVEL,
+                    self.t(Text::BlurLevelHint),
+                );
+            });
             if theme::secondary_button(ui, self.t(Text::ResetPrintSettings), true, None)
                 .on_hover_text(self.t(Text::ResetPrintSettingsHint))
                 .clicked()
@@ -1667,31 +1674,41 @@ impl LumisliceApp {
     }
 
     fn hollow_controls(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        ui.horizontal(|ui| {
+        layout::property_grid(ui, "hollow-properties-grid", |ui| {
             ui.label(self.t(Text::WallThickness));
-            ui.add(
+            layout::property_value(
+                ui,
                 egui::DragValue::new(&mut self.wall_thickness)
                     .range(0.3..=10.0)
                     .speed(0.1),
             )
             .on_hover_text(self.t(Text::WallThicknessHint));
-        });
-        ui.horizontal(|ui| {
+            ui.end_row();
             ui.label(self.t(Text::Drain));
-            ui.checkbox(&mut self.drain, "")
+            layout::property_cell(ui, |ui| {
+                ui.checkbox(&mut self.drain, "")
+                    .on_hover_text(self.t(Text::DrainHint));
+            });
+            ui.end_row();
+            ui.label(self.t(Text::DrainDiameter));
+            layout::property_cell(ui, |ui| {
+                ui.add_enabled(
+                    self.drain,
+                    egui::DragValue::new(&mut self.drain_diameter)
+                        .range(1.0..=20.0)
+                        .speed(0.5),
+                )
                 .on_hover_text(self.t(Text::DrainHint));
-            ui.add(
-                egui::DragValue::new(&mut self.drain_diameter)
-                    .range(1.0..=20.0)
-                    .speed(0.5),
-            )
-            .on_hover_text(self.t(Text::DrainHint));
+            });
+            ui.end_row();
         });
-        if theme::secondary_button(
+        if command_button(
             ui,
+            ToolbarTool::Hollow,
             self.t(Text::Hollow),
             self.command_enabled(Command::Hollow),
-            Some(egui::vec2(ui.available_width(), 30.0)),
+            egui::vec2(ui.available_width(), 26.0),
+            false,
         )
         .on_hover_text(self.t(Text::HollowHint))
         .clicked()
@@ -1701,40 +1718,52 @@ impl LumisliceApp {
     }
 
     fn supports_controls(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        ui.horizontal(|ui| {
+        let light = self.t(Text::Light);
+        let medium = self.t(Text::Medium);
+        let heavy = self.t(Text::Heavy);
+        let support_count = self
+            .scene
+            .selected_model()
+            .map_or(0, |model| model.supports.len());
+        layout::property_grid(ui, "support-properties-grid", |ui| {
             ui.label(self.t(Text::SupportLevel));
-            let light = self.t(Text::Light);
-            let medium = self.t(Text::Medium);
-            let heavy = self.t(Text::Heavy);
-            egui::ComboBox::from_id_salt("support-level")
-                .selected_text(match self.support_level {
-                    SupportLevel::Light => light,
-                    SupportLevel::Medium => medium,
-                    SupportLevel::Heavy => heavy,
-                })
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(
-                        &mut self.support_level,
-                        SupportLevel::Light,
-                        RichText::new(light).color(theme::TEXT),
-                    );
-                    ui.selectable_value(
-                        &mut self.support_level,
-                        SupportLevel::Medium,
-                        RichText::new(medium).color(theme::TEXT),
-                    );
-                    ui.selectable_value(
-                        &mut self.support_level,
-                        SupportLevel::Heavy,
-                        RichText::new(heavy).color(theme::TEXT),
-                    );
-                })
-                .response
-                .on_hover_text(self.t(Text::SupportLevelHint));
+            layout::property_cell(ui, |ui| {
+                egui::ComboBox::from_id_salt("support-level")
+                    .selected_text(match self.support_level {
+                        SupportLevel::Light => light,
+                        SupportLevel::Medium => medium,
+                        SupportLevel::Heavy => heavy,
+                    })
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(
+                            &mut self.support_level,
+                            SupportLevel::Light,
+                            RichText::new(light).color(theme::TEXT),
+                        );
+                        ui.selectable_value(
+                            &mut self.support_level,
+                            SupportLevel::Medium,
+                            RichText::new(medium).color(theme::TEXT),
+                        );
+                        ui.selectable_value(
+                            &mut self.support_level,
+                            SupportLevel::Heavy,
+                            RichText::new(heavy).color(theme::TEXT),
+                        );
+                    })
+                    .response
+                    .on_hover_text(self.t(Text::SupportLevelHint));
+            });
+            ui.end_row();
+            ui.label(self.t(Text::SupportCount));
+            layout::property_cell(ui, |ui| {
+                ui.label(support_count.to_string());
+            });
+            ui.end_row();
         });
-        let full_width = Some(egui::vec2(ui.available_width(), 30.0));
+        let full_width = Some(egui::vec2(ui.available_width(), 26.0));
         let manual_response = if self.manual_supports {
-            theme::primary_button(
+            theme::selected_button(
                 ui,
                 self.t(Text::ManualSupports),
                 self.command_enabled(Command::ManualSupports),
@@ -1754,27 +1783,24 @@ impl LumisliceApp {
         {
             self.execute_command(Command::ManualSupports, ctx);
         }
-        if theme::secondary_button(
+        if command_button(
             ui,
+            ToolbarTool::Supports,
             self.t(Text::GenerateAutoSupports),
             self.command_enabled(Command::Supports),
-            Some(egui::vec2(ui.available_width(), 30.0)),
+            egui::vec2(ui.available_width(), 26.0),
+            false,
         )
         .on_hover_text(self.t(Text::GenerateAutoSupportsHint))
         .clicked()
         {
             self.start_support_generation(ctx);
         }
-        let support_count = self
-            .scene
-            .selected_model()
-            .map_or(0, |model| model.supports.len());
-        ui.label(format!("{}: {support_count}", self.t(Text::SupportCount)));
         if theme::secondary_button(
             ui,
             self.t(Text::ClearSupports),
             support_count > 0 && self.busy.is_none(),
-            Some(egui::vec2(ui.available_width(), 30.0)),
+            Some(egui::vec2(ui.available_width(), 26.0)),
         )
         .on_hover_text(self.t(Text::ClearSupportsHint))
         .clicked()
@@ -1797,10 +1823,10 @@ impl LumisliceApp {
         {
             self.invalidate_highlights();
         }
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(self.t(Text::OverhangAngle)).color(theme::TEXT));
-            if ui
-                .add_enabled(
+        layout::property_grid(ui, "overhang-properties-grid", |ui| {
+            ui.label(self.t(Text::OverhangAngle));
+            let changed = layout::property_cell(ui, |ui| {
+                ui.add_enabled(
                     self.overhangs_enabled,
                     egui::DragValue::new(&mut self.overhang_angle_degrees)
                         .range(0.0..=89.0)
@@ -1809,7 +1835,10 @@ impl LumisliceApp {
                 )
                 .on_hover_text(self.t(Text::OverhangAngleHint))
                 .changed()
-            {
+            })
+            .inner;
+            ui.end_row();
+            if changed {
                 self.invalidate_highlights();
             }
         });
@@ -1838,42 +1867,47 @@ impl LumisliceApp {
     }
 
     fn output_controls(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        ui.horizontal(|ui| {
+        let previous_scope = self.slice_scope;
+        let active_label = self.t(Text::ActiveModel);
+        let all_label = self.t(Text::AllModels);
+        let scope_hint = self.t(Text::SliceScopeHint);
+        layout::property_grid(ui, "slice-scope-grid", |ui| {
             ui.label(self.t(Text::SliceScope));
-            let previous_scope = self.slice_scope;
-            let active_label = self.t(Text::ActiveModel);
-            let all_label = self.t(Text::AllModels);
-            let scope_hint = self.t(Text::SliceScopeHint);
-            egui::ComboBox::from_id_salt("slice-scope")
-                .selected_text(match self.slice_scope {
-                    SliceScope::Active => active_label,
-                    SliceScope::All => all_label,
-                })
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(
-                        &mut self.slice_scope,
-                        SliceScope::Active,
-                        RichText::new(active_label).color(theme::TEXT),
-                    )
+            layout::property_cell(ui, |ui| {
+                egui::ComboBox::from_id_salt("slice-scope")
+                    .selected_text(match self.slice_scope {
+                        SliceScope::Active => active_label,
+                        SliceScope::All => all_label,
+                    })
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(
+                            &mut self.slice_scope,
+                            SliceScope::Active,
+                            RichText::new(active_label).color(theme::TEXT),
+                        )
+                        .on_hover_text(scope_hint);
+                        ui.selectable_value(
+                            &mut self.slice_scope,
+                            SliceScope::All,
+                            RichText::new(all_label).color(theme::TEXT),
+                        )
+                        .on_hover_text(scope_hint);
+                    })
+                    .response
                     .on_hover_text(scope_hint);
-                    ui.selectable_value(
-                        &mut self.slice_scope,
-                        SliceScope::All,
-                        RichText::new(all_label).color(theme::TEXT),
-                    )
-                    .on_hover_text(scope_hint);
-                })
-                .response
-                .on_hover_text(self.t(Text::SliceScopeHint));
-            if previous_scope != self.slice_scope {
-                self.invalidate_job();
-            }
+            });
+            ui.end_row();
         });
-        if theme::primary_button(
+        if previous_scope != self.slice_scope {
+            self.invalidate_job();
+        }
+        if command_button(
             ui,
+            ToolbarTool::Slice,
             self.t(Text::Slice),
             self.command_enabled(Command::Slice),
-            Some(egui::vec2(ui.available_width(), 36.0)),
+            egui::vec2(ui.available_width(), 28.0),
+            true,
         )
         .on_hover_text(format!("{}\nCtrl+Enter", self.t(Text::SliceHint)))
         .clicked()
@@ -1884,7 +1918,7 @@ impl LumisliceApp {
             ui,
             self.t(Text::LayerPreview),
             self.job.is_some(),
-            Some(egui::vec2(ui.available_width(), 36.0)),
+            Some(egui::vec2(ui.available_width(), 26.0)),
         )
         .on_hover_text(self.t(Text::LayerPreviewHint))
         .clicked()
@@ -1906,11 +1940,13 @@ impl LumisliceApp {
                 format.extension()
             )
         };
-        if theme::secondary_button(
+        if command_button(
             ui,
+            ToolbarTool::Export,
             &export_label,
             self.command_enabled(Command::Export),
-            Some(egui::vec2(ui.available_width(), 36.0)),
+            egui::vec2(ui.available_width(), 26.0),
+            false,
         )
         .on_hover_text(export_hint)
         .clicked()
@@ -1921,7 +1957,7 @@ impl LumisliceApp {
             ui.label(format!("{}: {}", self.t(Text::Layers), job.layers.len()));
         }
         if self.busy.is_some() {
-            ui.add_space(12.0);
+            ui.add_space(4.0);
             ui.horizontal(|ui| {
                 ui.spinner();
                 ui.label(self.t(Text::Working));
@@ -1975,7 +2011,7 @@ impl LumisliceApp {
             );
             ui.separator();
             ui.label(
-                RichText::new(format!("Z: {:.3} mm", job.layers[index].z_mm)).color(theme::GOLD),
+                RichText::new(format!("Z: {:.3} mm", job.layers[index].z_mm)).color(theme::TEXT),
             );
             ui.separator();
             ui.label(
@@ -2028,7 +2064,7 @@ impl LumisliceApp {
                 ui,
                 self.t(Text::DropOnPlate),
                 enabled,
-                Some(egui::vec2(0.0, 34.0)),
+                Some(egui::vec2(0.0, 26.0)),
             )
             .on_hover_text(self.t(Text::DropOnPlateHint))
             .clicked()
@@ -2039,7 +2075,7 @@ impl LumisliceApp {
                 ui,
                 self.t(Text::BestOrientation),
                 enabled,
-                Some(egui::vec2(0.0, 34.0)),
+                Some(egui::vec2(0.0, 26.0)),
             )
             .on_hover_text(self.t(Text::BestOrientationHint))
             .clicked()
@@ -2047,7 +2083,7 @@ impl LumisliceApp {
                 self.auto_orient_selected();
             }
             for (axis, label) in ["X +90°", "Y +90°", "Z +90°"].into_iter().enumerate() {
-                if theme::secondary_button(ui, label, enabled, Some(egui::vec2(0.0, 34.0)))
+                if theme::secondary_button(ui, label, enabled, Some(egui::vec2(0.0, 26.0)))
                     .on_hover_text(self.t(Text::Rotate90Hint))
                     .clicked()
                 {
@@ -2058,7 +2094,7 @@ impl LumisliceApp {
                 ui,
                 self.t(Text::FitToPlate),
                 enabled,
-                Some(egui::vec2(0.0, 34.0)),
+                Some(egui::vec2(0.0, 26.0)),
             )
             .on_hover_text(self.t(Text::FitToPlateHint))
             .clicked()
@@ -2095,7 +2131,7 @@ impl LumisliceApp {
                             egui::Image::new(texture).fit_to_exact_size(egui::vec2(480.0, 270.0)),
                         );
                     }
-                    ui.label(RichText::new("Lumislice").size(32.0).color(theme::GOLD));
+                    ui.label(RichText::new("Lumislice").size(32.0).color(theme::TEXT));
                     ui.label(RichText::new(env!("CARGO_PKG_VERSION")).size(20.0));
                 });
             });
@@ -2278,7 +2314,8 @@ fn float_print_field(
     hint: &str,
 ) {
     ui.label(RichText::new(label).color(theme::TEXT));
-    ui.add(
+    layout::property_value(
+        ui,
         egui::DragValue::new(value)
             .range(range)
             .speed(speed)
@@ -2296,7 +2333,36 @@ fn integer_print_field(
     hint: &str,
 ) {
     ui.label(RichText::new(label).color(theme::TEXT));
-    ui.add(egui::DragValue::new(value).range(range).speed(1.0))
+    layout::property_value(ui, egui::DragValue::new(value).range(range).speed(1.0))
         .on_hover_text(hint);
     ui.end_row();
+}
+
+fn command_button(
+    ui: &mut egui::Ui,
+    tool: ToolbarTool,
+    label: &str,
+    enabled: bool,
+    min_size: egui::Vec2,
+    primary: bool,
+) -> egui::Response {
+    let text = format!("       {label}");
+    let response = if primary {
+        theme::primary_button(ui, &text, enabled, Some(min_size))
+    } else {
+        theme::secondary_button(ui, text, enabled, Some(min_size))
+    };
+    let color = if !enabled {
+        theme::DISABLED_TEXT
+    } else if primary {
+        theme::BACKGROUND
+    } else {
+        theme::TEXT
+    };
+    let icon_rect = egui::Rect::from_center_size(
+        egui::pos2(response.rect.left() + 17.0, response.rect.center().y),
+        egui::vec2(20.0, 20.0),
+    );
+    icons::paint(ui.painter(), tool, icon_rect, color);
+    response
 }

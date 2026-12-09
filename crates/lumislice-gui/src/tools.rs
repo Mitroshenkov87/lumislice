@@ -60,25 +60,6 @@ impl ToolbarTool {
         }
     }
 
-    pub fn icon(self) -> &'static str {
-        match self {
-            Self::Open => "+",
-            Self::SaveProject => "S",
-            Self::Undo => "<",
-            Self::Redo => ">",
-            Self::Move => "M",
-            Self::Rotate => "R",
-            Self::Scale => "%",
-            Self::DropOnPlate => "v",
-            Self::AutoArrange => "#",
-            Self::Hollow => "O",
-            Self::Supports => "T",
-            Self::ManualSupports => "P",
-            Self::Slice => "=",
-            Self::Export => "E",
-        }
-    }
-
     pub fn label(self) -> Text {
         match self {
             Self::Open => Text::OpenModel,
@@ -174,7 +155,6 @@ mod tests {
                 assert!(!tool.label().get(language).is_empty());
                 assert!(!tool.hint().get(language).is_empty());
             }
-            assert!(!tool.icon().is_empty());
             assert!(!tool.shortcut().is_empty());
         }
     }

@@ -263,3 +263,19 @@ fn lines(painter: &egui::Painter, rect: egui::Rect, stroke: egui::Stroke, points
         line(painter, rect, stroke, segment[0], segment[1]);
     }
 }
+
+pub fn chevron(
+    painter: &egui::Painter,
+    button_rect: egui::Rect,
+    color: egui::Color32,
+    points_right: bool,
+) {
+    let rect = egui::Rect::from_center_size(button_rect.center(), egui::vec2(16.0, 16.0));
+    let stroke = egui::Stroke::new(1.4, color);
+    let points = if points_right {
+        [[0.38, 0.25], [0.62, 0.5], [0.38, 0.75]]
+    } else {
+        [[0.62, 0.25], [0.38, 0.5], [0.62, 0.75]]
+    };
+    lines(painter, rect, stroke, &points);
+}

@@ -41,6 +41,7 @@ pub enum Text {
     OverflowHint,
     OpenModel,
     OpenModelHint,
+    ModelFiles,
     Printer,
     PrinterHint,
     Vendor,
@@ -86,6 +87,7 @@ pub enum Text {
     WallThicknessHint,
     Drain,
     DrainHint,
+    DrainDiameter,
     Hollow,
     HollowHint,
     Supports,
@@ -112,6 +114,7 @@ pub enum Text {
     Resin,
     ResinHint,
     PrinterProfile,
+    CompatiblePrinters,
     ResetPrintSettings,
     ResetPrintSettingsHint,
     Exposure,
@@ -151,6 +154,10 @@ pub enum Text {
     SliceDone,
     ExportDone,
     OperationFailed,
+    WorkerStopped,
+    OverhangWorkerStopped,
+    NativeWriterMissing,
+    Bytes,
     Layers,
     Plate,
     ModelView,
@@ -169,6 +176,176 @@ pub enum Text {
 }
 
 impl Text {
+    #[cfg(test)]
+    const ALL: &'static [Self] = &[
+        Self::Ready,
+        Self::Settings,
+        Self::ShowPanel,
+        Self::HidePanel,
+        Self::Advanced,
+        Self::ExactValues,
+        Self::PrinterDetails,
+        Self::HollowDetails,
+        Self::SupportDetails,
+        Self::PreviewOptions,
+        Self::BestOrientation,
+        Self::BestOrientationHint,
+        Self::Rotate90Hint,
+        Self::FitToPlate,
+        Self::FitToPlateHint,
+        Self::MoveToolHint,
+        Self::RotateToolHint,
+        Self::ScaleToolHint,
+        Self::File,
+        Self::Edit,
+        Self::View,
+        Self::Help,
+        Self::Language,
+        Self::SaveProject,
+        Self::SaveProjectHint,
+        Self::SaveProjectStub,
+        Self::Exit,
+        Self::Move,
+        Self::Rotate,
+        Self::SliceExport,
+        Self::Overflow,
+        Self::OverflowHint,
+        Self::OpenModel,
+        Self::OpenModelHint,
+        Self::ModelFiles,
+        Self::Printer,
+        Self::PrinterHint,
+        Self::Vendor,
+        Self::VendorHint,
+        Self::AllVendors,
+        Self::Model,
+        Self::Models,
+        Self::ModelListHint,
+        Self::NoModel,
+        Self::Triangles,
+        Self::Dimensions,
+        Self::Transform,
+        Self::Position,
+        Self::PositionHint,
+        Self::Rotation,
+        Self::RotationHint,
+        Self::Scale,
+        Self::ScaleHint,
+        Self::MoveHint,
+        Self::ResetRotation,
+        Self::ResetRotationHint,
+        Self::ResetScale,
+        Self::ResetScaleHint,
+        Self::ScaleDownHint,
+        Self::ScaleUpHint,
+        Self::DropOnPlate,
+        Self::DropOnPlateHint,
+        Self::AutoArrange,
+        Self::AutoArrangeHint,
+        Self::Duplicate,
+        Self::DuplicateHint,
+        Self::Delete,
+        Self::DeleteHint,
+        Self::Undo,
+        Self::UndoHint,
+        Self::Redo,
+        Self::RedoHint,
+        Self::SliceScope,
+        Self::SliceScopeHint,
+        Self::ActiveModel,
+        Self::AllModels,
+        Self::WallThickness,
+        Self::WallThicknessHint,
+        Self::Drain,
+        Self::DrainHint,
+        Self::DrainDiameter,
+        Self::Hollow,
+        Self::HollowHint,
+        Self::Supports,
+        Self::SupportsHint,
+        Self::ManualSupports,
+        Self::ManualSupportsHint,
+        Self::GenerateAutoSupports,
+        Self::GenerateAutoSupportsHint,
+        Self::ClearSupports,
+        Self::ClearSupportsHint,
+        Self::SupportCount,
+        Self::ManualViewportHint,
+        Self::SupportLevel,
+        Self::SupportLevelHint,
+        Self::Light,
+        Self::Medium,
+        Self::Heavy,
+        Self::Slice,
+        Self::SliceHint,
+        Self::LayerHeight,
+        Self::LayerHeightHint,
+        Self::PrintSettings,
+        Self::ProjectProfileHint,
+        Self::Resin,
+        Self::ResinHint,
+        Self::PrinterProfile,
+        Self::CompatiblePrinters,
+        Self::ResetPrintSettings,
+        Self::ResetPrintSettingsHint,
+        Self::Exposure,
+        Self::ExposureHint,
+        Self::BottomLayers,
+        Self::BottomLayersHint,
+        Self::BottomExposure,
+        Self::BottomExposureHint,
+        Self::TransitionLayers,
+        Self::TransitionLayersHint,
+        Self::LiftHeight,
+        Self::LiftHeightHint,
+        Self::LiftSpeed,
+        Self::LiftSpeedHint,
+        Self::RetractSpeed,
+        Self::RetractSpeedHint,
+        Self::LightOffDelay,
+        Self::LightOffDelayHint,
+        Self::AntiAliasLevel,
+        Self::AntiAliasLevelHint,
+        Self::BlurLevel,
+        Self::BlurLevelHint,
+        Self::Export,
+        Self::ExportHint,
+        Self::UnsupportedExportHint,
+        Self::About,
+        Self::AboutHint,
+        Self::Theme,
+        Self::LanguageHint,
+        Self::ResetView,
+        Self::ResetViewHint,
+        Self::ViewportHint,
+        Self::Working,
+        Self::ModelLoaded,
+        Self::HollowDone,
+        Self::SupportsDone,
+        Self::SliceDone,
+        Self::ExportDone,
+        Self::OperationFailed,
+        Self::WorkerStopped,
+        Self::OverhangWorkerStopped,
+        Self::NativeWriterMissing,
+        Self::Bytes,
+        Self::Layers,
+        Self::Plate,
+        Self::ModelView,
+        Self::LayerPreview,
+        Self::LayerPreviewHint,
+        Self::NoLayerPreview,
+        Self::LayerNumber,
+        Self::LayerImageInvalid,
+        Self::ShowOverhangs,
+        Self::ShowOverhangsHint,
+        Self::OverhangAngle,
+        Self::OverhangAngleHint,
+        Self::DetectingOverhangs,
+        Self::Overhangs,
+        Self::Islands,
+    ];
+
     pub fn get(self, language: Language) -> &'static str {
         match language {
             Language::Russian => self.ru(),
@@ -185,17 +362,17 @@ impl Text {
             Self::Advanced => "Дополнительно",
             Self::ExactValues => "Точные значения",
             Self::PrinterDetails => "Принтер и смола",
-            Self::HollowDetails => "Параметры полости",
-            Self::SupportDetails => "Параметры поддержек",
-            Self::PreviewOptions => "Предпросмотр",
-            Self::BestOrientation => "Лучший наклон",
-            Self::BestOrientationHint => "Уменьшить нависания и площадь поддержек",
-            Self::Rotate90Hint => "Повернуть модель на 90° по этой оси",
-            Self::FitToPlate => "Вписать в стол",
-            Self::FitToPlateHint => "Сохранить пропорции, центрировать и опустить на стол",
-            Self::MoveToolHint => "Тяните модель или стрелки по столу",
-            Self::RotateToolHint => "Тяните кольца; шаг 15°. Shift — быстрый поворот",
-            Self::ScaleToolHint => "Тяните углы или Ctrl+колесо над моделью",
+            Self::HollowDetails => "Полость",
+            Self::SupportDetails => "Поддержки",
+            Self::PreviewOptions => "Анализ модели",
+            Self::BestOrientation => "Автоориентация",
+            Self::BestOrientationHint => "Уменьшить площадь нависаний и необходимое число поддержек",
+            Self::Rotate90Hint => "Повернуть модель на 90° вокруг этой оси",
+            Self::FitToPlate => "Вписать в платформу",
+            Self::FitToPlateHint => "Сохранить пропорции, отцентрировать модель и опустить её на платформу",
+            Self::MoveToolHint => "Перетаскивайте модель или стрелки осей по платформе",
+            Self::RotateToolHint => "Перетаскивайте кольца; поворот выполняется с шагом 15°",
+            Self::ScaleToolHint => "Перетаскивайте углы или используйте Ctrl + колесо мыши над моделью",
             Self::File => "Файл",
             Self::Edit => "Правка",
             Self::View => "Вид",
@@ -203,46 +380,45 @@ impl Text {
             Self::Language => "Язык интерфейса",
             Self::SaveProject => "Сохранить проект",
             Self::SaveProjectHint => "Сохранить сцену и настройки в файл проекта",
-            Self::SaveProjectStub => "Сохранение проекта пока не реализовано",
+            Self::SaveProjectStub => "Сохранение проекта пока не поддерживается",
             Self::Exit => "Выход",
-            Self::Move => "Переместить",
-            Self::Rotate => "Повернуть",
-            Self::SliceExport => "Нарезка / Экспорт",
-            Self::Overflow => "Ещё инструменты",
+            Self::Move => "Перемещение",
+            Self::Rotate => "Поворот",
+            Self::SliceExport => "Нарезка и экспорт",
+            Self::Overflow => "Другие инструменты",
             Self::OverflowHint => "Инструменты, не поместившиеся на панели",
             Self::OpenModel => "Добавить модель",
             Self::OpenModelHint => "Загрузить модель STL, 3MF или OBJ на сцену",
+            Self::ModelFiles => "3D-модели",
             Self::Printer => "Принтер",
             Self::PrinterHint => "Выбрать принтер из встроенной базы",
             Self::Vendor => "Производитель",
-            Self::VendorHint => "Показать модели одного производителя",
+            Self::VendorHint => "Показать принтеры одного производителя",
             Self::AllVendors => "Все производители",
             Self::Model => "Модель",
-            Self::Models => "Модели на сцене",
-            Self::ModelListHint => "Выбрать активную модель; клик по объекту в 3D работает так же",
+            Self::Models => "Модели",
+            Self::ModelListHint => "Выбрать активную модель; её также можно выбрать в 3D-виде",
             Self::NoModel => "На сцене нет моделей",
             Self::Triangles => "Треугольники",
             Self::Dimensions => "Размеры, мм",
-            Self::Transform => "Трансформации активной модели",
-            Self::Position => "Позиция, мм",
-            Self::PositionHint => "Позиция центра основания модели на платформе по осям X/Y/Z",
+            Self::Transform => "Преобразования модели",
+            Self::Position => "Положение, мм",
+            Self::PositionHint => "Положение центра основания модели на платформе по осям X, Y и Z",
             Self::Rotation => "Поворот, °",
-            Self::RotationHint => "Поворот вокруг центра основания: сначала X, затем Y и Z",
+            Self::RotationHint => "Поворот вокруг центра основания в порядке осей X, Y, Z",
             Self::Scale => "Масштаб, %",
-            Self::ScaleHint => "Масштаб по каждой оси; 100% — исходный размер",
-            Self::MoveHint => "Сместить активную модель на 1 мм по этой оси",
-            Self::ResetRotation => "Обнулить поворот",
-            Self::ResetRotationHint => "Вернуть поворот 0° по всем осям",
+            Self::ScaleHint => "Масштаб по каждой оси; 100% соответствует исходному размеру",
+            Self::MoveHint => "Переместить активную модель на 1 мм вдоль этой оси",
+            Self::ResetRotation => "Сбросить поворот",
+            Self::ResetRotationHint => "Вернуть нулевой поворот по всем осям",
             Self::ResetScale => "Исходный масштаб",
             Self::ResetScaleHint => "Вернуть масштаб 100% по всем осям",
             Self::ScaleDownHint => "Уменьшить модель на 10% по всем осям",
             Self::ScaleUpHint => "Увеличить модель на 10% по всем осям",
             Self::DropOnPlate => "Положить на плиту",
-            Self::DropOnPlateHint => {
-                "Опустить активную модель так, чтобы её нижняя точка оказалась на Z=0"
-            }
-            Self::AutoArrange => "Авто-раскладка",
-            Self::AutoArrangeHint => "Разложить все модели рядами без наложений и с зазором 2 мм",
+            Self::DropOnPlateHint => "Опустить активную модель так, чтобы её нижняя точка оказалась на высоте Z = 0",
+            Self::AutoArrange => "Расставить",
+            Self::AutoArrangeHint => "Расставить все модели рядами без пересечений с интервалом 2 мм",
             Self::Duplicate => "Дублировать",
             Self::DuplicateHint => "Создать независимую копию активной модели",
             Self::Delete => "Удалить",
@@ -251,30 +427,29 @@ impl Text {
             Self::UndoHint => "Отменить последнее изменение сцены (Ctrl+Z)",
             Self::Redo => "Повторить",
             Self::RedoHint => "Повторить отменённое изменение (Ctrl+Shift+Z или Ctrl+Y)",
-            Self::SliceScope => "Нарезать",
-            Self::SliceScopeHint => "Выбрать только активную модель или все модели на сцене",
-            Self::ActiveModel => "Активную модель",
+            Self::SliceScope => "Область нарезки",
+            Self::SliceScopeHint => "Нарезать только активную модель или все модели на сцене",
+            Self::ActiveModel => "Только активная модель",
             Self::AllModels => "Все модели",
-            Self::WallThickness => "Стенка, мм",
+            Self::WallThickness => "Толщина стенки, мм",
             Self::WallThicknessHint => "Толщина стенки полой модели",
             Self::Drain => "Дренажные отверстия",
-            Self::DrainHint => "Открыть каждую полость в её нижней точке",
-            Self::Hollow => "Выдолбить",
-            Self::HollowHint => "Создать полость и добавить дренаж при необходимости",
-            Self::Supports => "Сгенерировать авто",
-            Self::SupportsHint => "Пересоздать авто-поддержки; ручные точки сохранятся",
-            Self::ManualSupports => "Поддержки вручную",
-            Self::ManualSupportsHint => "Клик — добавить или удалить; тяните маркер — переместить",
-            Self::GenerateAutoSupports => "Сгенерировать авто",
-            Self::GenerateAutoSupportsHint => "Пересоздать авто-поддержки в фоне",
-            Self::ClearSupports => "Очистить все",
-            Self::ClearSupportsHint => "Удалить авто- и ручные поддержки активной модели",
-            Self::SupportCount => "Точек поддержки",
-            Self::ManualViewportHint => {
-                "ЛКМ по модели — добавить · по маркеру — удалить · тянуть маркер — переместить · ПКМ — орбита"
-            }
-            Self::SupportLevel => "Профиль",
-            Self::SupportLevelHint => "Выбрать толщину контактов и столбиков",
+            Self::DrainHint => "Создать дренажное отверстие в нижней точке каждой полости",
+            Self::DrainDiameter => "Диаметр отверстия, мм",
+            Self::Hollow => "Сделать полость",
+            Self::HollowHint => "Создать полость и дренажные отверстия, если они включены",
+            Self::Supports => "Авто-поддержки",
+            Self::SupportsHint => "Перестроить автоматические поддержки с сохранением ручных точек",
+            Self::ManualSupports => "Ручные поддержки",
+            Self::ManualSupportsHint => "Щелчок добавляет или удаляет поддержку; маркер можно перетаскивать",
+            Self::GenerateAutoSupports => "Авто-поддержки",
+            Self::GenerateAutoSupportsHint => "Перестроить автоматические поддержки в фоновом режиме",
+            Self::ClearSupports => "Удалить поддержки",
+            Self::ClearSupportsHint => "Удалить автоматические и ручные поддержки активной модели",
+            Self::SupportCount => "Точки поддержки",
+            Self::ManualViewportHint => "ЛКМ по модели — добавить · ЛКМ по маркеру — удалить · перетаскивание маркера — переместить · ПКМ — вращение камеры",
+            Self::SupportLevel => "Профиль поддержек",
+            Self::SupportLevelHint => "Выбрать диаметр контактов и стоек поддержек",
             Self::Light => "Лёгкие",
             Self::Medium => "Средние",
             Self::Heavy => "Усиленные",
@@ -283,85 +458,66 @@ impl Text {
             Self::LayerHeight => "Высота слоя, мм",
             Self::LayerHeightHint => "Высота одного слоя печати: от 0,01 до 0,3 мм",
             Self::PrintSettings => "Настройки печати",
-            Self::ProjectProfileHint => {
-                "Правки хранятся в профиле проекта и применяются к новой нарезке"
-            }
-            Self::Resin => "Смола / профиль",
-            Self::ResinHint => {
-                "Загрузить выдержку, движение и свойства из выбранного профиля смолы"
-            }
+            Self::ProjectProfileHint => "Изменения сохраняются в профиле проекта и применяются при следующей нарезке",
+            Self::Resin => "Профиль смолы",
+            Self::ResinHint => "Загрузить время засветки, параметры движения и свойства материала из профиля смолы",
             Self::PrinterProfile => "Профиль принтера",
+            Self::CompatiblePrinters => "совместимых принтеров",
             Self::ResetPrintSettings => "Сбросить настройки",
-            Self::ResetPrintSettingsHint => {
-                "Заново загрузить значения выбранных профилей принтера и смолы"
-            }
-            Self::Exposure => "Выдержка слоя, с",
-            Self::ExposureHint => "Время экспозиции обычного слоя: больше 0 и до 600 с",
-            Self::BottomLayers => "Нижние слои, шт.",
-            Self::BottomLayersHint => "Число слоёв с увеличенной выдержкой: от 0 до 1000",
-            Self::BottomExposure => "Выдержка нижних слоёв, с",
-            Self::BottomExposureHint => {
-                "Время экспозиции каждого нижнего слоя: больше 0 и до 600 с"
-            }
-            Self::TransitionLayers => "Переходные слои, шт.",
-            Self::TransitionLayersHint => {
-                "Плавно изменить выдержку от нижних слоёв к обычным: от 0 до 1000"
-            }
+            Self::ResetPrintSettingsHint => "Восстановить значения из выбранных профилей принтера и смолы",
+            Self::Exposure => "Время засветки, с",
+            Self::ExposureHint => "Время засветки обычного слоя: больше 0 и до 600 с",
+            Self::BottomLayers => "Нижние слои",
+            Self::BottomLayersHint => "Число слоёв с увеличенным временем засветки: от 0 до 1000",
+            Self::BottomExposure => "Засветка нижних слоёв, с",
+            Self::BottomExposureHint => "Время засветки каждого нижнего слоя: больше 0 и до 600 с",
+            Self::TransitionLayers => "Переходные слои",
+            Self::TransitionLayersHint => "Плавно изменять время засветки от нижних слоёв к обычным: от 0 до 1000",
             Self::LiftHeight => "Высота подъёма, мм",
-            Self::LiftHeightHint => "Расстояние подъёма платформы после слоя: от 0 до 100 мм",
+            Self::LiftHeightHint => "Расстояние подъёма платформы после печати слоя: от 0 до 100 мм",
             Self::LiftSpeed => "Скорость подъёма, мм/мин",
             Self::LiftSpeedHint => "Скорость подъёма платформы: от 0 до 10000 мм/мин",
-            Self::RetractSpeed => "Скорость ретракта, мм/мин",
+            Self::RetractSpeed => "Скорость возврата, мм/мин",
             Self::RetractSpeedHint => "Скорость возврата платформы вниз: от 0 до 10000 мм/мин",
-            Self::LightOffDelay => "Light-off delay, с",
-            Self::LightOffDelayHint => "Пауза после ретракта перед засветкой: от 0 до 600 с",
-            Self::AntiAliasLevel => "Анти-алиасинг, уровень",
-            Self::AntiAliasLevelHint => {
-                "Уровень градаций края слоя и параметр экспорта: от 1 до 16"
-            }
-            Self::BlurLevel => "Blur, уровень",
-            Self::BlurLevelHint => {
-                "Радиус размытия изображения слоя в пикселях: от 0 до 16; 0 — выключено"
-            }
+            Self::LightOffDelay => "Задержка перед засветкой, с",
+            Self::LightOffDelayHint => "Пауза после возврата платформы перед засветкой: от 0 до 600 с",
+            Self::AntiAliasLevel => "Уровень сглаживания",
+            Self::AntiAliasLevelHint => "Градации серого на краях слоя и уровень сглаживания при экспорте: от 1 до 16",
+            Self::BlurLevel => "Уровень размытия",
+            Self::BlurLevelHint => "Радиус размытия изображения слоя в пикселях: от 0 до 16; 0 отключает размытие",
             Self::Export => "Экспорт",
-            Self::ExportHint => "Сохранить нарезанные слои в родном формате выбранного принтера",
-            Self::UnsupportedExportHint => {
-                "Родной формат принтера пока не поддерживается writer-ом Lumislice"
-            }
+            Self::ExportHint => "Сохранить нарезанные слои в формате выбранного принтера",
+            Self::UnsupportedExportHint => "Экспорт в формат выбранного принтера пока не поддерживается",
             Self::About => "О программе",
             Self::AboutHint => "Показать название и версию приложения",
             Self::Theme => "Маракуя",
             Self::LanguageHint => "Переключить язык интерфейса",
             Self::ResetView => "Сбросить вид",
-            Self::ResetViewHint => "Вернуть исходный ракурс и масштаб",
-            Self::ViewportHint => {
-                "ЛКМ — модель · ПКМ — орбита · СКМ — сдвиг · колесо — зум · Shift — поворот"
-            }
-            Self::Working => "Выполняется операция…",
+            Self::ResetViewHint => "Вернуть исходный ракурс и масштаб вида",
+            Self::ViewportHint => "ЛКМ — выбор модели · ПКМ — вращение камеры · СКМ — сдвиг камеры · колесо — масштаб вида · Shift — поворот модели",
+            Self::Working => "Выполнение операции…",
             Self::ModelLoaded => "Модель добавлена на сцену",
-            Self::HollowDone => "Полость и дренаж готовы",
-            Self::SupportsDone => "Поддержки добавлены",
+            Self::HollowDone => "Создание полости завершено",
+            Self::SupportsDone => "Поддержки созданы",
             Self::SliceDone => "Нарезка завершена",
             Self::ExportDone => "Файл сохранён",
             Self::OperationFailed => "Операция не выполнена",
-            Self::Layers => "Слоёв",
+            Self::WorkerStopped => "Фоновая операция завершилась без результата",
+            Self::OverhangWorkerStopped => "Анализ нависаний завершился без результата",
+            Self::NativeWriterMissing => "Экспорт в формат пока не реализован",
+            Self::Bytes => "байт",
+            Self::Layers => "Количество слоёв",
             Self::Plate => "Платформа, мм",
             Self::ModelView => "3D-модель",
-            Self::LayerPreview => "Предпросмотр слоёв",
-            Self::LayerPreviewHint => {
-                "Выберите слой слайдером или числовым полем; изображение декодируется по запросу"
-            }
+            Self::LayerPreview => "Просмотр слоёв",
+            Self::LayerPreviewHint => "Выберите слой ползунком или введите его номер; изображение загружается по запросу",
             Self::NoLayerPreview => "Сначала нарежьте модель, чтобы просмотреть слои",
             Self::LayerNumber => "Слой",
             Self::LayerImageInvalid => "Изображение выбранного слоя повреждено",
-            Self::ShowOverhangs => "Подсветка нависаний",
-            Self::ShowOverhangsHint => {
-                "Показать нависающие грани оранжевым, а отсоединённые острова красным"
-            }
-            Self::OverhangAngle => "Порог нависания, °",
-            Self::OverhangAngleHint => {
-                "Грани с углом нависания больше порога подсвечиваются оранжевым; 45° — стандартный порог"
-            }
+            Self::ShowOverhangs => "Показывать нависания",
+            Self::ShowOverhangsHint => "Показать нависающие грани оранжевым, а отсоединённые острова красным",
+            Self::OverhangAngle => "Порог угла нависания, °",
+            Self::OverhangAngleHint => "Грани с углом нависания выше порога выделяются оранжевым; стандартный порог — 45°",
             Self::DetectingOverhangs => "Анализ нависаний и островов…",
             Self::Overhangs => "Нависающие грани",
             Self::Islands => "Острова",
@@ -377,17 +533,17 @@ impl Text {
             Self::Advanced => "Advanced",
             Self::ExactValues => "Exact values",
             Self::PrinterDetails => "Printer and resin",
-            Self::HollowDetails => "Cavity details",
-            Self::SupportDetails => "Support details",
-            Self::PreviewOptions => "Preview options",
-            Self::BestOrientation => "Best tilt",
-            Self::BestOrientationHint => "Reduce overhangs and support area",
+            Self::HollowDetails => "Hollowing",
+            Self::SupportDetails => "Supports",
+            Self::PreviewOptions => "Model analysis",
+            Self::BestOrientation => "Auto-orient",
+            Self::BestOrientationHint => "Reduce overhang area and the number of supports required",
             Self::Rotate90Hint => "Rotate the model 90° around this axis",
             Self::FitToPlate => "Fit to plate",
-            Self::FitToPlateHint => "Keep proportions, center, and drop onto the plate",
-            Self::MoveToolHint => "Drag the model or arrows on the plate",
-            Self::RotateToolHint => "Drag rings in 15° steps. Shift for quick rotate",
-            Self::ScaleToolHint => "Drag corners or Ctrl+scroll over the model",
+            Self::FitToPlateHint => "Preserve proportions, center the model, and lower it onto the plate",
+            Self::MoveToolHint => "Drag the model or axis arrows across the plate",
+            Self::RotateToolHint => "Drag the rings; rotation snaps to 15° steps",
+            Self::ScaleToolHint => "Drag the corners or use Ctrl + mouse wheel over the model",
             Self::File => "File",
             Self::Edit => "Edit",
             Self::View => "View",
@@ -395,48 +551,45 @@ impl Text {
             Self::Language => "Interface language",
             Self::SaveProject => "Save project",
             Self::SaveProjectHint => "Save the scene and settings to a project file",
-            Self::SaveProjectStub => "Project saving is not implemented yet",
+            Self::SaveProjectStub => "Project saving is not supported yet",
             Self::Exit => "Exit",
             Self::Move => "Move",
             Self::Rotate => "Rotate",
-            Self::SliceExport => "Slice / Export",
+            Self::SliceExport => "Slice and export",
             Self::Overflow => "More tools",
             Self::OverflowHint => "Tools that do not fit on the toolbar",
             Self::OpenModel => "Add model",
             Self::OpenModelHint => "Load an STL, 3MF, or OBJ model onto the scene",
+            Self::ModelFiles => "3D models",
             Self::Printer => "Printer",
             Self::PrinterHint => "Choose a printer from the built-in database",
             Self::Vendor => "Vendor",
-            Self::VendorHint => "Show models from one vendor",
+            Self::VendorHint => "Show printers from one vendor",
             Self::AllVendors => "All vendors",
             Self::Model => "Model",
-            Self::Models => "Scene models",
-            Self::ModelListHint => {
-                "Select the active model; clicking an object in 3D does the same"
-            }
+            Self::Models => "Models",
+            Self::ModelListHint => "Select the active model; it can also be selected in the 3D view",
             Self::NoModel => "No models on the scene",
             Self::Triangles => "Triangles",
             Self::Dimensions => "Dimensions, mm",
-            Self::Transform => "Active model transforms",
+            Self::Transform => "Model transforms",
             Self::Position => "Position, mm",
-            Self::PositionHint => "Position of the model's base center on the X/Y/Z axes",
+            Self::PositionHint => "Position of the model base center on the plate along the X, Y, and Z axes",
             Self::Rotation => "Rotation, °",
-            Self::RotationHint => "Rotate around the base center in X, then Y, then Z order",
+            Self::RotationHint => "Rotate around the base center in X, Y, Z order",
             Self::Scale => "Scale, %",
             Self::ScaleHint => "Scale along each axis; 100% is the original size",
             Self::MoveHint => "Move the active model by 1 mm along this axis",
             Self::ResetRotation => "Reset rotation",
-            Self::ResetRotationHint => "Restore 0° rotation on every axis",
+            Self::ResetRotationHint => "Restore zero rotation on every axis",
             Self::ResetScale => "Original scale",
             Self::ResetScaleHint => "Restore 100% scale on every axis",
-            Self::ScaleDownHint => "Shrink the model by 10% on every axis",
+            Self::ScaleDownHint => "Reduce the model by 10% on every axis",
             Self::ScaleUpHint => "Enlarge the model by 10% on every axis",
-            Self::DropOnPlate => "Drop on plate",
-            Self::DropOnPlateHint => "Lower the active model so its lowest point is at Z=0",
-            Self::AutoArrange => "Auto-arrange",
-            Self::AutoArrangeHint => {
-                "Arrange every model in rows without overlap and with a 2 mm gap"
-            }
+            Self::DropOnPlate => "Lay flat on plate",
+            Self::DropOnPlateHint => "Lower the active model so its lowest point is at Z = 0",
+            Self::AutoArrange => "Arrange",
+            Self::AutoArrangeHint => "Arrange all models in rows without intersections and with a 2 mm gap",
             Self::Duplicate => "Duplicate",
             Self::DuplicateHint => "Create an independent copy of the active model",
             Self::Delete => "Delete",
@@ -445,114 +598,194 @@ impl Text {
             Self::UndoHint => "Undo the last scene edit (Ctrl+Z)",
             Self::Redo => "Redo",
             Self::RedoHint => "Redo the undone scene edit (Ctrl+Shift+Z or Ctrl+Y)",
-            Self::SliceScope => "Slice",
+            Self::SliceScope => "Slice scope",
             Self::SliceScopeHint => "Slice only the active model or every model on the scene",
-            Self::ActiveModel => "Active model",
+            Self::ActiveModel => "Active model only",
             Self::AllModels => "All models",
-            Self::WallThickness => "Wall, mm",
-            Self::WallThicknessHint => "Wall thickness for the hollow model",
+            Self::WallThickness => "Wall thickness, mm",
+            Self::WallThicknessHint => "Wall thickness of the hollow model",
             Self::Drain => "Drain holes",
-            Self::DrainHint => "Open every cavity at its lowest point",
-            Self::Hollow => "Hollow",
-            Self::HollowHint => "Create a cavity and add drainage when selected",
-            Self::Supports => "Generate auto",
-            Self::SupportsHint => "Rebuild automatic supports and keep manual points",
+            Self::DrainHint => "Create a drain hole at the lowest point of every cavity",
+            Self::DrainDiameter => "Hole diameter, mm",
+            Self::Hollow => "Make hollow",
+            Self::HollowHint => "Create a cavity and drain holes when enabled",
+            Self::Supports => "Auto-supports",
+            Self::SupportsHint => "Rebuild automatic supports while preserving manual points",
             Self::ManualSupports => "Manual supports",
-            Self::ManualSupportsHint => "Click to add or remove; drag a marker to move it",
-            Self::GenerateAutoSupports => "Generate auto",
+            Self::ManualSupportsHint => "Click to add or remove a support; drag a marker to move it",
+            Self::GenerateAutoSupports => "Auto-supports",
             Self::GenerateAutoSupportsHint => "Rebuild automatic supports in the background",
-            Self::ClearSupports => "Clear all",
-            Self::ClearSupportsHint => "Remove auto and manual supports from the active model",
+            Self::ClearSupports => "Remove supports",
+            Self::ClearSupportsHint => "Remove automatic and manual supports from the active model",
             Self::SupportCount => "Support points",
-            Self::ManualViewportHint => {
-                "LMB model add · marker remove · drag marker move · RMB orbit"
-            }
-            Self::SupportLevel => "Profile",
-            Self::SupportLevelHint => "Choose contact and pillar thickness",
+            Self::ManualViewportHint => "LMB on model: add · LMB on marker: remove · drag marker: move · RMB: orbit camera",
+            Self::SupportLevel => "Support profile",
+            Self::SupportLevelHint => "Choose the contact and support pillar diameter",
             Self::Light => "Light",
             Self::Medium => "Medium",
             Self::Heavy => "Heavy",
             Self::Slice => "Slice",
-            Self::SliceHint => "Build layers at the selected models' current world positions",
+            Self::SliceHint => "Build layers at the selected models' current positions",
             Self::LayerHeight => "Layer height, mm",
             Self::LayerHeightHint => "Height of one printed layer: 0.01 to 0.3 mm",
             Self::PrintSettings => "Print settings",
-            Self::ProjectProfileHint => {
-                "Edits stay in the project profile and apply to the next slicing run"
-            }
-            Self::Resin => "Resin / profile",
-            Self::ResinHint => {
-                "Load exposure, motion, and material values from the selected resin profile"
-            }
+            Self::ProjectProfileHint => "Changes stay in the project profile and apply to the next slicing run",
+            Self::Resin => "Resin profile",
+            Self::ResinHint => "Load exposure time, motion parameters, and material properties from the resin profile",
             Self::PrinterProfile => "Printer profile",
+            Self::CompatiblePrinters => "compatible printers",
             Self::ResetPrintSettings => "Reset settings",
-            Self::ResetPrintSettingsHint => {
-                "Reload values from the selected printer and resin profiles"
-            }
-            Self::Exposure => "Layer exposure, s",
+            Self::ResetPrintSettingsHint => "Restore values from the selected printer and resin profiles",
+            Self::Exposure => "Exposure time, s",
             Self::ExposureHint => "Normal layer exposure time: greater than 0 and up to 600 s",
             Self::BottomLayers => "Bottom layers",
-            Self::BottomLayersHint => "Number of layers with longer exposure: 0 to 1000",
-            Self::BottomExposure => "Bottom exposure, s",
-            Self::BottomExposureHint => {
-                "Exposure time for each bottom layer: greater than 0 and up to 600 s"
-            }
+            Self::BottomLayersHint => "Number of layers with increased exposure time: 0 to 1000",
+            Self::BottomExposure => "Bottom exposure time, s",
+            Self::BottomExposureHint => "Exposure time for each bottom layer: greater than 0 and up to 600 s",
             Self::TransitionLayers => "Transition layers",
-            Self::TransitionLayersHint => {
-                "Gradually change exposure from bottom to normal layers: 0 to 1000"
-            }
+            Self::TransitionLayersHint => "Gradually change exposure time from bottom to normal layers: 0 to 1000",
             Self::LiftHeight => "Lift height, mm",
-            Self::LiftHeightHint => "Platform lift distance after a layer: 0 to 100 mm",
+            Self::LiftHeightHint => "Platform lift distance after printing a layer: 0 to 100 mm",
             Self::LiftSpeed => "Lift speed, mm/min",
-            Self::LiftSpeedHint => "Platform upward speed: 0 to 10000 mm/min",
+            Self::LiftSpeedHint => "Platform lift speed: 0 to 10000 mm/min",
             Self::RetractSpeed => "Retract speed, mm/min",
             Self::RetractSpeedHint => "Platform downward return speed: 0 to 10000 mm/min",
             Self::LightOffDelay => "Light-off delay, s",
-            Self::LightOffDelayHint => "Pause after retract and before exposure: 0 to 600 s",
-            Self::AntiAliasLevel => "Anti-alias level",
-            Self::AntiAliasLevelHint => "Layer edge grayscale and export level: 1 to 16",
+            Self::LightOffDelayHint => "Pause after the platform returns and before exposure: 0 to 600 s",
+            Self::AntiAliasLevel => "Anti-aliasing level",
+            Self::AntiAliasLevelHint => "Grayscale values at layer edges and export anti-aliasing level: 1 to 16",
             Self::BlurLevel => "Blur level",
             Self::BlurLevelHint => "Layer image blur radius in pixels: 0 to 16; 0 disables blur",
             Self::Export => "Export",
-            Self::ExportHint => "Save sliced layers in the selected printer's native format",
-            Self::UnsupportedExportHint => {
-                "Lumislice does not have a writer for this printer's native format yet"
-            }
+            Self::ExportHint => "Save sliced layers in the selected printer's format",
+            Self::UnsupportedExportHint => "Export to the selected printer's format is not supported yet",
             Self::About => "About",
             Self::AboutHint => "Show the application name and version",
             Self::Theme => "Passion Fruit",
             Self::LanguageHint => "Switch the interface language",
             Self::ResetView => "Reset view",
-            Self::ResetViewHint => "Restore the default camera angle and zoom",
-            Self::ViewportHint => "LMB model · RMB orbit · MMB pan · Wheel zoom · Shift rotate",
+            Self::ResetViewHint => "Restore the default camera angle and view scale",
+            Self::ViewportHint => "LMB: select model · RMB: orbit camera · MMB: pan camera · wheel: zoom · Shift: rotate model",
             Self::Working => "Operation in progress…",
             Self::ModelLoaded => "Model added to the scene",
-            Self::HollowDone => "Hollowing and drainage complete",
-            Self::SupportsDone => "Supports added",
+            Self::HollowDone => "Hollowing complete",
+            Self::SupportsDone => "Supports created",
             Self::SliceDone => "Slicing complete",
             Self::ExportDone => "File saved",
             Self::OperationFailed => "Operation failed",
-            Self::Layers => "Layers",
+            Self::WorkerStopped => "The background operation ended without a result",
+            Self::OverhangWorkerStopped => "Overhang analysis ended without a result",
+            Self::NativeWriterMissing => "Export to format is not implemented",
+            Self::Bytes => "bytes",
+            Self::Layers => "Layer count",
             Self::Plate => "Build plate, mm",
             Self::ModelView => "3D model",
             Self::LayerPreview => "Layer preview",
-            Self::LayerPreviewHint => {
-                "Choose a layer with the slider or number field; its image is decoded on demand"
-            }
+            Self::LayerPreviewHint => "Choose a layer with the slider or enter its number; the image loads on demand",
             Self::NoLayerPreview => "Slice a model first to preview its layers",
             Self::LayerNumber => "Layer",
             Self::LayerImageInvalid => "The selected layer image is invalid",
-            Self::ShowOverhangs => "Overhang highlighting",
-            Self::ShowOverhangsHint => {
-                "Show overhanging faces in orange and disconnected islands in red"
-            }
-            Self::OverhangAngle => "Overhang threshold, °",
-            Self::OverhangAngleHint => {
-                "Faces overhanging more than this angle turn orange; 45° is the standard threshold"
-            }
-            Self::DetectingOverhangs => "Detecting overhangs and islands…",
+            Self::ShowOverhangs => "Show overhangs",
+            Self::ShowOverhangsHint => "Show overhanging faces in orange and disconnected islands in red",
+            Self::OverhangAngle => "Overhang angle threshold, °",
+            Self::OverhangAngleHint => "Faces above this overhang angle turn orange; 45° is the standard threshold",
+            Self::DetectingOverhangs => "Analyzing overhangs and islands…",
             Self::Overhangs => "Overhanging faces",
-            Self::Islands => "Island faces",
+            Self::Islands => "Islands",
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn russian_and_english_have_the_same_complete_key_set() {
+        let mut keys = BTreeSet::new();
+        for text in Text::ALL {
+            let key = format!("{text:?}");
+            assert!(keys.insert(key.clone()), "duplicate localization key {key}");
+            for language in [Language::Russian, Language::English] {
+                assert!(
+                    !text.get(language).trim().is_empty(),
+                    "missing {language:?} translation for {key}"
+                );
+            }
+        }
+        assert_eq!(keys.len(), Text::ALL.len());
+    }
+
+    #[test]
+    fn russian_strings_do_not_use_rejected_terminology() {
+        let rejected = [
+            "выдолб",
+            "авто-расклад",
+            "лучший наклон",
+            "поддержки вручную",
+            "сгенерировать авто",
+            "выдержк",
+            "ретракт",
+            "анти-алиас",
+            "light-off",
+            "blur",
+            "writer-ом",
+            "орбита",
+            "зум",
+        ];
+        for text in Text::ALL {
+            let russian = text.get(Language::Russian).to_lowercase();
+            for term in rejected {
+                assert!(
+                    !russian.contains(term),
+                    "{text:?} contains rejected term {term}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn required_slicer_terms_are_stable() {
+        let required = [
+            (Text::HollowDetails, "Полость"),
+            (Text::Hollow, "Сделать полость"),
+            (Text::Drain, "Дренажные отверстия"),
+            (Text::SupportDetails, "Поддержки"),
+            (Text::Supports, "Авто-поддержки"),
+            (Text::ManualSupports, "Ручные поддержки"),
+            (Text::Slice, "Нарезать"),
+            (Text::DropOnPlate, "Положить на плиту"),
+            (Text::BestOrientation, "Автоориентация"),
+            (Text::AutoArrange, "Расставить"),
+            (Text::BottomLayers, "Нижние слои"),
+        ];
+        for (text, expected) in required {
+            assert_eq!(text.get(Language::Russian), expected, "{text:?}");
+        }
+        assert_eq!(Text::Exposure.get(Language::Russian), "Время засветки, с");
+        assert!(Text::LiftHeight.get(Language::Russian).contains("подъёма"));
+        assert!(Text::LiftSpeed.get(Language::Russian).contains("подъёма"));
+
+        let glossary = include_str!("../../../docs/glossary.md");
+        for term in ["Пробить отверстие", "Заполнение", "Подложка (рафт)"]
+        {
+            assert!(glossary.contains(term), "glossary is missing {term}");
+        }
+    }
+
+    #[test]
+    fn translations_do_not_contain_missing_icon_glyphs() {
+        for text in Text::ALL {
+            for language in [Language::Russian, Language::English] {
+                let value = text.get(language);
+                for glyph in ['◀', '▶', '→', '⋯', '▯', '�'] {
+                    assert!(
+                        !value.contains(glyph),
+                        "{text:?} contains unsafe glyph {glyph}"
+                    );
+                }
+            }
         }
     }
 }

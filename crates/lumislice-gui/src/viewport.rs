@@ -263,7 +263,13 @@ pub fn show(
     }
 
     let camera = Camera::new(plate, scene.models(), *orbit, aspect);
-    let gizmo = (!manual_supports)
+    let pointer_over_selected = response
+        .hover_pos()
+        .and_then(|position| pick_model(scene.models(), &camera, rect, position))
+        .is_some_and(|id| scene.selected() == Some(id));
+    let show_gizmo =
+        should_show_gizmo(manual_supports, pointer_over_selected, state.drag.is_some());
+    let gizmo = show_gizmo
         .then(|| GizmoGeometry::new(scene.selected_model(), &camera, rect, mode, modifiers.shift))
         .flatten();
     let markers = manual_supports.then(|| support_markers(scene, &camera, rect));
@@ -585,14 +591,14 @@ fn paint_support_markers(
         } else {
             match marker.origin {
                 SupportOrigin::Auto => theme::PURPLE_LIGHT,
-                SupportOrigin::Manual => theme::GOLD_LIGHT,
+                SupportOrigin::Manual => theme::MUTED,
             }
         };
-        painter.circle_filled(marker.position, if is_selected { 8.0 } else { 6.0 }, color);
+        painter.circle_filled(marker.position, if is_selected { 6.0 } else { 4.0 }, color);
         painter.circle_stroke(
             marker.position,
-            if is_selected { 11.0 } else { 8.0 },
-            egui::Stroke::new(if is_selected { 2.5 } else { 1.2 }, theme::GOLD_DARK),
+            if is_selected { 9.0 } else { 6.0 },
+            egui::Stroke::new(1.0, theme::PURPLE_DARK),
         );
     }
 }
@@ -726,12 +732,12 @@ impl GizmoGeometry {
     }
 
     fn hit(&self, position: egui::Pos2) -> Option<GizmoHit> {
-        if self.mode != GizmoMode::Rotate
+        if self.mode == GizmoMode::Scale
             && !self.shift
             && self
                 .handles
                 .iter()
-                .any(|handle| handle.distance(position) <= 11.0)
+                .any(|handle| handle.distance(position) <= 9.0)
         {
             return Some(GizmoHit::Scale);
         }
@@ -749,20 +755,24 @@ impl GizmoGeometry {
                 })
                 .min_by(|left, right| left.0.total_cmp(&right.0));
             if let Some((distance, axis)) = ring_hit {
-                if distance <= 10.0 {
+                if distance <= 8.0 {
                     return Some(GizmoHit::Rotate(axis));
                 }
             }
         }
         if self.mode == GizmoMode::Move && !self.shift {
             for (axis, arrow) in self.arrows.iter().enumerate() {
-                if line_distance(position, arrow[0], arrow[1]) <= 10.0 {
+                if line_distance(position, arrow[0], arrow[1]) <= 8.0 {
                     return Some(GizmoHit::Move(Some(axis)));
                 }
             }
         }
         None
     }
+}
+
+fn should_show_gizmo(manual_supports: bool, pointer_over_selected: bool, dragging: bool) -> bool {
+    !manual_supports && (pointer_over_selected || dragging)
 }
 
 fn paint_gizmo(painter: &egui::Painter, gizmo: &GizmoGeometry, mode: GizmoMode, shift: bool) {
@@ -775,22 +785,30 @@ fn paint_gizmo(painter: &egui::Painter, gizmo: &GizmoGeometry, mode: GizmoMode, 
         for (axis, points) in gizmo.rings.iter().enumerate() {
             painter.add(egui::Shape::line(
                 points.clone(),
-                egui::Stroke::new(3.0, axis_color(axis)),
+                egui::Stroke::new(1.25, axis_color(axis)),
             ));
         }
-        painter.circle_filled(gizmo.center_screen, 5.0, theme::TEXT);
+        painter.circle_stroke(
+            gizmo.center_screen,
+            3.0,
+            egui::Stroke::new(
+                1.0,
+                egui::Color32::from_rgba_unmultiplied(0xF1, 0xEA, 0xDC, 160),
+            ),
+        );
     }
-    if mode != GizmoMode::Rotate && !shift {
+    if mode == GizmoMode::Scale && !shift {
         for handle in &gizmo.handles {
+            let rect = egui::Rect::from_center_size(*handle, egui::vec2(9.0, 9.0));
             painter.rect_filled(
-                egui::Rect::from_center_size(*handle, egui::vec2(13.0, 13.0)),
-                2.0,
-                theme::TEXT,
+                rect,
+                1.0,
+                egui::Color32::from_rgba_unmultiplied(0xF1, 0xEA, 0xDC, 150),
             );
             painter.rect_stroke(
-                egui::Rect::from_center_size(*handle, egui::vec2(13.0, 13.0)),
-                2.0,
-                egui::Stroke::new(1.5, theme::GOLD_DARK),
+                rect,
+                1.0,
+                egui::Stroke::new(1.0, theme::PURPLE_LIGHT),
                 egui::StrokeKind::Inside,
             );
         }
@@ -798,19 +816,19 @@ fn paint_gizmo(painter: &egui::Painter, gizmo: &GizmoGeometry, mode: GizmoMode, 
 }
 
 fn paint_arrow(painter: &egui::Painter, start: egui::Pos2, end: egui::Pos2, color: egui::Color32) {
-    let stroke = egui::Stroke::new(3.0, color);
+    let stroke = egui::Stroke::new(1.5, color);
     painter.line_segment([start, end], stroke);
     let direction = (end - start).normalized();
     let side = egui::vec2(-direction.y, direction.x);
-    painter.line_segment([end, end - direction * 13.0 + side * 6.0], stroke);
-    painter.line_segment([end, end - direction * 13.0 - side * 6.0], stroke);
+    painter.line_segment([end, end - direction * 9.0 + side * 4.0], stroke);
+    painter.line_segment([end, end - direction * 9.0 - side * 4.0], stroke);
 }
 
 fn axis_color(axis: usize) -> egui::Color32 {
     match axis {
-        0 => egui::Color32::from_rgb(0xF0, 0x9A, 0x88),
-        1 => egui::Color32::from_rgb(0xB4, 0xD6, 0x8A),
-        _ => egui::Color32::from_rgb(0x91, 0xB7, 0xE3),
+        0 => egui::Color32::from_rgba_unmultiplied(0xE5, 0x53, 0x53, 170),
+        1 => egui::Color32::from_rgba_unmultiplied(0x62, 0xC7, 0x72, 170),
+        _ => egui::Color32::from_rgba_unmultiplied(0x4F, 0x8D, 0xE8, 170),
     }
 }
 
@@ -1083,7 +1101,7 @@ fn build_vertices(
         let x = plate[0] * index as f32 / divisions as f32;
         let y = plate[1] * index as f32 / divisions as f32;
         let color = if index == 0 || index == divisions {
-            [0.75, 0.43, 0.16, 1.0]
+            [0.45, 0.25, 0.52, 1.0]
         } else {
             [0.30, 0.13, 0.34, 1.0]
         };
@@ -1107,9 +1125,9 @@ fn build_vertices(
     let mut triangles = Vec::new();
     for model in models {
         let base_color = if selected == Some(model.id) {
-            [0.95, 0.70, 0.20, 1.0]
+            [0.78, 0.61, 0.88, 1.0]
         } else {
-            [0.61, 0.29, 0.88, 1.0]
+            [0.48, 0.27, 0.66, 1.0]
         };
         let world_mesh = model.world_mesh();
         for (index, triangle) in world_mesh.tris.iter().enumerate() {
@@ -1132,11 +1150,11 @@ fn build_vertices(
                     support_id: support.id,
                 };
                 let color = if selected_support == Some(selection) {
-                    [1.0, 0.94, 0.75, 1.0]
+                    [0.90, 0.86, 0.80, 1.0]
                 } else {
                     match support.origin {
                         SupportOrigin::Auto => [0.56, 0.30, 0.78, 1.0],
-                        SupportOrigin::Manual => [0.95, 0.62, 0.15, 1.0],
+                        SupportOrigin::Manual => [0.65, 0.52, 0.72, 1.0],
                     }
                 };
                 push_support_preview(&mut triangles, camera, &support, 0.0, color);
@@ -1454,5 +1472,22 @@ mod tests {
             ray_triangle([1.5, 1.5, 0.0], [0.0, 0.0, 1.0], triangle),
             None
         );
+    }
+
+    #[test]
+    fn gizmo_is_hidden_until_model_hover_or_drag() {
+        assert!(!should_show_gizmo(false, false, false));
+        assert!(should_show_gizmo(false, true, false));
+        assert!(should_show_gizmo(false, false, true));
+        assert!(!should_show_gizmo(true, true, true));
+    }
+
+    #[test]
+    fn gizmo_axes_use_standard_semitransparent_colors() {
+        let colors = [axis_color(0), axis_color(1), axis_color(2)];
+        assert!(colors[0].r() > colors[0].g() && colors[0].r() > colors[0].b());
+        assert!(colors[1].g() > colors[1].r() && colors[1].g() > colors[1].b());
+        assert!(colors[2].b() > colors[2].r() && colors[2].b() > colors[2].g());
+        assert!(colors.iter().all(|color| color.a() < u8::MAX));
     }
 }

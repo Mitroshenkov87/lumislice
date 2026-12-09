@@ -1,41 +1,41 @@
 use crate::theme;
 use eframe::egui;
 
-pub const MENU_HEIGHT: f32 = 34.0;
-pub const TOOLBAR_HEIGHT: f32 = 48.0;
-pub const STATUS_HEIGHT: f32 = 32.0;
-pub const RIGHT_PANEL_WIDTH: f32 = 340.0;
-pub const COLLAPSED_PANEL_WIDTH: f32 = 48.0;
-pub const TOOL_BUTTON_SIZE: egui::Vec2 = egui::Vec2::new(38.0, 32.0);
+pub const MENU_HEIGHT: f32 = 28.0;
+pub const TOOLBAR_HEIGHT: f32 = 36.0;
+pub const STATUS_HEIGHT: f32 = 24.0;
+pub const RIGHT_PANEL_WIDTH: f32 = 320.0;
+pub const COLLAPSED_PANEL_WIDTH: f32 = 36.0;
+pub const TOOL_BUTTON_SIZE: egui::Vec2 = egui::Vec2::new(30.0, 26.0);
 pub const TOOLBAR_GROUP_COUNT: usize = 5;
 
-const TOOL_SPACING: f32 = 4.0;
-const GROUP_SEPARATOR_WIDTH: f32 = 17.0;
-const OVERFLOW_BUTTON_WIDTH: f32 = 46.0;
-const TOOLBAR_HORIZONTAL_MARGIN: f32 = 24.0;
+const TOOL_SPACING: f32 = 2.0;
+const GROUP_SEPARATOR_WIDTH: f32 = 11.0;
+const OVERFLOW_BUTTON_WIDTH: f32 = 32.0;
+const TOOLBAR_HORIZONTAL_MARGIN: f32 = 16.0;
 
 pub fn menu_bar() -> egui::Panel {
     egui::Panel::top("menu-bar")
         .exact_size(MENU_HEIGHT)
-        .frame(bar_frame(2))
+        .frame(bar_frame(1))
 }
 
 pub fn toolbar() -> egui::Panel {
     egui::Panel::top("fixed-toolbar")
         .exact_size(TOOLBAR_HEIGHT)
-        .frame(bar_frame(8))
+        .frame(bar_frame(4))
 }
 
 pub fn status_bar() -> egui::Panel {
     egui::Panel::bottom("status-bar")
         .exact_size(STATUS_HEIGHT)
-        .frame(bar_frame(6))
+        .frame(bar_frame(2))
 }
 
 fn bar_frame(vertical_margin: i8) -> egui::Frame {
     egui::Frame::NONE
         .fill(theme::PANEL)
-        .inner_margin(egui::Margin::symmetric(12, vertical_margin))
+        .inner_margin(egui::Margin::symmetric(8, vertical_margin))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,14 +73,19 @@ pub fn controls<R>(
     expanded: &mut bool,
     add_contents: impl FnOnce(&mut egui::Ui, bool) -> R,
 ) -> egui::InnerResponse<R> {
+    let panel_frame = egui::Frame::NONE
+        .fill(theme::PANEL)
+        .inner_margin(egui::Margin::same(8));
     let collapsed = egui::Panel::right("controls-collapsed")
         .resizable(true)
         .exact_size(COLLAPSED_PANEL_WIDTH)
-        .max_size(COLLAPSED_PANEL_WIDTH + 8.0);
+        .max_size(COLLAPSED_PANEL_WIDTH + 8.0)
+        .frame(panel_frame);
     let expanded_panel = egui::Panel::right("controls")
         .resizable(true)
         .default_size(RIGHT_PANEL_WIDTH)
-        .size_range(280.0..=560.0);
+        .size_range(280.0..=480.0)
+        .frame(panel_frame);
     egui::Panel::show_switched(ui, expanded, collapsed, expanded_panel, add_contents)
 }
 
@@ -96,7 +101,38 @@ pub fn section<R>(
         .id_salt(id)
         .default_open(default_open)
         .open(open)
+        .show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 3.0;
+            add_contents(ui)
+        })
+}
+
+pub fn property_grid<R>(
+    ui: &mut egui::Ui,
+    id: &'static str,
+    add_contents: impl FnOnce(&mut egui::Ui) -> R,
+) -> egui::InnerResponse<R> {
+    egui::Grid::new(id)
+        .num_columns(2)
+        .spacing([8.0, 4.0])
         .show(ui, add_contents)
+}
+
+pub fn property_value(ui: &mut egui::Ui, widget: impl egui::Widget) -> egui::Response {
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        ui.add(widget)
+    })
+    .inner
+}
+
+pub fn property_cell<R>(
+    ui: &mut egui::Ui,
+    add_contents: impl FnOnce(&mut egui::Ui) -> R,
+) -> egui::InnerResponse<R> {
+    ui.with_layout(
+        egui::Layout::right_to_left(egui::Align::Center),
+        add_contents,
+    )
 }
 
 pub fn visible_toolbar_groups(
