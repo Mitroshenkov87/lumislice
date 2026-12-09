@@ -43,7 +43,7 @@ fields.
 - **[C]** [Catibo CTB/CBDDLP format notes](https://github.com/cbiffle/catibo/blob/master/doc/cbddlp-ctb.adoc),
   public documentation, including practical printer testing,
   absolute offsets, 36-byte base layer entries, and RLE7 examples.
-- **[BB]** means the statement is supported only by observations in
+- **[BB]** means the statement is supported only by observations recorded in
   [C], rather than by a format guarantee.
 - **[observed]** marks behavior directly present in the public implementation or
   in the explicitly scoped decrypted sample. **[inference]** marks a Lumislice

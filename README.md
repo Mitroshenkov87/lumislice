@@ -1,6 +1,12 @@
 # Lumislice
 
-Open-source slicer for resin 3D printers.
+Open-source slicer for resin (MSLA/LCD/DLP) 3D printers that print from CTB and CBDDLP files. An open alternative for preparing prints on printers that use these formats, with the files the printers accept as-is (including encrypted CTB).
+
+## Supported formats
+
+- CTB v4
+- Encrypted CTB v5
+- CBDDLP
 
 ## Workspace
 - `lumislice-cli` — the `lumislice` end-to-end command-line slicer.

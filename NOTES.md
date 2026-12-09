@@ -1,6 +1,6 @@
 # Lumislice — build notes
 
-## Provenance of the current code
+## Scaffold
 The initial scaffold (lumislice-core, lumislice-fileformats RLE1 + CBDDLP writer,
 lumislice-slice) is a **hand-written bootstrap**. It was written quickly to get a
 building, test-passing skeleton in place.
@@ -14,4 +14,3 @@ the box only does plumbing (moving files, running cargo, committing).
 Licensed under **MIT OR Apache-2.0** (owner's decision, 2026-12-09): our own
 code is MIT or Apache-2.0; third-party open-source components keep their own
 licenses. See LICENSE-MIT and LICENSE-APACHE.
-
