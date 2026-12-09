@@ -17,3 +17,5 @@ authors = ["Lumislice contributors"]
 [workspace.dependencies]
 byteorder = "1.5"
 thiserror = "2"
+aes = "0.8"
+sha2 = "0.10"

@@ -3,6 +3,14 @@
 Field layout of the unencrypted CTB version-4 format, based on the public
 UVtools specification.
 
+CHITUBOX 1.4.1 was also exercised locally. Every tested printer path (ELEGOO
+Mars 3 Pro, Mars 2 Pro, EPAX E10 5K, and a custom machine) emitted encrypted CTB
+version 5 with a nonzero encryption key. Those files are not valid live-v4
+references and were not parsed as v4. The v4 tables below therefore rely on the
+public UVtools v4 specification; a separately decrypted v5 sample is used only
+for the explicitly scoped observations about `last_layer_index` and unknown
+fields.
+
 ## Scope and identity
 
 - **Version field:** 4.
@@ -36,8 +44,11 @@ UVtools specification.
   public documentation, including practical printer testing,
   absolute offsets, 36-byte base layer entries, and RLE7 examples.
 - **[BB]** means the statement is supported only by observations in
-  [C], rather than by a format guarantee. No new vendor-produced sample was used
-  for this document.
+  [C], rather than by a format guarantee.
+- **[observed]** marks behavior directly present in the public implementation or
+  in the explicitly scoped decrypted sample. **[inference]** marks a Lumislice
+  estimate, compatibility choice, or interpretation rather than a format
+  guarantee. Source tags and observed/inference tags are independent.
 
 Offsets in the tables are relative to the start of the named block. The source
 column applies to the field's layout and stated meaning; names such as
@@ -73,7 +84,7 @@ follow offsets rather than assume this order. [U][C]
 | `0x20` | `f32` | `layer_height_mm` | Configured nominal layer height, mm; each layer record carries its own Z. | [U] |
 | `0x24` | `f32` | `exposure_s` | Default normal-layer exposure, seconds. | [U] |
 | `0x28` | `f32` | `bottom_exposure_s` | Default bottom-layer exposure, seconds. | [U] |
-| `0x2C` | `f32` | `light_off_delay_s` | Default normal light-off delay, seconds. | [U] |
+| `0x2C` | `f32` | `light_off_delay_s` | Legacy normal light-off delay. Zero when v4+ rest times are used. [observed] | [U] |
 | `0x30` | `u32` | `bottom_layers` | Number of bottom layers. | [U] |
 | `0x34` | `u32` | `resolution_x` | Layer image width, pixels. | [U] |
 | `0x38` | `u32` | `resolution_y` | Layer image height, pixels. | [U] |
@@ -81,7 +92,7 @@ follow offsets rather than assume this order. [U][C]
 | `0x40` | `u32` | `layer_table_off` | Absolute offset of first base layer definition. | [U] |
 | `0x44` | `u32` | `layer_count` | Physical layers per image group. | [U] |
 | `0x48` | `u32` | `small_preview_off` | Absolute offset of small preview header. | [U] |
-| `0x4C` | `u32` | `print_time_s` | Estimated print duration, seconds; zero when not calculated. | [U] |
+| `0x4C` | `u32` | `print_time_s` | Estimated print duration, seconds. Lumislice sums layer exposure, rest-after-retract, and lift/retract motion, rounds to two decimals, then truncates to `u32`. The field is [observed]; the estimator is [inference]. | [U] |
 | `0x50` | `u32` | `projector_type` | 0 normal, 1 mirrored; Lumislice writes 1 for LCD. | [U] |
 | `0x54` | `u32` | `print_params_off` | Absolute offset of 60-byte print-parameters block. | [U] |
 | `0x58` | `u32` | `print_params_size` | 60 (`0x3C`). | [U] |
@@ -107,14 +118,14 @@ follows the current UVtools v4 field order and ends at `0x70`. Lumislice's old
 | `0x08` | `f32` | `lift_height_mm` | Normal lift distance. | [U][C] |
 | `0x0C` | `f32` | `lift_speed_mm_min` | Normal lift speed. | [U][C] |
 | `0x10` | `f32` | `retract_speed_mm_min` | Normal retract speed. | [U][C] |
-| `0x14` | `f32` | `resin_volume_ml` | Estimated resin volume; zero if unknown. | [U][C] |
-| `0x18` | `f32` | `resin_weight_g` | Estimated resin mass; zero if unknown. | [U][C] |
-| `0x1C` | `f32` | `resin_cost` | Estimated cost in user-configured currency; zero if unknown. | [U][C] |
-| `0x20` | `f32` | `bottom_light_off_delay_s` | Default bottom light-off delay. | [U][C] |
-| `0x24` | `f32` | `light_off_delay_s` | Default normal light-off delay. | [U][C] |
+| `0x14` | `f32` | `resin_volume_ml` | Estimated resin volume. Lumislice sums nonzero-pixel area times nominal layer height over all layers. [observed] field; [inference] estimate. | [U][C] |
+| `0x18` | `f32` | `resin_weight_g` | `resin_volume_ml * resin_density_g_ml`; CLI default density 1.1. [observed] field; [inference] estimate. | [U][C] |
+| `0x1C` | `f32` | `resin_cost` | `resin_weight_g * resin_cost_per_kg / 1000`; CLI default price 30. [observed] field; [inference] estimate. | [U][C] |
+| `0x20` | `f32` | `bottom_light_off_delay_s` | Legacy bottom light-off delay. Zero when v4+ rest times are used. [observed] | [U][C] |
+| `0x24` | `f32` | `light_off_delay_s` | Legacy normal light-off delay. Zero when v4+ rest times are used. [observed] | [U][C] |
 | `0x28` | `u32` | `bottom_layers` | Duplicates the header bottom-layer count. | [U][C] |
 | `0x2C` | `u32` | `padding_1` | Zero. | [U][C] |
-| `0x30` | `u32` | `padding_2` | Zero. | [U][C] |
+| `0x30` | `u32` | `padding_2` | Lumislice writes 1 for compatibility. The value is [inference], not a semantic claim about the padding. | [U][C] |
 | `0x34` | `u32` | `padding_3` | Zero. | [U][C] |
 | `0x38` | `u32` | `padding_4` | Zero for v4. | [U][C] |
 
@@ -137,10 +148,10 @@ produces an incompatible record. [U]
 | `0x24` | `u8` | `anti_alias_flag` | CTB convention: `0x07` no AA, `0x0F` AA; Lumislice writes `0x07`. | [U] |
 | `0x25` | `u16` | `padding` | Zero. | [U] |
 | `0x27` | `u8` | `per_layer_settings` | 0 disables; `0x40` denotes v4 per-layer records. Lumislice writes `0x40`. | [U] |
-| `0x28` | `u32` | `modified_timestamp_minutes` | Minutes since Unix epoch; Lumislice writes deterministic zero. | [U] |
-| `0x2C` | `u32` | `anti_alias_level` | Slicer AA level. Lumislice writes 1; grayscale AA uses this field, not header `0x5C`. | [U] |
+| `0x28` | `u32` | `modified_timestamp_minutes` | Minutes since Unix epoch. The CLI captures the current UTC time; library callers supply the value. [observed] | [U] |
+| `0x2C` | `u32` | `anti_alias_level` | Slicer AA level, settable from 1 through 16. Grayscale AA uses this field, not header `0x5C`. [observed] | [U] |
 | `0x30` | `u32` | `software_version` | Packed producer version. Lumislice writes zero rather than claim another producer's version. | [U] |
-| `0x34` | `f32` | `rest_time_after_retract_s` | Global rest after retract; zero. | [U] |
+| `0x34` | `f32` | `rest_time_after_retract_s` | Global wait before cure. Lumislice maps `light_off_delay_s` here (0.5 s in CLI defaults) and zeroes legacy light-off fields. [observed] | [U] |
 | `0x38` | `f32` | `rest_time_after_lift_2_s` | Additional/second rest after lift; zero. | [U] |
 | `0x3C` | `u32` | `transition_layer_count` | Transition layers; zero. | [U] |
 | `0x40` | `u32` | `print_params_v4_off` | Absolute offset of the v4 block; required for version 4 by UVtools. | [U] |
@@ -157,17 +168,17 @@ them as UTF-8 and trims trailing NULs; v4 names need no terminator. [U]
 | `0x00` | `f32` | `bottom_retract_speed_mm_min` | Bottom retract speed. | [U] |
 | `0x04` | `f32` | `bottom_retract_speed_2_mm_min` | Second-stage bottom retract speed; zero. | [U] |
 | `0x08` | `u32` | `padding_1` | Zero. | [U] |
-| `0x0C` | `f32` | `observed_four_1` | UVtools default 4.0; exact semantics unknown. | [U] |
+| `0x0C` | `f32` | `four_1` | UVtools default 4.0; exact semantics unknown. [observed] | [U] |
 | `0x10` | `u32` | `padding_2` | Zero. | [U] |
-| `0x14` | `f32` | `observed_four_2` | UVtools default 4.0; exact semantics unknown. | [U] |
-| `0x18` | `f32` | `rest_time_after_retract_s` | Global wait before cure in UVtools' v4 mapping; zero. | [U] |
+| `0x14` | `f32` | `four_2` | UVtools default 4.0; exact semantics unknown. [observed] | [U] |
+| `0x18` | `f32` | `rest_time_after_retract_s` | Global wait before cure in UVtools' v4 mapping; 0.5 s in CLI defaults. [observed] | [U] |
 | `0x1C` | `f32` | `rest_time_after_lift_s` | Global rest after lift; zero. | [U] |
 | `0x20` | `f32` | `rest_time_before_lift_s` | Global wait after cure in UVtools' v4 mapping; zero. | [U] |
 | `0x24` | `f32` | `bottom_retract_height_2_mm` | Second-stage bottom retract distance; zero. | [U] |
-| `0x28` | `f32` | `unknown_1` | Varies in observed files; semantics unknown; zero. | [U] |
-| `0x2C` | `u32` | `unknown_2` | Varies in observed files; semantics unknown; zero. | [U] |
-| `0x30` | `u32` | `observed_five` | UVtools default 5; exact semantics unknown. | [U] |
-| `0x34` | `u32` | `last_layer_index` | `layer_count - 1`, or zero for an empty job. | [U] |
+| `0x28` | `f32` | `unknown_1` | Varies; semantics unknown. The scoped decrypted sample had 762.5, but Lumislice writes zero. [observed] sample; [inference] writer policy. | [U] |
+| `0x2C` | `u32` | `unknown_2` | Varies; semantics unknown. The scoped decrypted sample had 1187, but Lumislice writes zero. [observed] sample; [inference] writer policy. | [U] |
+| `0x30` | `u32` | `unknown_3` | UVtools names this unknown field and defaults it to 5; the scoped decrypted sample had 3. Lumislice writes 3 as an [inference], not a constant format requirement. | [U] |
+| `0x34` | `u32` | `last_layer_index` | `layer_count - 1`, or zero for an empty job. The decrypted 200-layer sample independently confirmed 199. [observed] | [U] |
 | `0x38` | `u32` | `padding_3` | Zero. | [U] |
 | `0x3C` | `u32` | `padding_4` | Zero. | [U] |
 | `0x40` | `u32` | `padding_5` | Zero. | [U] |
@@ -226,7 +237,7 @@ count in the unit and cube end-to-end tests.
 |---:|---|---|---|---|
 | `0x00` | `f32` | `position_z_mm` | Actual platform Z for this layer. | [U][C] |
 | `0x04` | `f32` | `exposure_s` | Actual exposure for this layer. | [U][C] |
-| `0x08` | `f32` | `light_off_s` | Actual light-off duration for this layer. | [U][C] |
+| `0x08` | `f32` | `light_off_s` | Legacy per-layer light-off duration; zero when the v4 rest-time model is used. [observed] | [U][C] |
 | `0x0C` | `u32` | `data_off` | Page-relative RLE offset; below 4 GiB this equals the absolute offset. | [U] |
 | `0x10` | `u32` | `data_len` | Encoded RLE byte length. | [U][C] |
 | `0x14` | `u32` | `page_number` | 4 GiB page number; zero for files below 4 GiB. | [U] |
@@ -253,7 +264,7 @@ page. [U]
 | `0x40` | `f32` | `retract_speed_2_mm_min` | Second-stage retract speed; zero. | [U] |
 | `0x44` | `f32` | `rest_before_lift_s` | Per-layer wait after cure in UVtools' v4 mapping; zero. | [U] |
 | `0x48` | `f32` | `rest_after_lift_s` | Per-layer rest after lift; zero. | [U] |
-| `0x4C` | `f32` | `rest_after_retract_s` | Per-layer wait before cure in UVtools' v4 mapping; zero. | [U] |
+| `0x4C` | `f32` | `rest_after_retract_s` | Per-layer wait before cure in UVtools' v4 mapping; 0.5 s in CLI defaults. [observed] | [U] |
 | `0x50` | `f32` | `light_pwm` | Per-layer illumination level; Lumislice writes 255.0. | [U] |
 
 ## CTB layer RLE (gray7)
@@ -298,9 +309,12 @@ Examples (also used as Lumislice test vectors):
   into repeated CBDDLP-style bit planes. Header `image_group_count` remains 1,
   slicer `anti_alias_level` records the selected level, and `anti_alias_flag` is
   `0x0F`. [U][R][C]
-- `encode_rle_grayscale` implements the public `pixel >> 1` quantization. The
-  current `PrintJob` writer intentionally remains AA=1; a future AA writer must
-  also set the slicer fields consistently.
+- `encode_rle_grayscale` implements the public `pixel >> 1` quantization.
+  `PrintJob::anti_alias_level` is settable from 1 through 16 and the CLI exposes
+  `--anti-alias-level`. Level 1 uses thresholded RLE and flag `0x07`; higher
+  levels use grayscale RLE and flag `0x0F`. The CLI's current rasterizer remains
+  binary, while library callers can supply grayscale layer images. [observed]
+  encoding; [inference] CLI rasterization policy.
 
 ## Validation limits
 
@@ -308,14 +322,15 @@ Examples (also used as Lumislice test vectors):
    UVtools also accepts legacy `0x12FD0086` with version 4, but acceptance of that
    noncanonical combination by other consumers is outside this specification.
    Encryption is independent of either magic and is disabled by key zero.
-2. **No v4 sample:** no UVtools-generated binary
-   was available in the workspace. Unknown fields, notice contents, and the two
-   observed constants are not asserted to have operational semantics. The notice
-   area is zero-filled.
-3. **Tool boundary:** A read-only Rizin integration was used on
-   Lumislice's own PE executable/artifacts. REA inspections required a separate
-   consent grant and were not used; Ghidra was not used. No RE tool result is
-   treated as independent evidence of printer behavior.
+2. **No live v4 reference from CHITUBOX 1.4.1:** all four tested machine paths
+   emitted encrypted v5, so no v4 parser was applied to those files. Public
+   UVtools v4 definitions are the layout authority. The separately decrypted v5
+   sample is cited only for `last_layer_index = 199` and the explicitly marked
+   unknown-field observations; it does not establish other v5-to-v4 mappings.
+3. **Unknowns and estimates:** `four_1`, `four_2`, `unknown_1`, `unknown_2`, and
+   `unknown_3` have no asserted operational semantics. Resin and print-time
+   formulas are Lumislice estimates tagged [inference]. The notice area is
+   zero-filled.
 
 The byte-offset and RLE tests in `crates/lumislice-fileformats/src/ctb.rs` prove
 that Lumislice writes the UVtools-derived v4 layout documented here. They do not,

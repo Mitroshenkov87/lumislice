@@ -8,3 +8,5 @@ license.workspace = true
 lumislice-core = { path = "../lumislice-core" }
 byteorder.workspace = true
 thiserror.workspace = true
+aes.workspace = true
+sha2.workspace = true

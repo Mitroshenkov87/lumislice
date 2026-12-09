@@ -15,7 +15,9 @@ Open-source slicer for resin (MSLA/LCD/DLP) 3D printers that print from CTB and 
 - `lumislice-slice` — STL loading, mesh → contours → rasterized layer images.
 
 The CTB v4 structures, compatibility caveats, and RLE vectors are
-documented in [`docs/ctb-v4-format.md`](docs/ctb-v4-format.md).
+documented in [`docs/ctb-v4-format.md`](docs/ctb-v4-format.md). The encrypted
+container, settings cipher, signature, and layer encryption are documented in
+[`docs/ctb-encrypted-format.md`](docs/ctb-encrypted-format.md).
 
 ## Run the sample cube
 
@@ -39,6 +41,20 @@ is 30 s, and the first 5 layers are bottom layers. The demo resolution and
 display dimensions keep this example fast; replace them with your printer's
 values. Run `cargo run -p lumislice-cli -- --help` for every option, including
 `--format cbddlp`.
+
+## Encrypted CTB
+
+Use `--format ctb-encrypted` to write a self-contained encrypted CTB v5 file that
+UVtools (and CHITUBOX) can open without a user-supplied key file:
+
+```sh
+cargo run --release -p lumislice-cli -- assets/cube.stl encrypted.ctb --format ctb-encrypted --resolution-x 1620 --resolution-y 2560 --display-mm-x 82.62 --display-mm-y 130.56 --machine-z 160 --bottom-exposure 35
+```
+
+The public UVtools-compatible derivation is the default. `--encryption-material`
+is an optional override for advanced callers, not a requirement. Anti-alias level,
+resin density, and resin price are configurable with `--anti-alias-level`,
+`--resin-density`, and `--resin-cost-per-kg`.
 
 ## License
 Lumislice is licensed under either of **MIT** ([LICENSE-MIT](LICENSE-MIT)) or **Apache License 2.0** ([LICENSE-APACHE](LICENSE-APACHE)) at your option. Third-party open-source components keep their own licenses.

@@ -82,6 +82,10 @@ pub struct PrintJob {
     pub bottom_layers: u32,
     pub bottom: LayerParams,
     pub normal: LayerParams,
+    pub anti_alias_level: u32,
+    pub resin_density_g_ml: f32,
+    pub resin_cost_per_kg: f32,
+    pub modified_timestamp_minutes: u32,
     pub layers: Vec<Layer>,
 }
 

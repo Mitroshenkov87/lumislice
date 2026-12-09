@@ -1,11 +1,12 @@
 use lumislice_core::{Layer, LayerParams, PrintJob};
-use lumislice_fileformats::{cbddlp, ctb};
+use lumislice_fileformats::{cbddlp, ctb, ctb_encrypted};
 use lumislice_slice::{rasterize, slice_at_z, stl};
 use std::env;
 use std::error::Error;
 use std::fs;
 use std::io;
 use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 const USAGE: &str = "Usage: lumislice <input.stl> <output> [options]
 
@@ -14,17 +15,25 @@ Options:
   --exposure <seconds>    Normal layer exposure (default: 2.5)
   --bottom-exposure <s>   Bottom layer exposure (default: 30)
   --bottom-layers <n>     Number of bottom layers (default: 5)
+  --anti-alias-level <n>  CTB anti-alias level, 1-16 (default: 1)
+  --resin-density <g/ml>  Resin density (default: 1.1)
+  --resin-cost-per-kg <n> Resin price per kilogram (default: 30)
   --resolution-x <px>     Display width (default: 2560)
   --resolution-y <px>     Display height (default: 1440)
   --display-mm-x <mm>     Physical display width (default: 120.96)
   --display-mm-y <mm>     Physical display height (default: 68.04)
   --machine-z <mm>        Maximum build height (default: 160)
-  --format <ctb|cbddlp>   Output format (default: ctb)
+  --format <ctb|ctb-encrypted|cbddlp>
+                          Output format (default: ctb)
+  --encryption-material <path>
+                          Optional 52-byte key/IV/layer-seed override for
+                          ctb-encrypted; UVtools-compatible derivation is default
   -h, --help              Show this help";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum OutputFormat {
     Ctb,
+    CtbEncrypted,
     Cbddlp,
 }
 
@@ -36,12 +45,16 @@ struct Config {
     exposure: f32,
     bottom_exposure: f32,
     bottom_layers: u32,
+    anti_alias_level: u32,
+    resin_density_g_ml: f32,
+    resin_cost_per_kg: f32,
     resolution_x: u32,
     resolution_y: u32,
     display_mm_x: f32,
     display_mm_y: f32,
     machine_z: f32,
     format: OutputFormat,
+    encryption_material: Option<PathBuf>,
 }
 
 impl Default for Config {
@@ -53,12 +66,16 @@ impl Default for Config {
             exposure: 2.5,
             bottom_exposure: 30.0,
             bottom_layers: 5,
+            anti_alias_level: 1,
+            resin_density_g_ml: 1.1,
+            resin_cost_per_kg: 30.0,
             resolution_x: 2560,
             resolution_y: 1440,
             display_mm_x: 120.96,
             display_mm_y: 68.04,
             machine_z: 160.0,
             format: OutputFormat::Ctb,
+            encryption_material: None,
         }
     }
 }
@@ -168,10 +185,24 @@ fn run() -> Result<(), Box<dyn Error>> {
         bottom_layers: config.bottom_layers,
         bottom,
         normal,
+        anti_alias_level: config.anti_alias_level,
+        resin_density_g_ml: config.resin_density_g_ml,
+        resin_cost_per_kg: config.resin_cost_per_kg,
+        modified_timestamp_minutes: unix_timestamp_minutes()?,
         layers,
     };
     let bytes = match config.format {
         OutputFormat::Ctb => ctb::write(&job)?,
+        OutputFormat::CtbEncrypted => {
+            let material = match &config.encryption_material {
+                Some(path) => {
+                    let bytes = fs::read(path)?;
+                    ctb_encrypted::EncryptionMaterial::from_bytes(&bytes)?
+                }
+                None => ctb_encrypted::EncryptionMaterial::uvtools_compatible(),
+            };
+            ctb_encrypted::write(&job, &material)?
+        }
         OutputFormat::Cbddlp => cbddlp::write(&job)?,
     };
     fs::write(&config.output, &bytes)?;
@@ -213,6 +244,14 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Option<Config>, 
                 "--exposure" => config.exposure = positive_f32(name, &value)?,
                 "--bottom-exposure" => config.bottom_exposure = positive_f32(name, &value)?,
                 "--bottom-layers" => config.bottom_layers = parse_value(name, &value)?,
+                "--anti-alias-level" => {
+                    config.anti_alias_level = positive_u32(name, &value)?;
+                    if config.anti_alias_level > 16 {
+                        return Err(format!("{name} must be between 1 and 16"));
+                    }
+                }
+                "--resin-density" => config.resin_density_g_ml = positive_f32(name, &value)?,
+                "--resin-cost-per-kg" => config.resin_cost_per_kg = positive_f32(name, &value)?,
                 "--resolution-x" => config.resolution_x = positive_u32(name, &value)?,
                 "--resolution-y" => config.resolution_y = positive_u32(name, &value)?,
                 "--display-mm-x" => config.display_mm_x = positive_f32(name, &value)?,
@@ -221,9 +260,13 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Option<Config>, 
                 "--format" => {
                     config.format = match value.as_str() {
                         "ctb" => OutputFormat::Ctb,
+                        "ctb-encrypted" => OutputFormat::CtbEncrypted,
                         "cbddlp" => OutputFormat::Cbddlp,
                         _ => return Err(format!("unsupported format: {value}")),
                     }
+                }
+                "--encryption-material" => {
+                    config.encryption_material = Some(PathBuf::from(value));
                 }
                 _ => return Err(format!("unknown option: {name}\n\n{USAGE}")),
             }
@@ -267,6 +310,15 @@ fn positive_u32(name: &str, value: &str) -> Result<u32, String> {
     }
 }
 
+fn unix_timestamp_minutes() -> io::Result<u32> {
+    let seconds = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?
+        .as_secs();
+    u32::try_from(seconds / 60)
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "timestamp exceeds u32 minutes"))
+}
+
 fn invalid_input(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.into())
 }
@@ -293,6 +345,12 @@ mod tests {
             "25".into(),
             "--bottom-layers".into(),
             "4".into(),
+            "--anti-alias-level".into(),
+            "4".into(),
+            "--resin-density".into(),
+            "1.2".into(),
+            "--resin-cost-per-kg".into(),
+            "35".into(),
             "--resolution-x".into(),
             "64".into(),
             "--resolution-y".into(),
@@ -312,12 +370,29 @@ mod tests {
         assert_eq!(configured.exposure, 3.0);
         assert_eq!(configured.bottom_exposure, 25.0);
         assert_eq!(configured.bottom_layers, 4);
+        assert_eq!(configured.anti_alias_level, 4);
+        assert_eq!(configured.resin_density_g_ml, 1.2);
+        assert_eq!(configured.resin_cost_per_kg, 35.0);
         assert_eq!(configured.resolution_x, 64);
         assert_eq!(configured.resolution_y, 32);
         assert_eq!(configured.display_mm_x, 16.0);
         assert_eq!(configured.display_mm_y, 8.0);
         assert_eq!(configured.machine_z, 20.0);
         assert_eq!(configured.format, OutputFormat::Cbddlp);
+    }
+
+    #[test]
+    fn encrypted_ctb_uses_self_contained_default() {
+        let configured = parse_args([
+            "in.stl".into(),
+            "out.ctb".into(),
+            "--format".into(),
+            "ctb-encrypted".into(),
+        ])
+        .unwrap()
+        .unwrap();
+        assert_eq!(configured.format, OutputFormat::CtbEncrypted);
+        assert_eq!(configured.encryption_material, None);
     }
 
     #[test]
@@ -329,6 +404,13 @@ mod tests {
             "out.ctb".into(),
             "--layer-height".into(),
             "0".into()
+        ])
+        .is_err());
+        assert!(parse_args([
+            "in.stl".into(),
+            "out.ctb".into(),
+            "--anti-alias-level".into(),
+            "17".into()
         ])
         .is_err());
     }

@@ -15,8 +15,8 @@
 //!   - Per-layer definition table (`layer_count * 36` bytes)
 //!   - Per-layer 84-byte extended definition followed by CTB RLE image data
 //!
-//! The writer emits AA=1. `encode_rle_grayscale` also exposes the verified
-//! 7-bit grayscale encoding used when anti-aliasing is enabled.
+//! AA=1 uses thresholded RLE; levels 2-16 use the verified 7-bit grayscale
+//! encoding and the matching slicer-info fields.
 //! See `docs/ctb-v4-format.md` for the compatibility and validation limits.
 
 use byteorder::{LittleEndian, WriteBytesExt};
@@ -193,7 +193,11 @@ pub fn decode_rle(data: &[u8], expected: usize) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-fn project_preview(layers: &[Layer], resolution: (u32, u32), size: (u32, u32)) -> Vec<u16> {
+pub(crate) fn project_preview(
+    layers: &[Layer],
+    resolution: (u32, u32),
+    size: (u32, u32),
+) -> Vec<u16> {
     let (source_w, source_h) = (resolution.0 as usize, resolution.1 as usize);
     let (target_w, target_h) = (size.0 as usize, size.1 as usize);
     let mut projection = vec![0u8; source_w * source_h];
@@ -338,7 +342,7 @@ fn write_layer_def<W: Write>(
 ) -> Result<()> {
     w.write_f32::<LittleEndian>(z)?;
     w.write_f32::<LittleEndian>(params.exposure_s)?;
-    w.write_f32::<LittleEndian>(params.light_off_delay_s)?;
+    w.write_f32::<LittleEndian>(0.0)?; // legacy light-off delay; rest times are used for v4
     w.write_u32::<LittleEndian>(data_offset)?;
     w.write_u32::<LittleEndian>(data_len)?;
     w.write_u32::<LittleEndian>(0)?; // page number (files below 4 GiB)
@@ -366,9 +370,42 @@ fn write_layer_data_ex<W: Write>(
     w.write_f32::<LittleEndian>(0.0)?; // retract speed 2
     w.write_f32::<LittleEndian>(0.0)?; // rest before lift
     w.write_f32::<LittleEndian>(0.0)?; // rest after lift
-    w.write_f32::<LittleEndian>(0.0)?; // rest after retract
+    w.write_f32::<LittleEndian>(params.light_off_delay_s)?; // rest after retract
     w.write_f32::<LittleEndian>(255.0)?; // light PWM
     Ok(())
+}
+
+fn movement_seconds(distance_mm: f32, speed_mm_min: f32) -> f64 {
+    if distance_mm == 0.0 || speed_mm_min <= 0.0 {
+        0.0
+    } else {
+        f64::from(distance_mm) * 60.0 / f64::from(speed_mm_min)
+    }
+}
+
+pub(crate) fn estimated_print_time(job: &PrintJob) -> u32 {
+    let seconds = job.layers.iter().fold(0.0f64, |total, layer| {
+        let params = &layer.params;
+        total
+            + f64::from(params.exposure_s)
+            + f64::from(params.light_off_delay_s)
+            + movement_seconds(params.lift_height_mm, params.lift_speed_mm_min)
+            + movement_seconds(params.lift_height_mm, params.retract_speed_mm_min)
+    });
+    ((seconds * 100.0).round() / 100.0) as u32
+}
+
+pub(crate) fn resin_estimates(job: &PrintJob) -> (f32, f32, f32) {
+    let pixel_area_mm2 = f64::from(job.display_mm.0) * f64::from(job.display_mm.1)
+        / (f64::from(job.resolution.0) * f64::from(job.resolution.1));
+    let volume_ml = job.layers.iter().fold(0.0f64, |total, layer| {
+        total
+            + pixel_area_mm2 * layer.image.nonzero() as f64 * f64::from(job.layer_height_mm)
+                / 1000.0
+    });
+    let weight_g = volume_ml * f64::from(job.resin_density_g_ml);
+    let cost = weight_g * f64::from(job.resin_cost_per_kg) / 1000.0;
+    (volume_ml as f32, weight_g as f32, cost as f32)
 }
 
 /// Serialize a [`PrintJob`] to unencrypted CTB v4 bytes.
@@ -387,6 +424,22 @@ pub fn write(job: &PrintJob) -> Result<Vec<u8>> {
         ))
     })?;
 
+    if !(1..=16).contains(&job.anti_alias_level) {
+        return Err(Error::Invalid(format!(
+            "CTB anti-alias level {} is outside 1..=16",
+            job.anti_alias_level
+        )));
+    }
+    if !job.resin_density_g_ml.is_finite()
+        || job.resin_density_g_ml <= 0.0
+        || !job.resin_cost_per_kg.is_finite()
+        || job.resin_cost_per_kg < 0.0
+    {
+        return Err(Error::Invalid(
+            "resin density must be positive and cost per kilogram must be non-negative".into(),
+        ));
+    }
+
     let n = u32::try_from(job.layers.len())
         .map_err(|_| Error::Invalid("layer count exceeds u32::MAX".into()))?;
 
@@ -400,7 +453,11 @@ pub fn write(job: &PrintJob) -> Result<Vec<u8>> {
                 i, layer.image.width, layer.image.height, px_w, px_h
             )));
         }
-        encoded.push(encode_rle(&layer.image.pixels));
+        encoded.push(if job.anti_alias_level == 1 {
+            encode_rle(&layer.image.pixels)
+        } else {
+            encode_rle_grayscale(&layer.image.pixels)
+        });
     }
 
     // Preview blocks immediately follow the header.
@@ -455,6 +512,8 @@ pub fn write(job: &PrintJob) -> Result<Vec<u8>> {
         .checked_add(table_bytes)
         .ok_or_else(|| Error::Invalid("layer data offset overflow".into()))?;
 
+    let (resin_volume_ml, resin_weight_g, resin_cost) = resin_estimates(job);
+
     // 1. CTB v4 Header (0x70 bytes).
     let mut buf = Vec::new();
     buf.write_u32::<LittleEndian>(MAGIC_CTB_V4)?; // 0x00
@@ -473,7 +532,7 @@ pub fn write(job: &PrintJob) -> Result<Vec<u8>> {
     buf.write_f32::<LittleEndian>(job.layer_height_mm)?; // 0x20
     buf.write_f32::<LittleEndian>(job.normal.exposure_s)?; // 0x24
     buf.write_f32::<LittleEndian>(job.bottom.exposure_s)?; // 0x28
-    buf.write_f32::<LittleEndian>(job.normal.light_off_delay_s)?; // 0x2C
+    buf.write_f32::<LittleEndian>(0.0)?; // 0x2C legacy light-off delay; rest times are used
     buf.write_u32::<LittleEndian>(job.bottom_layers)?; // 0x30
     buf.write_u32::<LittleEndian>(px_w)?; // 0x34
     buf.write_u32::<LittleEndian>(px_h)?; // 0x38
@@ -481,7 +540,7 @@ pub fn write(job: &PrintJob) -> Result<Vec<u8>> {
     buf.write_u32::<LittleEndian>(layer_table_off)?; // 0x40
     buf.write_u32::<LittleEndian>(n)?; // 0x44
     buf.write_u32::<LittleEndian>(small_off)?; // 0x48
-    buf.write_u32::<LittleEndian>(0)?; // 0x4C print time (s)
+    buf.write_u32::<LittleEndian>(estimated_print_time(job))?; // 0x4C print time (s)
     buf.write_u32::<LittleEndian>(1)?; // 0x50 projection type (LCD mirror)
     buf.write_u32::<LittleEndian>(print_params_off)?; // 0x54
     buf.write_u32::<LittleEndian>(PRINT_PARAMS_LEN)?; // 0x58
@@ -503,14 +562,14 @@ pub fn write(job: &PrintJob) -> Result<Vec<u8>> {
     buf.write_f32::<LittleEndian>(job.normal.lift_height_mm)?; // 0x08
     buf.write_f32::<LittleEndian>(job.normal.lift_speed_mm_min)?; // 0x0C
     buf.write_f32::<LittleEndian>(job.normal.retract_speed_mm_min)?; // 0x10
-    buf.write_f32::<LittleEndian>(0.0)?; // 0x14 resin volume (ml)
-    buf.write_f32::<LittleEndian>(0.0)?; // 0x18 resin weight (g)
-    buf.write_f32::<LittleEndian>(0.0)?; // 0x1C resin cost
-    buf.write_f32::<LittleEndian>(job.bottom.light_off_delay_s)?; // 0x20
-    buf.write_f32::<LittleEndian>(job.normal.light_off_delay_s)?; // 0x24
+    buf.write_f32::<LittleEndian>(resin_volume_ml)?; // 0x14 resin volume (ml)
+    buf.write_f32::<LittleEndian>(resin_weight_g)?; // 0x18 resin weight (g)
+    buf.write_f32::<LittleEndian>(resin_cost)?; // 0x1C resin cost
+    buf.write_f32::<LittleEndian>(0.0)?; // 0x20 legacy bottom light-off delay
+    buf.write_f32::<LittleEndian>(0.0)?; // 0x24 legacy normal light-off delay
     buf.write_u32::<LittleEndian>(job.bottom_layers)?; // 0x28
     buf.write_u32::<LittleEndian>(0)?; // 0x2C padding
-    buf.write_u32::<LittleEndian>(0)?; // 0x30 padding
+    buf.write_u32::<LittleEndian>(1)?; // 0x30 padding 2 (UVtools writer convention)
     buf.write_u32::<LittleEndian>(0)?; // 0x34 padding
     buf.write_u32::<LittleEndian>(0)?; // 0x38 padding
 
@@ -525,13 +584,17 @@ pub fn write(job: &PrintJob) -> Result<Vec<u8>> {
     buf.write_f32::<LittleEndian>(0.0)?; // 0x18 rest time after lift
     buf.write_u32::<LittleEndian>(machine_name_off)?; // 0x1C
     buf.write_u32::<LittleEndian>(machine_name_size)?; // 0x20
-    buf.write_u8(0x07)?; // 0x24 CTB anti-alias flag: no AA
+    buf.write_u8(if job.anti_alias_level == 1 {
+        0x07
+    } else {
+        0x0F
+    })?; // 0x24
     buf.write_u16::<LittleEndian>(0)?; // 0x25 padding
     buf.write_u8(0x40)?; // 0x27 per-layer settings, v4
-    buf.write_u32::<LittleEndian>(0)?; // 0x28 modified timestamp (deterministic)
-    buf.write_u32::<LittleEndian>(1)?; // 0x2C slicer anti-alias level
+    buf.write_u32::<LittleEndian>(job.modified_timestamp_minutes)?; // 0x28
+    buf.write_u32::<LittleEndian>(job.anti_alias_level)?; // 0x2C slicer anti-alias level
     buf.write_u32::<LittleEndian>(0)?; // 0x30 software version (not claimed)
-    buf.write_f32::<LittleEndian>(0.0)?; // 0x34 rest time after retract
+    buf.write_f32::<LittleEndian>(job.normal.light_off_delay_s)?; // 0x34 rest time after retract
     buf.write_f32::<LittleEndian>(0.0)?; // 0x38 rest time after lift 2
     buf.write_u32::<LittleEndian>(0)?; // 0x3C transition layer count
     buf.write_u32::<LittleEndian>(print_params_v4_off)?; // 0x40
@@ -551,13 +614,13 @@ pub fn write(job: &PrintJob) -> Result<Vec<u8>> {
     buf.write_f32::<LittleEndian>(4.0)?; // 0x0C observed constant 4
     buf.write_u32::<LittleEndian>(0)?; // 0x10 padding
     buf.write_f32::<LittleEndian>(4.0)?; // 0x14 observed constant 4
-    buf.write_f32::<LittleEndian>(0.0)?; // 0x18 rest time after retract
+    buf.write_f32::<LittleEndian>(job.normal.light_off_delay_s)?; // 0x18 rest time after retract
     buf.write_f32::<LittleEndian>(0.0)?; // 0x1C rest time after lift
     buf.write_f32::<LittleEndian>(0.0)?; // 0x20 rest time before lift
     buf.write_f32::<LittleEndian>(0.0)?; // 0x24 bottom retract height 2
     buf.write_f32::<LittleEndian>(0.0)?; // 0x28 unknown
     buf.write_u32::<LittleEndian>(0)?; // 0x2C unknown
-    buf.write_u32::<LittleEndian>(5)?; // 0x30 observed constant 5
+    buf.write_u32::<LittleEndian>(3)?; // 0x30 unknown 3 (inferred from observed output)
     buf.write_u32::<LittleEndian>(n.saturating_sub(1))?; // 0x34 last layer index
     for _ in 0..4 {
         buf.write_u32::<LittleEndian>(0)?; // 0x38..=0x44 padding
@@ -637,6 +700,10 @@ mod tests {
                 ..lp
             },
             normal: lp,
+            anti_alias_level: 1,
+            resin_density_g_ml: 1.1,
+            resin_cost_per_kg: 30.0,
+            modified_timestamp_minutes: 1_234_567,
             layers,
         }
     }
@@ -711,7 +778,7 @@ mod tests {
         assert_eq!(f32_at(0x20), 0.05);
         assert_eq!(f32_at(0x24), 2.5);
         assert_eq!(f32_at(0x28), 30.0);
-        assert_eq!(f32_at(0x2C), 0.5);
+        assert_eq!(f32_at(0x2C), 0.0);
         assert_eq!(u32_at(0x30), 4);
         assert_eq!(u32_at(0x34), 64);
         assert_eq!(u32_at(0x38), 64);
@@ -719,7 +786,7 @@ mod tests {
         assert_eq!(u32_at(0x40), 2269);
         assert_eq!(u32_at(0x44), 3);
         assert_eq!(u32_at(0x48), 112);
-        assert_eq!(u32_at(0x4C), 0);
+        assert_eq!(u32_at(0x4C), 34);
         assert_eq!(u32_at(0x50), 1);
         assert_eq!(u32_at(0x54), 1336);
         assert_eq!(u32_at(0x58), 60);
@@ -729,6 +796,53 @@ mod tests {
         assert_eq!(u32_at(0x64), 0);
         assert_eq!(u32_at(0x68), 1396);
         assert_eq!(u32_at(0x6C), 76);
+    }
+
+    #[test]
+    fn computed_parameters_and_rest_model_are_written() {
+        let job = demo_job();
+        let bytes = write(&job).unwrap();
+        let u32_at =
+            |offset: usize| u32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap());
+        let f32_at =
+            |offset: usize| f32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap());
+        let pp = u32_at(0x54) as usize;
+        let si = u32_at(0x68) as usize;
+        let pp_v4 = u32_at(si + 0x40) as usize;
+        let (volume, weight, cost) = resin_estimates(&job);
+
+        assert!(volume > 0.0);
+        assert_eq!(f32_at(pp + 0x14), volume);
+        assert_eq!(f32_at(pp + 0x18), weight);
+        assert_eq!(f32_at(pp + 0x1C), cost);
+        assert_eq!(f32_at(pp + 0x20), 0.0);
+        assert_eq!(f32_at(pp + 0x24), 0.0);
+        assert_eq!(u32_at(pp + 0x30), 1);
+        assert_eq!(u32_at(si + 0x28), 1_234_567);
+        assert_eq!(f32_at(si + 0x34), 0.5);
+        assert_eq!(f32_at(pp_v4 + 0x18), 0.5);
+        assert_eq!(u32_at(pp_v4 + 0x34), 2);
+    }
+
+    #[test]
+    fn aa_level_controls_flags_and_grayscale_rle() {
+        let mut job = demo_job();
+        job.anti_alias_level = 4;
+        job.layers[0].image.pixels[0] = 128;
+        let bytes = write(&job).unwrap();
+        let u32_at =
+            |offset: usize| u32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap());
+        let si = u32_at(0x68) as usize;
+        assert_eq!(bytes[si + 0x24], 0x0F);
+        assert_eq!(u32_at(si + 0x2C), 4);
+        assert_eq!(u32_at(0x5C), 1);
+
+        let table = u32_at(0x40) as usize;
+        let data_off = u32_at(table + 0x0C) as usize;
+        let data_len = u32_at(table + 0x10) as usize;
+        let decoded = decode_rle(&bytes[data_off..data_off + data_len], 64 * 64).unwrap();
+        assert_eq!(decoded[0], 129);
+        assert_eq!(decoded[1], 0);
     }
 
     #[test]
@@ -827,7 +941,8 @@ mod tests {
             .unwrap();
             let z = c.read_f32::<LittleEndian>().unwrap();
             let _exp = c.read_f32::<LittleEndian>().unwrap();
-            let _off_delay = c.read_f32::<LittleEndian>().unwrap();
+            let off_delay = c.read_f32::<LittleEndian>().unwrap();
+            assert_eq!(off_delay, 0.0);
             let data_off = c.read_u32::<LittleEndian>().unwrap();
             let data_len = c.read_u32::<LittleEndian>().unwrap();
             let page_number = c.read_u32::<LittleEndian>().unwrap();
@@ -854,6 +969,12 @@ mod tests {
                         .unwrap()
                 ),
                 LAYER_DATA_EX_LEN + data_len
+            );
+            assert_eq!(
+                (&bytes[(ex_off + 0x4C) as usize..(ex_off + 0x50) as usize])
+                    .read_f32::<LittleEndian>()
+                    .unwrap(),
+                0.5
             );
             c.seek(SeekFrom::Start(data_off as u64)).unwrap();
             let mut raw = vec![0u8; data_len as usize];
@@ -925,6 +1046,14 @@ mod tests {
 
         let mut job = demo_job();
         job.layers[0].image.pixels.pop();
+        assert!(write(&job).is_err());
+
+        let mut job = demo_job();
+        job.anti_alias_level = 17;
+        assert!(write(&job).is_err());
+
+        let mut job = demo_job();
+        job.resin_density_g_ml = 0.0;
         assert!(write(&job).is_err());
     }
 }
