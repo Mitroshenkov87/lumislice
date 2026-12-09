@@ -21,6 +21,7 @@ Existing crates:
 | `lumislice-mesh-ops` | Manifold mesh import/export, hollowing and drain holes through `manifold-rust`. |
 | `lumislice-supports` | Overhang/island detection, profile-driven support geometry and boolean union. |
 | `lumislice-cli` | Command-line front end. |
+| `lumislice-gui` | Desktop application, localized controls, model import, printer selection, GPU viewport, slicing and CTB export. |
 
 Planned crates *(planned)*:
 
@@ -29,7 +30,6 @@ Planned crates *(planned)*:
 | `lumislice-printers` | Built-in printer database (TOML data embedded at build time), lookup, validation, import from an existing print file. |
 | `lumislice-scene` | The plate: models, transforms, copies, the selected printer profile. |
 | `lumislice-formats-ext` | Further output formats as they are added. |
-| `lumislice-gui` | Desktop application. |
 
 ## Pipeline
 
@@ -79,27 +79,16 @@ Each printer database entry lists the output formats that model accepts. Lumisli
 - Adding a format means registering a new writer under its name; callers do not change.
 - When a printer accepts several formats, the default is used unless the caller asks for another allowed one.
 
-## Desktop application and 3D viewport *(planned)*
+## Desktop application and 3D viewport
 
-The GUI is built on the Craft stack, reused directly (craft-libs and cadcraft are MIT OR Apache-2.0, texturecraft is Apache-2.0; their attribution and NOTICE files are kept):
+The first desktop application uses `eframe` and `egui` for controls and `wgpu` for rendering. The viewport is an `egui_wgpu` paint callback with a WGSL lighting shader, an orbit camera, and a build-plate grid sized from the selected printer.
 
-| Need | Craft crate |
-| --- | --- |
-| App shell, title bar, eframe/wgpu entry point | `ui-shell` |
-| Buttons, fields, lists, menus, tabs, tables | `ui-widgets` |
-| Sections, docking, rails, dialogs | `ui-panels`, `dialogs` |
-| Canvas, tools and controls | `ui-canvas` |
-| Settings storage (config.toml, atomic saves, migration) | `settings` |
-| Theme tokens, light/dark | `theme` |
-| RU/EN translations, fallback, plurals, number formats | `i18n` |
-| Mesh file formats (STL, OBJ, 3MF, glTF, PLY) | `mesh` |
-| Mesh operations, BVH, orbit camera, rays | `mesh-ops` |
-| GPU device selection and health | `gpu-device`, `gpu-wgpu` |
-| CPU 3D rasteriser (software fallback for the viewport and previews) | `raster3d` |
-
-- **3D viewport:** orbit camera (`mesh_ops::OrbitCamera`), ray picking through a BVH (`mesh_ops::Bvh`), transform gizmos for move/rotate/scale, a build-plate grid sized from the printer entry, and a layer-preview slider that shows one sliced layer over the model. TextureCraft's viewport (orbit camera, picking, gizmos) is the working reference for these interactions.
-- **App-shell patterns:** CADcraft is the reference for window layout, docking panels, menus, title bar and options dialogs.
-- **Internationalisation:** RU and EN from the start, with tooltips on every control; terminology checked against common resin-printing usage.
+- Printer selection and vendor filtering use `PrinterDatabase::built_in` directly.
+- STL, OBJ, and 3MF import produces the same `Mesh` used by the CLI. 3MF units are converted to millimetres.
+- Hollowing, drainage, support generation, slicing, and CTB export call the existing engine crates. Long operations run on worker threads.
+- Russian and English interface strings and short tooltips are built in. The default Passion Fruit theme uses the application palette.
+- The startup screen and About window use the current branding assets and application version.
+- Model transforms, copies, layer preview, and additional viewport tools are planned.
 
 ## Command-line tool
 
@@ -118,5 +107,5 @@ The GUI is built on the Craft stack, reused directly (craft-libs and cadcraft ar
 1. Printer database, `--printer`, `--list-printers`, import from file.
 2. Architecture notes and data inventory.
 3. Hollowing, drain holes and profile-driven supports (complete); infill lattice remains planned.
-4. GUI with RU/EN and tooltips.
+4. First GUI with RU/EN and tooltips (complete); scene editing and layer preview are planned.
 5. Optional GPU slicing.

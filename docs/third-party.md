@@ -20,7 +20,7 @@ Sources:
 - <https://github.com/elalish/manifold>
 - <https://docs.rs/manifold-rust/0.19.6/manifold_rust/>
 
-`manifold3d` was evaluated as the alternative. Its API and Apache-2.0 OR MIT license are suitable, but the C++/CMake toolchain is not needed for the selected implementation.
+`manifold3d` was also evaluated. Its API and Apache-2.0 OR MIT license are suitable, but the C++/CMake toolchain is not needed for the selected implementation.
 
 ## Transitive dependencies added with manifold-rust
 
@@ -44,6 +44,38 @@ An automated `cargo deny check licenses` run was attempted, but cargo-deny could
 ## Support generation
 
 `lumislice-supports` uses the same **manifold-rust** component for support-body and raft boolean unions. Support profiles are loaded from the repository's deduplicated TOML tables; no additional geometry package is required. The detection code uses triangle normals, centroid contact points, and connected components instead of a ray-casting library, so `parry3d` is not added.
+
+## GUI stack
+
+The GUI uses `eframe` and `egui-wgpu` 0.38.0 with `wgpu` 30.0.2. The viewport is an `egui_wgpu` paint callback with a WGSL shader. Craft was evaluated at commit `ff3ef99e1f7a5f314c9260f9ab0334e2cc847f69`; its requested UI and mesh crates resolve 568 packages and additional UI forks. The smaller standard stack builds and runs the required window without those forks.
+
+| Crate | Use | License | Adoption and maintenance evidence |
+| --- | --- | --- | --- |
+| `eframe` 0.38.0 | Native application shell and `egui` UI | MIT OR Apache-2.0 | 24,527,067 crates.io downloads; the `egui` project is used by Rerun and a broad Rust GUI ecosystem. |
+| `egui-wgpu` 0.38.0 | Paint callbacks and renderer integration | MIT OR Apache-2.0 | 9,118,914 downloads; maintained with `eframe` in the `egui` repository. |
+| `wgpu` 30.0.2 | Cross-platform GPU rendering | MIT OR Apache-2.0 | 27,267,128 downloads; the graphics API used by Bevy and other Rust graphics applications. |
+| `rfd` 0.18.0 | Native model-open and CTB-save dialogs | MIT | 21,957,828 downloads; actively maintained native dialog library. |
+| `stl_io` 0.11.1 | Binary and ASCII STL reading | MIT | 2,531,177 downloads and a Rust 1.85 maintenance release. |
+| `tobj` 4.0.5 | Wavefront OBJ reading and triangulation | MIT | 3,354,940 downloads, 805,235 recent downloads, and a release four months before the check. |
+| `threemf` 0.8.1 | 3MF model reading and unit conversion | 0BSD | 27,756 downloads; compact, actively maintained 3MF reader with no native runtime requirement. |
+| `image` 0.25.10 | PNG decoding for application branding | MIT OR Apache-2.0 | 99,248,927 downloads; maintained by the image-rs project. |
+| `bytemuck` 1.25.2 | Checked vertex and camera buffer layout | Zlib OR Apache-2.0 OR MIT | 274,211,688 downloads; widely used by Rust graphics crates, including `wgpu` and `egui`. |
+
+Sources:
+- <https://crates.io/crates/eframe>
+- <https://crates.io/crates/egui-wgpu>
+- <https://crates.io/crates/wgpu>
+- <https://crates.io/crates/rfd>
+- <https://crates.io/crates/stl_io>
+- <https://crates.io/crates/tobj>
+- <https://crates.io/crates/threemf>
+- <https://crates.io/crates/image>
+- <https://crates.io/crates/bytemuck>
+- <https://github.com/emilk/egui>
+- <https://github.com/gfx-rs/wgpu>
+- <https://github.com/storytold/craft-libs>
+
+The complete workspace tree was checked with `cargo tree --format "{p} {l}"`. The 239 package/version/license rows for the Windows build use MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, Zlib, ISC, BSL-1.0, CC0-1.0, MIT-0, Unlicense, Unicode-3.0, OFL-1.1, and Ubuntu-font-1.0 terms. `self_cell` offers Apache-2.0 OR GPL-2.0-only and is used under Apache-2.0. The font licenses apply to the fonts embedded by `egui`. No GUI dependency uses a copyleft-only license.
 
 ## Existing workspace dependencies
 

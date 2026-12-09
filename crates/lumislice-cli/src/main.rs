@@ -155,10 +155,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         .first()
         .is_some_and(|argument| argument == "--version")
     {
-        println!(
-            "lumislice {}",
-            env!("CARGO_PKG_VERSION").trim_end_matches(".0")
-        );
+        println!("lumislice {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
     if arguments

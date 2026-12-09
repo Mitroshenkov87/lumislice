@@ -206,7 +206,7 @@ fn version_flag_prints_application_version() {
     assert!(result.status.success());
     assert_eq!(
         String::from_utf8(result.stdout).unwrap(),
-        "lumislice 10.11\n"
+        "lumislice 0.1.0\n"
     );
 }
 

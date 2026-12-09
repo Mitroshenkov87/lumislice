@@ -4,13 +4,14 @@ members = [
     "crates/lumislice-cli",
     "crates/lumislice-core",
     "crates/lumislice-fileformats",
+    "crates/lumislice-gui",
     "crates/lumislice-mesh-ops",
     "crates/lumislice-slice",
     "crates/lumislice-supports",
 ]
 
 [workspace.package]
-version = "10.11.0"
+version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/lumislice/lumislice"
@@ -24,6 +25,15 @@ sha2 = "0.10"
 serde = { version = "1", features = ["derive"] }
 toml = "0.8"
 manifold-rust = "0.19.6"
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "wgpu"] }
+egui-wgpu = { version = "0.38", default-features = false }
+wgpu = { version = "30", default-features = false, features = ["std", "wgsl"] }
+bytemuck = { version = "1", features = ["derive"] }
+rfd = { version = "0.18", default-features = false }
+stl_io = "0.11"
+tobj = { version = "4", default-features = false }
+threemf = "0.8"
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 [workspace.lints.clippy]
 chunks_exact_to_as_chunks = "allow"

@@ -9,4 +9,22 @@ This application uses manifold-rust and the Manifold geometry kernel:
 - Manifold: original C++ geometry kernel by Emmett Lalish, licensed under Apache-2.0.
   https://github.com/elalish/manifold
 
-Other Rust crates retain their own licenses, listed in docs/third-party.md and in each crate's package metadata.
+The graphical application uses these components:
+- eframe, egui, and egui-wgpu by the egui contributors, licensed under MIT OR Apache-2.0.
+  https://github.com/emilk/egui
+- wgpu by the wgpu contributors, licensed under MIT OR Apache-2.0.
+  https://github.com/gfx-rs/wgpu
+- rfd by the Rusty File Dialog contributors, licensed under MIT.
+  https://github.com/PolyMeilex/rfd
+- stl_io by Henning Meyer, licensed under MIT.
+  https://github.com/hmeyer/stl_io
+- tobj by Will Usher and contributors, licensed under MIT.
+  https://github.com/Twinklebear/tobj
+- threemf by the 3mf-rs contributors, licensed under 0BSD.
+  https://github.com/hannobraun/3mf-rs
+- image by the image-rs contributors, licensed under MIT OR Apache-2.0.
+  https://github.com/image-rs/image
+- bytemuck by Lokathor and contributors, licensed under Zlib OR Apache-2.0 OR MIT.
+  https://github.com/Lokathor/bytemuck
+
+Other Rust crates and embedded fonts retain their own licenses, listed in docs/third-party.md and in each crate's package metadata.

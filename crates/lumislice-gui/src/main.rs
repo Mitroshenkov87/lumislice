@@ -1,0 +1,37 @@
+mod app;
+mod branding;
+mod engine;
+mod i18n;
+mod mesh_io;
+mod theme;
+mod viewport;
+
+use eframe::egui;
+
+fn main() -> eframe::Result {
+    let viewport = egui::ViewportBuilder::default()
+        .with_inner_size([1440.0, 900.0])
+        .with_min_inner_size([1100.0, 700.0]);
+    let viewport = match branding::window_icon() {
+        Some(icon) => viewport.with_icon(icon),
+        None => viewport,
+    };
+    let options = eframe::NativeOptions {
+        viewport,
+        ..Default::default()
+    };
+    eframe::run_native(
+        "Lumislice",
+        options,
+        Box::new(|cc| {
+            theme::apply(&cc.egui_ctx);
+            let initial_model = std::env::args_os().nth(1).map(std::path::PathBuf::from);
+            match app::LumisliceApp::new(cc, initial_model) {
+                Ok(app) => Ok(Box::new(app)),
+                Err(error) => {
+                    Err(std::io::Error::new(std::io::ErrorKind::InvalidData, error).into())
+                }
+            }
+        }),
+    )
+}
