@@ -29,9 +29,17 @@ pub fn highlight_faces(
     let islands = detect_islands(mesh, layer_height_mm);
     if !islands.is_empty() {
         let vertex_indices = vertex_indices(&mesh.tris);
+        // Components are disjoint, so one visited set serves every island.
+        let mut visited = vec![false; mesh.tris.len()];
         for contact in islands {
             if let Some(start) = contact_indices(&centroid_indices, &contact).first() {
-                mark_connected_component(&mesh.tris, &vertex_indices, *start, &mut highlights);
+                mark_connected_component(
+                    &mesh.tris,
+                    &vertex_indices,
+                    *start,
+                    &mut visited,
+                    &mut highlights,
+                );
             }
         }
     }
@@ -76,9 +84,9 @@ fn mark_connected_component(
     triangles: &[Tri],
     vertex_indices: &HashMap<[u32; 3], Vec<usize>>,
     start: usize,
+    visited: &mut [bool],
     highlights: &mut [FaceHighlight],
 ) {
-    let mut visited = vec![false; triangles.len()];
     let mut stack = vec![start];
     while let Some(index) = stack.pop() {
         if visited[index] {

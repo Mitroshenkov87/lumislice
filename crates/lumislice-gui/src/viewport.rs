@@ -421,7 +421,9 @@ pub fn show(
             highlights: Arc::clone(highlights),
             orbit: *orbit,
             aspect,
-            show_supports: manual_supports,
+            // Support columns are shown whenever they exist; the editable markers
+            // stay exclusive to the manual-supports mode.
+            show_supports: manual_supports || scene.models().iter().any(|m| !m.supports.is_empty()),
         },
     ));
     if let Some(gizmo) = gizmo {

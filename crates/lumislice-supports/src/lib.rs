@@ -1,8 +1,8 @@
 use lumislice_core::{Error, Result};
 use lumislice_mesh_ops::{check_manifold, from_manifold, to_manifold};
 use lumislice_slice::{Mesh, Tri};
-use manifold_rust::{linalg::Vec3, manifold::Manifold};
-use std::collections::BTreeSet;
+use manifold_rust::{csg_tree::CsgNode, linalg::Vec3, manifold::Manifold, types::OpType};
+use std::collections::HashMap;
 use std::str::FromStr;
 
 const PROFILE_DATA: &str = include_str!("../../lumislice-core/data/supports/profiles.toml");
@@ -141,7 +141,14 @@ fn detect_islands_with_spacing(
     if !layer_height_mm.is_finite() || layer_height_mm <= 0.0 {
         return Vec::new();
     }
-    let components = connected_components(mesh);
+    islands_from_components(&connected_components(mesh), layer_height_mm, spacing_mm)
+}
+
+fn islands_from_components(
+    components: &[Component],
+    layer_height_mm: f32,
+    spacing_mm: Option<f32>,
+) -> Vec<ContactPoint> {
     let platform_z = components
         .iter()
         .map(|component| component.min_z)
@@ -234,8 +241,11 @@ pub fn auto_support_points(
     layer_height_mm: f32,
 ) -> Result<Vec<ContactPoint>> {
     let profile = SupportProfile::load(level)?;
+    // Island contacts are re-sampled below, so only overhangs take part in the
+    // spacing filter. The sort is stable and total, so sorting the overhangs
+    // alone yields the same order as sorting them together with the islands
+    // and removing the islands afterwards.
     let mut contacts = detect_overhangs(mesh, profile.overhang_angle_degrees);
-    contacts.extend(detect_islands(mesh, layer_height_mm));
     contacts.sort_by(|left, right| {
         left.position[2]
             .total_cmp(&right.position[2])
@@ -245,23 +255,118 @@ pub fn auto_support_points(
     let spacing = profile.pillar_diameter_mm * (100.0 / profile.density_percent).max(1.2);
     // Islands are re-sampled densely enough that the contact tips cover their bottom face.
     let island_spacing = profile.contact_tip_diameter_mm.max(0.3);
-    contacts.retain(|contact| contact.kind != ContactKind::Island);
     let islands = detect_islands_with_spacing(mesh, layer_height_mm, Some(island_spacing));
-    let mut selected: Vec<ContactPoint> = Vec::new();
-    for contact in islands {
-        selected.push(contact);
+    Ok(select_spaced(islands, contacts, spacing))
+}
+
+/// Keeps every island contact, then greedily accepts each overhang contact (in
+/// order) whose distance to every already selected point is at least `spacing`.
+fn select_spaced(
+    islands: Vec<ContactPoint>,
+    contacts: Vec<ContactPoint>,
+    spacing: f32,
+) -> Vec<ContactPoint> {
+    let mut selected = islands;
+    let Some(mut grid) = SpacingGrid::new(&selected, &contacts, spacing) else {
+        return select_spaced_naive(selected, contacts, spacing);
+    };
+    for contact in &selected {
+        grid.insert(contact.position);
     }
     for contact in contacts {
-        if selected.iter().all(|existing| {
-            let dx = existing.position[0] - contact.position[0];
-            let dy = existing.position[1] - contact.position[1];
-            let dz = existing.position[2] - contact.position[2];
-            dx * dx + dy * dy + dz * dz >= spacing * spacing
-        }) {
+        if grid.is_clear(contact.position) {
+            grid.insert(contact.position);
             selected.push(contact);
         }
     }
-    Ok(selected)
+    selected
+}
+
+fn select_spaced_naive(
+    mut selected: Vec<ContactPoint>,
+    contacts: Vec<ContactPoint>,
+    spacing: f32,
+) -> Vec<ContactPoint> {
+    for contact in contacts {
+        if selected
+            .iter()
+            .all(|existing| far_enough(existing.position, contact.position, spacing))
+        {
+            selected.push(contact);
+        }
+    }
+    selected
+}
+
+fn far_enough(existing: [f32; 3], candidate: [f32; 3], spacing: f32) -> bool {
+    let dx = existing[0] - candidate[0];
+    let dy = existing[1] - candidate[1];
+    let dz = existing[2] - candidate[2];
+    dx * dx + dy * dy + dz * dz >= spacing * spacing
+}
+
+/// Uniform hash grid used to answer "is any selected point closer than
+/// `spacing`" without scanning every selected point. Cells are slightly larger
+/// than `spacing`, so every point that the f32 distance test can reject lies in
+/// the 3x3x3 block of cells around the candidate. Within a cell, points keep
+/// their selection order.
+struct SpacingGrid {
+    cell: f64,
+    spacing: f32,
+    cells: HashMap<[i64; 3], Vec<[f32; 3]>>,
+}
+
+impl SpacingGrid {
+    /// Returns `None` when the inputs are outside the range where the grid is
+    /// provably equivalent to the exhaustive scan (non-finite values, a
+    /// non-positive spacing, or astronomically large coordinates); the caller
+    /// then uses the exhaustive scan.
+    fn new(selected: &[ContactPoint], contacts: &[ContactPoint], spacing: f32) -> Option<Self> {
+        if !spacing.is_finite() || spacing <= 0.0 || !(spacing * spacing).is_finite() {
+            return None;
+        }
+        let cell = f64::from(spacing) * (1.0 + 1.0e-3);
+        let limit = cell * 1.0e9;
+        let in_range = selected.iter().chain(contacts).all(|contact| {
+            contact
+                .position
+                .iter()
+                .all(|value| value.is_finite() && f64::from(value.abs()) < limit)
+        });
+        in_range.then(|| Self {
+            cell,
+            spacing,
+            cells: HashMap::new(),
+        })
+    }
+
+    fn key(&self, position: [f32; 3]) -> [i64; 3] {
+        position.map(|value| (f64::from(value) / self.cell).floor() as i64)
+    }
+
+    fn insert(&mut self, position: [f32; 3]) {
+        let key = self.key(position);
+        self.cells.entry(key).or_default().push(position);
+    }
+
+    fn is_clear(&self, position: [f32; 3]) -> bool {
+        let [x, y, z] = self.key(position);
+        for kx in x - 1..=x + 1 {
+            for ky in y - 1..=y + 1 {
+                for kz in z - 1..=z + 1 {
+                    if let Some(points) = self.cells.get(&[kx, ky, kz]) {
+                        if !points
+                            .iter()
+                            .all(|existing| far_enough(*existing, position, self.spacing))
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+        true
+    }
 }
 
 pub fn add_support_points(mesh: &Mesh, points: &[SupportPoint]) -> Result<Mesh> {
@@ -276,16 +381,83 @@ pub fn add_support_points_on_platform(
     if points.is_empty() {
         return Ok(mesh.clone());
     }
-    let mut result = to_manifold(mesh)?;
-    for point in points {
-        if !point.position.iter().all(|value| value.is_finite()) {
-            return Err(Error::Invalid("support position must be finite".into()));
-        }
-        let profile = SupportProfile::load(point.level)?;
-        let support = support_column(&profile, platform_z, point.position);
-        result = result.union(&support);
-        check_manifold(&result, "support union")?;
+    if points
+        .iter()
+        .any(|point| !point.position.iter().all(|value| value.is_finite()))
+    {
+        return Err(Error::Invalid("support position must be finite".into()));
     }
+    let mut profiles: Vec<(SupportLevel, SupportProfile)> = Vec::new();
+    let mut profile_of_point = Vec::with_capacity(points.len());
+    for point in points {
+        let index = match profiles.iter().position(|(level, _)| *level == point.level) {
+            Some(index) => index,
+            None => {
+                profiles.push((point.level, SupportProfile::load(point.level)?));
+                profiles.len() - 1
+            }
+        };
+        profile_of_point.push(index);
+    }
+    let mesh = to_manifold(mesh)?;
+
+    // Columns are built and batch-unioned in parallel, one slab of the plate
+    // (sorted along X) per worker, so each worker's columns are spatially
+    // close. The slab order is fixed, which keeps the output deterministic.
+    let mut order: Vec<usize> = (0..points.len()).collect();
+    order.sort_by(|&left, &right| {
+        points[left].position[0]
+            .total_cmp(&points[right].position[0])
+            .then(left.cmp(&right))
+    });
+    let workers = std::thread::available_parallelism()
+        .map_or(1, std::num::NonZeroUsize::get)
+        .clamp(1, 16)
+        .min(points.len());
+    let chunk = points.len().div_ceil(workers);
+    let profiles = &profiles;
+    let profile_of_point = &profile_of_point;
+    let slabs: Vec<Result<Manifold>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = order
+            .chunks(chunk)
+            .map(|indices| {
+                scope.spawn(move || -> Result<Manifold> {
+                    let mut builder = ColumnBuilder::default();
+                    let mut leaves = Vec::with_capacity(indices.len());
+                    for &index in indices {
+                        let profile_index = profile_of_point[index];
+                        let column = builder.column(
+                            profile_index,
+                            &profiles[profile_index].1,
+                            platform_z,
+                            points[index].position,
+                        );
+                        check_manifold(&column, "support column")?;
+                        leaves.push(CsgNode::leaf(column.into_impl()));
+                    }
+                    let slab = Manifold::from_impl(CsgNode::op_n(OpType::Add, leaves).evaluate());
+                    check_manifold(&slab, "support union")?;
+                    Ok(slab)
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|handle| {
+                handle
+                    .join()
+                    .unwrap_or_else(|_| Err(Error::Invalid("support union worker panicked".into())))
+            })
+            .collect()
+    });
+    let mut leaves = Vec::with_capacity(slabs.len());
+    for slab in slabs {
+        leaves.push(CsgNode::leaf(slab?.into_impl()));
+    }
+    let supports = Manifold::from_impl(CsgNode::op_n(OpType::Add, leaves).evaluate());
+    check_manifold(&supports, "support union")?;
+    let result = mesh.union(&supports);
+    check_manifold(&result, "support union")?;
     from_manifold(&result, "support union")
 }
 
@@ -308,69 +480,94 @@ struct Component {
     bottom: Vec<Tri>,
 }
 
+/// Groups triangles that share a bit-identical vertex. Components are ordered by
+/// their lowest triangle index and list their triangles in ascending index
+/// order, matching a flood fill started from each unvisited triangle in turn.
 fn connected_components(mesh: &Mesh) -> Vec<Component> {
-    let mut visited = BTreeSet::new();
-    let mut components = Vec::new();
-    for start in 0..mesh.tris.len() {
-        if visited.contains(&start) {
-            continue;
+    let count = mesh.tris.len();
+    let mut parent: Vec<usize> = (0..count).collect();
+    let mut first_triangle: HashMap<[u32; 3], usize> = HashMap::with_capacity(count / 2 + 1);
+    for (index, triangle) in mesh.tris.iter().enumerate() {
+        for vertex in triangle {
+            let key = vertex.map(f32::to_bits);
+            let other = *first_triangle.entry(key).or_insert(index);
+            union_sets(&mut parent, index, other);
         }
-        let mut stack = vec![start];
-        let mut indices = BTreeSet::new();
-        while let Some(index) = stack.pop() {
-            if !visited.insert(index) {
-                continue;
-            }
-            indices.insert(index);
-            for (other, triangle) in mesh.tris.iter().enumerate() {
-                if !visited.contains(&other) && shares_vertex(mesh.tris[index], *triangle) {
-                    stack.push(other);
-                }
-            }
-        }
-        let mut min_z = f32::INFINITY;
-        let mut contact = [0.0; 3];
-        let mut vertex_min_z = f32::INFINITY;
-        for &index in &indices {
-            let triangle = mesh.tris[index];
-            let z = triangle_centroid(&triangle)[2];
-            if z < min_z {
-                min_z = z;
-                contact = triangle_centroid(&triangle);
-            }
-            for vertex in triangle {
-                vertex_min_z = vertex_min_z.min(vertex[2]);
-            }
-        }
-        let mut bottom = Vec::new();
-        for &index in &indices {
-            let triangle = mesh.tris[index];
-            let downward = triangle_normal(&triangle).is_some_and(|normal| normal[2] < -0.5);
-            let on_bottom = triangle
-                .iter()
-                .all(|vertex| vertex[2] <= vertex_min_z + 1.0e-3);
-            if downward && on_bottom {
-                bottom.push(triangle);
-            }
-        }
-        components.push(Component {
-            min_z,
-            contact,
-            bottom,
-        });
     }
-    components
+    let mut component_of_root: HashMap<usize, usize> = HashMap::new();
+    let mut members: Vec<Vec<usize>> = Vec::new();
+    for index in 0..count {
+        let root = find_set(&mut parent, index);
+        let component = *component_of_root.entry(root).or_insert_with(|| {
+            members.push(Vec::new());
+            members.len() - 1
+        });
+        members[component].push(index);
+    }
+    members
+        .iter()
+        .map(|indices| component_from(mesh, indices))
+        .collect()
 }
 
-fn shares_vertex(left: Tri, right: Tri) -> bool {
-    left.iter().any(|left_vertex| {
-        right.iter().any(|right_vertex| {
-            left_vertex
-                .iter()
-                .zip(right_vertex.iter())
-                .all(|(left, right)| left.to_bits() == right.to_bits())
-        })
-    })
+fn find_set(parent: &mut [usize], mut index: usize) -> usize {
+    let mut root = index;
+    while parent[root] != root {
+        root = parent[root];
+    }
+    while parent[index] != root {
+        let next = parent[index];
+        parent[index] = root;
+        index = next;
+    }
+    root
+}
+
+fn union_sets(parent: &mut [usize], left: usize, right: usize) {
+    let left = find_set(parent, left);
+    let right = find_set(parent, right);
+    if left != right {
+        // Keep the smaller index as root; any deterministic choice works.
+        let (low, high) = if left < right {
+            (left, right)
+        } else {
+            (right, left)
+        };
+        parent[high] = low;
+    }
+}
+
+fn component_from(mesh: &Mesh, indices: &[usize]) -> Component {
+    let mut min_z = f32::INFINITY;
+    let mut contact = [0.0; 3];
+    let mut vertex_min_z = f32::INFINITY;
+    for &index in indices {
+        let triangle = mesh.tris[index];
+        let z = triangle_centroid(&triangle)[2];
+        if z < min_z {
+            min_z = z;
+            contact = triangle_centroid(&triangle);
+        }
+        for vertex in triangle {
+            vertex_min_z = vertex_min_z.min(vertex[2]);
+        }
+    }
+    let mut bottom = Vec::new();
+    for &index in indices {
+        let triangle = mesh.tris[index];
+        let downward = triangle_normal(&triangle).is_some_and(|normal| normal[2] < -0.5);
+        let on_bottom = triangle
+            .iter()
+            .all(|vertex| vertex[2] <= vertex_min_z + 1.0e-3);
+        if downward && on_bottom {
+            bottom.push(triangle);
+        }
+    }
+    Component {
+        min_z,
+        contact,
+        bottom,
+    }
 }
 
 fn triangle_normal(triangle: &Tri) -> Option<[f32; 3]> {
@@ -408,72 +605,115 @@ fn dot(left: [f32; 3], right: [f32; 3]) -> f32 {
     left[0] * right[0] + left[1] * right[1] + left[2] * right[2]
 }
 
+#[cfg(test)]
 fn support_column(profile: &SupportProfile, platform_z: f32, contact: [f32; 3]) -> Manifold {
-    const CONTACT_EMBED_MM: f32 = 0.5;
+    ColumnBuilder::default().column(0, profile, platform_z, contact)
+}
 
-    let pillar_radius = profile.pillar_diameter_mm * 0.5;
-    let tip_radius = profile.contact_tip_diameter_mm * 0.5;
-    let tip_start = contact[2] - profile.contact_tip_length_mm;
-    let tip_end = contact[2] + CONTACT_EMBED_MM;
-    let body_start = platform_z + profile.raft_height_mm;
-    let mut support = Manifold::cylinder_centered(
-        f64::from(tip_end - tip_start),
-        f64::from(pillar_radius),
-        f64::from(tip_radius),
-        64,
-        true,
-    )
-    .translate(Vec3::new(
-        f64::from(contact[0]),
-        f64::from(contact[1]),
-        f64::from((tip_start + tip_end) * 0.5),
-    ));
-    if tip_start > body_start {
-        let body = Manifold::cylinder_centered(
-            f64::from(tip_start - body_start),
-            f64::from(pillar_radius),
-            f64::from(pillar_radius),
-            64,
-            true,
-        )
-        .translate(Vec3::new(
+/// Builds support columns. The tip cone and the raft ring depend only on the
+/// profile (and the tip height), so they are built once and translated into
+/// place instead of being rebuilt for every column.
+#[derive(Default)]
+struct ColumnBuilder {
+    tips: HashMap<(usize, u32), Manifold>,
+    rafts: HashMap<usize, Option<Manifold>>,
+}
+
+impl ColumnBuilder {
+    /// `profile_key` identifies `profile` within this builder's caches.
+    fn column(
+        &mut self,
+        profile_key: usize,
+        profile: &SupportProfile,
+        platform_z: f32,
+        contact: [f32; 3],
+    ) -> Manifold {
+        const CONTACT_EMBED_MM: f32 = 0.5;
+
+        let pillar_radius = profile.pillar_diameter_mm * 0.5;
+        let tip_radius = profile.contact_tip_diameter_mm * 0.5;
+        let tip_end = contact[2] + CONTACT_EMBED_MM;
+        // A contact closer to the platform than the tip length must not push
+        // the cone through the build plate.
+        let tip_start = contact[2] - profile.contact_tip_length_mm;
+        let tip_start = if tip_start < platform_z && tip_end > platform_z {
+            platform_z
+        } else {
+            tip_start
+        };
+        let body_start = platform_z + profile.raft_height_mm;
+        let tip_height = tip_end - tip_start;
+        let tip = self
+            .tips
+            .entry((profile_key, tip_height.to_bits()))
+            .or_insert_with(|| {
+                Manifold::cylinder_centered(
+                    f64::from(tip_height),
+                    f64::from(pillar_radius),
+                    f64::from(tip_radius),
+                    64,
+                    true,
+                )
+            });
+        let mut support = tip.translate(Vec3::new(
             f64::from(contact[0]),
             f64::from(contact[1]),
-            f64::from(body_start + (tip_start - body_start) * 0.5),
+            f64::from((tip_start + tip_end) * 0.5),
         ));
-        support = support.union(&body);
-    }
+        if tip_start > body_start {
+            let body = Manifold::cylinder_centered(
+                f64::from(tip_start - body_start),
+                f64::from(pillar_radius),
+                f64::from(pillar_radius),
+                64,
+                true,
+            )
+            .translate(Vec3::new(
+                f64::from(contact[0]),
+                f64::from(contact[1]),
+                f64::from(body_start + (tip_start - body_start) * 0.5),
+            ));
+            support = support.union(&body);
+        }
 
+        let raft = self
+            .rafts
+            .entry(profile_key)
+            .or_insert_with(|| raft_ring(profile));
+        if let Some(raft) = raft {
+            support = support.union(&raft.translate(Vec3::new(
+                f64::from(contact[0]),
+                f64::from(contact[1]),
+                f64::from(platform_z + profile.raft_height_mm * 0.5),
+            )));
+        }
+        support
+    }
+}
+
+/// The raft ring centred on the origin, or `None` when the profile has no raft.
+fn raft_ring(profile: &SupportProfile) -> Option<Manifold> {
+    let pillar_radius = profile.pillar_diameter_mm * 0.5;
     let raft_radius = pillar_radius * profile.raft_area_ratio_percent / 100.0;
     let inner_radius = raft_radius - profile.raft_thickness_mm;
-    if raft_radius > 0.0 && inner_radius > 0.0 && profile.raft_height_mm > 0.0 {
-        let outer = Manifold::cylinder_centered(
-            f64::from(profile.raft_height_mm),
-            f64::from(raft_radius),
-            f64::from(raft_radius),
-            64,
-            true,
-        )
-        .translate(Vec3::new(
-            f64::from(contact[0]),
-            f64::from(contact[1]),
-            f64::from(platform_z + profile.raft_height_mm * 0.5),
-        ));
-        let inner = Manifold::cylinder_centered(
-            f64::from(profile.raft_height_mm),
-            f64::from(inner_radius),
-            f64::from(inner_radius),
-            64,
-            true,
-        )
-        .translate(Vec3::new(
-            f64::from(contact[0]),
-            f64::from(contact[1]),
-            f64::from(platform_z + profile.raft_height_mm * 0.5),
-        ));
-        support = support.union(&outer.difference(&inner));
+    if !(raft_radius > 0.0 && inner_radius > 0.0 && profile.raft_height_mm > 0.0) {
+        return None;
     }
-    support
+    let outer = Manifold::cylinder_centered(
+        f64::from(profile.raft_height_mm),
+        f64::from(raft_radius),
+        f64::from(raft_radius),
+        64,
+        true,
+    );
+    let inner = Manifold::cylinder_centered(
+        f64::from(profile.raft_height_mm),
+        f64::from(inner_radius),
+        f64::from(inner_radius),
+        64,
+        true,
+    );
+    Some(outer.difference(&inner))
 }
 
 #[cfg(test)]
@@ -542,6 +782,18 @@ mod tests {
     }
 
     #[test]
+    fn low_contact_tip_stays_above_the_platform() {
+        let profile = SupportProfile::load(SupportLevel::Medium).unwrap();
+        assert!(profile.contact_tip_length_mm > 0.3);
+        let support = support_column(&profile, 0.0, [2.0, 3.0, 0.3]);
+        check_manifold(&support, "low support").unwrap();
+        let mesh = from_manifold(&support, "low support").unwrap();
+        let (lo, hi) = mesh.bounds();
+        assert!(lo[2] >= 0.0, "{lo:?}");
+        assert!((hi[2] - 0.8).abs() < 0.0001);
+    }
+
+    #[test]
     fn support_tip_embeds_into_the_contact_surface() {
         let profile = SupportProfile::load(SupportLevel::Medium).unwrap();
         let support = support_column(&profile, 0.0, [2.0, 3.0, 6.0]);
@@ -549,6 +801,214 @@ mod tests {
         let (lo, hi) = mesh.bounds();
         assert!(lo[2] >= 0.0);
         assert!((hi[2] - 6.5).abs() < 0.0001);
+    }
+
+    /// The original flood fill (quadratic), kept as the reference for the
+    /// union-find version.
+    fn reference_components(mesh: &Mesh) -> Vec<Component> {
+        use std::collections::BTreeSet;
+        let shares_vertex = |left: Tri, right: Tri| {
+            left.iter().any(|left_vertex| {
+                right.iter().any(|right_vertex| {
+                    left_vertex
+                        .iter()
+                        .zip(right_vertex.iter())
+                        .all(|(left, right)| left.to_bits() == right.to_bits())
+                })
+            })
+        };
+        let mut visited = BTreeSet::new();
+        let mut components = Vec::new();
+        for start in 0..mesh.tris.len() {
+            if visited.contains(&start) {
+                continue;
+            }
+            let mut stack = vec![start];
+            let mut indices = BTreeSet::new();
+            while let Some(index) = stack.pop() {
+                if !visited.insert(index) {
+                    continue;
+                }
+                indices.insert(index);
+                for (other, triangle) in mesh.tris.iter().enumerate() {
+                    if !visited.contains(&other) && shares_vertex(mesh.tris[index], *triangle) {
+                        stack.push(other);
+                    }
+                }
+            }
+            let indices: Vec<usize> = indices.into_iter().collect();
+            components.push(component_from(mesh, &indices));
+        }
+        components
+    }
+
+    /// The original selection: islands first, then the exhaustive spacing scan.
+    fn reference_points(
+        mesh: &Mesh,
+        level: SupportLevel,
+        layer_height_mm: f32,
+    ) -> Vec<ContactPoint> {
+        let profile = SupportProfile::load(level).unwrap();
+        let components = reference_components(mesh);
+        let mut contacts = detect_overhangs(mesh, profile.overhang_angle_degrees);
+        contacts.extend(islands_from_components(&components, layer_height_mm, None));
+        contacts.sort_by(|left, right| {
+            left.position[2]
+                .total_cmp(&right.position[2])
+                .then_with(|| left.position[0].total_cmp(&right.position[0]))
+                .then_with(|| left.position[1].total_cmp(&right.position[1]))
+        });
+        let spacing = profile.pillar_diameter_mm * (100.0 / profile.density_percent).max(1.2);
+        let island_spacing = profile.contact_tip_diameter_mm.max(0.3);
+        contacts.retain(|contact| contact.kind != ContactKind::Island);
+        let islands = islands_from_components(&components, layer_height_mm, Some(island_spacing));
+        select_spaced_naive(islands, contacts, spacing)
+    }
+
+    fn assert_components_match(mesh: &Mesh) {
+        let fast = connected_components(mesh);
+        let reference = reference_components(mesh);
+        assert_eq!(fast.len(), reference.len());
+        for (left, right) in fast.iter().zip(&reference) {
+            assert_eq!(left.min_z.to_bits(), right.min_z.to_bits());
+            assert_eq!(
+                left.contact.map(f32::to_bits),
+                right.contact.map(f32::to_bits)
+            );
+            assert_eq!(left.bottom, right.bottom);
+        }
+    }
+
+    fn assert_points_match(mesh: &Mesh) {
+        for level in [
+            SupportLevel::Light,
+            SupportLevel::Medium,
+            SupportLevel::Heavy,
+        ] {
+            let fast = auto_support_points(mesh, level, 0.05).unwrap();
+            let reference = reference_points(mesh, level, 0.05);
+            assert_eq!(fast, reference, "{level:?}");
+        }
+    }
+
+    /// Deterministic pseudo-random "triangle soup" with welded vertices: a
+    /// height-field sheet with bumps and floating shards, many overhangs.
+    fn noisy_mesh(seed: u64, size: usize) -> Mesh {
+        let mut state = seed;
+        let mut next = move || {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            ((state >> 33) as f32) / (1u64 << 31) as f32
+        };
+        let mut heights = vec![0.0_f32; (size + 1) * (size + 1)];
+        for height in &mut heights {
+            *height = 2.0 + next() * 6.0;
+        }
+        let vertex = |x: usize, y: usize, heights: &[f32]| {
+            [x as f32 * 0.7, y as f32 * 0.7, heights[y * (size + 1) + x]]
+        };
+        let mut tris = Vec::new();
+        for y in 0..size {
+            for x in 0..size {
+                let a = vertex(x, y, &heights);
+                let b = vertex(x + 1, y, &heights);
+                let c = vertex(x + 1, y + 1, &heights);
+                let d = vertex(x, y + 1, &heights);
+                // Mixed winding so some faces point downwards.
+                if next() < 0.5 {
+                    tris.push([a, c, b]);
+                    tris.push([a, d, c]);
+                } else {
+                    tris.push([a, b, c]);
+                    tris.push([a, c, d]);
+                }
+            }
+        }
+        for _ in 0..size {
+            let origin = [
+                next() * size as f32,
+                next() * size as f32,
+                1.0 + next() * 10.0,
+            ];
+            let tri = [
+                origin,
+                [origin[0] + next(), origin[1], origin[2] + next() * 0.1],
+                [origin[0], origin[1] + next(), origin[2] + next() * 0.1],
+            ];
+            tris.push(tri);
+        }
+        let mut mesh = Mesh { tris };
+        mesh.tris.extend(cube(4.0, 0.0).tris);
+        mesh.tris.extend(cube(1.0, 6.0).tris);
+        mesh.tris.extend(cube(1.5, 9.0).tris);
+        mesh
+    }
+
+    #[test]
+    fn fast_components_match_the_reference_flood_fill() {
+        let mut two = cube(4.0, 0.0);
+        two.tris.extend(cube(1.0, 6.0).tris);
+        assert_components_match(&cube(2.0, 0.0));
+        assert_components_match(&two);
+        for seed in 1..4 {
+            assert_components_match(&noisy_mesh(seed, 24));
+        }
+    }
+
+    #[test]
+    fn fast_support_points_match_the_reference_selection() {
+        let mut two = cube(4.0, 0.0);
+        two.tris.extend(cube(1.0, 6.0).tris);
+        assert_points_match(&cube(2.0, 0.0));
+        assert_points_match(&two);
+        for seed in 1..4 {
+            assert_points_match(&noisy_mesh(seed, 20));
+        }
+    }
+
+    #[test]
+    fn spacing_grid_matches_exhaustive_scan_on_dense_points() {
+        let mut state = 7_u64;
+        let mut next = move || {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            ((state >> 33) as f32) / (1u64 << 31) as f32
+        };
+        let point = |position| ContactPoint {
+            position,
+            kind: ContactKind::Overhang,
+        };
+        let spacing = 1.0;
+        let mut contacts: Vec<_> = (0..4000)
+            .map(|_| point([next() * 20.0 - 10.0, next() * 20.0 - 10.0, next() * 5.0]))
+            .collect();
+        // Points exactly `spacing` apart along an axis and across cell borders.
+        contacts.extend((0..50).map(|i| point([i as f32 * spacing, 0.0, -1.0])));
+        contacts.extend((0..50).map(|i| point([i as f32 * spacing - 0.5, 3.0, -1.0])));
+        let islands = vec![point([0.25, 0.25, 0.25]), point([-3.0, 4.0, 1.0])];
+        assert_eq!(
+            select_spaced(islands.clone(), contacts.clone(), spacing),
+            select_spaced_naive(islands, contacts, spacing)
+        );
+    }
+
+    /// Set LUMISLICE_SUPPORTS_REFERENCE_STL to an STL path to compare against the
+    /// reference implementation on a real model (slow: the reference is quadratic).
+    #[test]
+    #[ignore]
+    fn fast_support_points_match_the_reference_on_a_real_model() {
+        let path = std::env::var("LUMISLICE_SUPPORTS_REFERENCE_STL").unwrap();
+        let mesh = lumislice_slice::stl::load_stl(std::path::Path::new(&path)).unwrap();
+        let fast = auto_support_points(&mesh, SupportLevel::Medium, 0.05).unwrap();
+        let reference = reference_points(&mesh, SupportLevel::Medium, 0.05);
+        eprintln!(
+            "{} triangles, {} support points",
+            mesh.tris.len(),
+            fast.len()
+        );
+        assert_eq!(fast, reference);
     }
 
     #[test]

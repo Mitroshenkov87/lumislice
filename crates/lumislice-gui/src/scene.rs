@@ -79,19 +79,25 @@ impl SceneModel {
     }
 
     pub fn world_supports(&self) -> Vec<SceneSupport> {
+        // The pivot needs a pass over the whole mesh; compute it once, not per support.
+        let pivot = self.pivot();
         self.supports
             .iter()
             .map(|support| SceneSupport {
-                position: self.world_point(support.position),
+                position: transform_point(support.position, pivot, self.transform),
                 ..*support
             })
             .collect()
     }
 
+    #[cfg(test)]
     pub fn world_point(&self, point: Vec3) -> Vec3 {
+        transform_point(point, self.pivot(), self.transform)
+    }
+
+    fn pivot(&self) -> Vec3 {
         let (lo, hi) = self.mesh.bounds();
-        let pivot = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5, lo[2]];
-        transform_point(point, pivot, self.transform)
+        [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5, lo[2]]
     }
 
     pub fn local_point(&self, point: Vec3) -> Vec3 {
