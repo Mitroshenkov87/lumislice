@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-lumislice-project">
+    <comment>Lumislice project</comment>
+    <comment xml:lang="ru">Проект Lumislice</comment>
+    <icon name="lumislice"/>
+    <glob pattern="*.lmsproj"/>
+  </mime-type>
+</mime-info>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.mitroshenkov87.lumislice</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+  <name>Lumislice</name>
+  <summary>Resin 3D printer slicer</summary>
+  <summary xml:lang="ru">Слайсер для фотополимерных 3D-принтеров</summary>
+  <developer id="io.github.mitroshenkov87">
+    <name>Lumislice contributors</name>
+  </developer>
+  <description>
+    <p>
+      Lumislice prepares 3D models for MSLA resin printers: arrange and orient
+      models, generate supports, hollow parts, slice them into layers and export
+      print files for a wide range of printers.
+    </p>
+    <p>
+      A command-line tool, lumislice-cli, is included for automated slicing.
+    </p>
+  </description>
+  <launchable type="desktop-id">lumislice.desktop</launchable>
+  <icon type="stock">lumislice</icon>
+  <url type="homepage">https://github.com/Mitroshenkov87/lumislice</url>
+  <url type="bugtracker">https://github.com/Mitroshenkov87/lumislice/issues</url>
+  <categories>
+    <category>Graphics</category>
+    <category>3DGraphics</category>
+    <category>Engineering</category>
+  </categories>
+  <provides>
+    <binary>lumislice</binary>
+    <binary>lumislice-cli</binary>
+    <mediatype>application/x-lumislice-project</mediatype>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-10"/>
+  </releases>
+</component>

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Lumislice
+GenericName=Resin slicer
+GenericName[ru]=Слайсер для фотополимерной печати
+Comment=Prepare and slice 3D models for resin printers
+Comment[ru]=Подготовка и нарезка 3D-моделей для фотополимерных принтеров
+Exec=lumislice %f
+Icon=lumislice
+Terminal=false
+Categories=Graphics;3DGraphics;Engineering;
+MimeType=model/stl;application/x-lumislice-project;
+Keywords=3D;printing;resin;slicer;SLA;MSLA;STL;
