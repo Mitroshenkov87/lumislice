@@ -31,7 +31,7 @@
 ## Features
 
 - **Plug and print.** 198 printers from 25 vendors are built in, with the real display size, resolution, build height and sensible exposure and motion defaults. The build plate in the 3D view matches the selected printer exactly. Not on the list? Create a **custom printer** and save its profile.
-- **Edit models in 3D.** Open STL, 3MF and OBJ. Move, rotate (15° snapping), scale, lay flat, auto-orient, fit to plate, arrange several models, duplicate, undo and redo.
+- **Edit models in 3D.** Open STL, 3MF and OBJ. Move, rotate (15° snapping), scale, lay flat, auto-orient (also right after opening a model), fit to plate, arrange several models, duplicate, undo and redo.
 - **Make hollow.** Hollow a model with a chosen wall thickness and automatic drain holes.
 - **Supports.** One-click automatic supports (light, medium, heavy), plus manual points you can add, drag and remove. An overhang and island analysis highlights problem areas in the 3D view.
 - **Slice and preview.** Slice at 0.01–0.3 mm layers with anti-aliasing and blur options, then scrub through every layer in the layer preview.
@@ -55,10 +55,10 @@
 An anthropomorphic scorpion girl with an athletic build and clear muscle relief, on a round base. It is the demo model in the screenshots above.
 
 - **Scale:** 1:20 of a 165 cm figure (82.5 mm for the figure itself)
-- **Height of the STL:** 112.81 mm, measured from the base to the tip of the tail
-- **Size:** 72.4 × 72.6 × 112.8 mm, 299,734 triangles, watertight mesh
+- **Height of the STL:** 112.31 mm, measured from the base to the tip of the tail
+- **Size:** 72.4 × 72.6 × 112.3 mm, 287,078 triangles, flat underside, watertight mesh
 
-**[Download scorpion-girl-1to20.stl](https://github.com/Mitroshenkov87/lumislice/releases/download/v0.1.0-alpha.3/scorpion-girl-1to20.stl)**
+**[Download scorpion-girl-1to20.stl](https://github.com/Mitroshenkov87/lumislice/releases/latest/download/scorpion-girl-1to20.stl)**
 
 ## Download and install
 
@@ -98,7 +98,7 @@ The `.deb` also installs the command-line slicer as `lumislice-cli`.
 
 1. **Open a model.** *File → Add model*, the **Add model** button, or drag an STL / 3MF / OBJ into the window. Two samples (`cube.stl`, `overhang.stl`) are attached to every release.
 2. **Choose your printer** in the right-hand **Printer** list (filter by vendor). The plate in the 3D view changes to its real size. If the model does not fit, use **Fit to plate**.
-3. **Orient the model.** Use **Lay flat on plate** or **Auto-orient** (tilted models need fewer supports), and the move / rotate / scale tools on the left of the 3D view.
+3. **Orient the model.** A new model is turned right away so it needs fewer supports and layers (turn this off in the *View* menu). **Auto-orient** picks the angle again, **Lay flat on plate** drops the model; use the move / rotate / scale tools on the left of the 3D view.
 4. *(Optional)* **Make hollow** to save resin, with drain holes.
 5. Press **Auto-supports**. Switch on **Show overhangs** to see anything that still needs help, and add or move support points by hand if needed.
 6. Check **Advanced** for exposure, bottom layers and lift settings. The printer and resin profiles already provide defaults.

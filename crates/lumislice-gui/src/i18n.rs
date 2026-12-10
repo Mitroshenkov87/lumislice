@@ -19,6 +19,9 @@ pub enum Text {
     PreviewOptions,
     BestOrientation,
     BestOrientationHint,
+    AutoOrientDone,
+    AutoOrientOnImport,
+    AutoOrientOnImportHint,
     Rotate90Hint,
     Rotate90,
     CustomPrinter,
@@ -226,6 +229,9 @@ impl Text {
         Self::PreviewOptions,
         Self::BestOrientation,
         Self::BestOrientationHint,
+        Self::AutoOrientDone,
+        Self::AutoOrientOnImport,
+        Self::AutoOrientOnImportHint,
         Self::Rotate90Hint,
         Self::Rotate90,
         Self::CustomPrinter,
@@ -424,6 +430,11 @@ impl Text {
             Self::PreviewOptions => "Анализ модели",
             Self::BestOrientation => "Автоориентация",
             Self::BestOrientationHint => "Уменьшить площадь нависаний и необходимое число поддержек",
+            Self::AutoOrientDone => "Ориентация подобрана",
+            Self::AutoOrientOnImport => "Автоориентация при открытии",
+            Self::AutoOrientOnImportHint => {
+                "Сразу поворачивать новую модель так, чтобы ей нужно было меньше поддержек и меньше слоёв"
+            }
             Self::Rotate90Hint => "Повернуть модель на 90° вокруг этой оси",
             Self::Rotate90 => "Поворот на 90°",
             Self::CustomPrinter => "Свой принтер",
@@ -631,6 +642,11 @@ impl Text {
             Self::PreviewOptions => "Model analysis",
             Self::BestOrientation => "Auto-orient",
             Self::BestOrientationHint => "Reduce overhang area and the number of supports required",
+            Self::AutoOrientDone => "Orientation chosen",
+            Self::AutoOrientOnImport => "Auto-orient on import",
+            Self::AutoOrientOnImportHint => {
+                "Turn each newly opened model so it needs fewer supports and fewer layers"
+            }
             Self::Rotate90Hint => "Rotate the model 90° around the selected axis",
             Self::Rotate90 => "Rotate 90°",
             Self::CustomPrinter => "Custom printer",

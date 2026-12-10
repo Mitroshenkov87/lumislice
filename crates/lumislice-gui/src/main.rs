@@ -11,6 +11,7 @@ mod layer_preview;
 mod layout;
 mod logging;
 mod mesh_io;
+mod orient;
 mod print_settings;
 mod project;
 mod recent;

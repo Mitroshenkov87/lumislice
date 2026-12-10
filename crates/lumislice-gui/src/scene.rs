@@ -315,6 +315,32 @@ impl Scene {
         true
     }
 
+    /// Like [`Scene::regenerate_auto_supports`], for contacts found on the
+    /// model's world mesh (as placed and rotated on the plate). Overhangs
+    /// depend on the orientation, so automatic supports are generated in
+    /// world space and stored in model space.
+    pub fn regenerate_auto_supports_from_world(
+        &mut self,
+        id: ModelId,
+        contacts: Vec<ContactPoint>,
+        level: SupportLevel,
+    ) -> bool {
+        let Some(model) = self.model(id) else {
+            return false;
+        };
+        let (lo, hi) = model.mesh.bounds();
+        let pivot = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5, lo[2]];
+        let transform = model.transform;
+        let contacts = contacts
+            .into_iter()
+            .map(|contact| ContactPoint {
+                position: inverse_transform_point(contact.position, pivot, transform),
+                ..contact
+            })
+            .collect();
+        self.regenerate_auto_supports(id, contacts, level)
+    }
+
     pub fn regenerate_auto_supports(
         &mut self,
         id: ModelId,
@@ -480,18 +506,45 @@ impl Scene {
         Ok(true)
     }
 
-    pub fn auto_orient_selected(&mut self) -> Result<bool, String> {
+    /// Turns the selected model to the best print orientation (see
+    /// [`crate::orient`]), keeps it centred where it was and drops it on the
+    /// plate. Returns the chosen orientation, or `None` without a selection.
+    pub fn auto_orient_selected(
+        &mut self,
+        build_volume_mm: Option<[f32; 3]>,
+    ) -> Result<Option<crate::orient::Orientation>, String> {
         let Some(model) = self.selected_model() else {
-            return Ok(false);
+            return Ok(None);
         };
         let id = model.id;
         let mut transform = model.transform;
-        transform.rotation_deg = best_orientation(&model.mesh);
-        let oriented = transform_mesh(&model.mesh, transform);
-        let (lo, _) = oriented.bounds();
+        let (old_lo, old_hi) = model.world_bounds();
+        let scaled = transform_mesh(
+            &model.mesh,
+            Transform {
+                scale_percent: transform.scale_percent,
+                ..Transform::default()
+            },
+        );
+        let options = crate::orient::OrientOptions {
+            max_height_mm: build_volume_mm.map(|volume| volume[2]),
+            plate_mm: build_volume_mm.map(|volume| [volume[0], volume[1]]),
+            yaw_deg: transform.rotation_deg[2],
+            ..crate::orient::OrientOptions::default()
+        };
+        let Some(orientation) = crate::orient::best_orientation(&scaled, &options) else {
+            return Ok(None);
+        };
+        transform.rotation_deg[0] = orientation.rotation_deg[0];
+        transform.rotation_deg[1] = orientation.rotation_deg[1];
+        let (lo, hi) = bounds_for_transform(&model.mesh, transform);
+        transform.position[0] += (old_lo[0] + old_hi[0]) * 0.5 - (lo[0] + hi[0]) * 0.5;
+        transform.position[1] += (old_lo[1] + old_hi[1]) * 0.5 - (lo[1] + hi[1]) * 0.5;
         transform.position[2] -= lo[2];
-        self.set_transform(id, transform)?;
-        Ok(true)
+        if transform != model.transform {
+            self.set_transform(id, transform)?;
+        }
+        Ok(Some(orientation))
     }
 
     pub fn fit_selected_to_plate(&mut self, build_volume_mm: [f32; 3]) -> Result<bool, String> {
@@ -825,81 +878,6 @@ fn fit_to_plate(
     transform.position[1] += build_volume_mm[1] * 0.5 - (fitted_lo[1] + fitted_hi[1]) * 0.5;
     transform.position[2] -= fitted_lo[2];
     Ok(transform)
-}
-
-fn best_orientation(mesh: &Mesh) -> Vec3 {
-    let mut candidates = vec![[0.0; 3]];
-    for axis in 0..2 {
-        for angle in [-60.0, -45.0, -30.0, 30.0, 45.0, 60.0, 90.0, 180.0] {
-            let mut rotation = [0.0; 3];
-            rotation[axis] = angle;
-            candidates.push(rotation);
-        }
-    }
-    for (x, y) in [(45.0, 45.0), (45.0, -45.0), (-45.0, 45.0), (-45.0, -45.0)] {
-        candidates.push([x, y, 0.0]);
-    }
-
-    let mut best = [0.0; 3];
-    let mut best_score = f32::INFINITY;
-    for rotation in candidates {
-        let transform = Transform {
-            rotation_deg: rotation,
-            ..Transform::default()
-        };
-        let score = orientation_score(&transform_mesh(mesh, transform));
-        if score < best_score {
-            best = rotation;
-            best_score = score;
-        }
-    }
-    best
-}
-
-fn orientation_score(mesh: &Mesh) -> f32 {
-    if mesh.tris.is_empty() {
-        return 0.0;
-    }
-    let (lo, hi) = mesh.bounds();
-    let height = (hi[2] - lo[2]).max(1.0);
-    mesh.tris
-        .iter()
-        .map(|triangle| {
-            let normal = cross_product(
-                subtract(triangle[1], triangle[0]),
-                subtract(triangle[2], triangle[0]),
-            );
-            let double_area = vector_length(normal);
-            if double_area <= f32::EPSILON {
-                return 0.0;
-            }
-            let downward = -normal[2] / double_area;
-            let center_z = (triangle[0][2] + triangle[1][2] + triangle[2][2]) / 3.0;
-            let above_plate = (center_z - lo[2] - 0.05).max(0.0) / height;
-            let area = double_area * 0.5;
-            area * downward.max(0.0).powi(2) * above_plate * (1.0 + above_plate)
-        })
-        .sum()
-}
-
-fn subtract(a: Vec3, b: Vec3) -> Vec3 {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-
-fn cross_product(a: Vec3, b: Vec3) -> Vec3 {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
-
-fn vector_length(value: Vec3) -> f32 {
-    value
-        .iter()
-        .map(|component| component * component)
-        .sum::<f32>()
-        .sqrt()
 }
 
 pub fn transform_mesh(mesh: &Mesh, transform: Transform) -> Mesh {
@@ -1251,24 +1229,56 @@ mod tests {
     }
 
     #[test]
-    fn auto_orientation_reduces_weighted_overhangs_and_rests_on_plate() {
+    fn world_space_auto_supports_follow_rotation() {
+        let mut scene = Scene::default();
+        let id = add_cube(&mut scene, "Cube");
+        let mut transform = scene.model(id).unwrap().transform;
+        transform.rotation_deg = [30.0, -20.0, 10.0];
+        scene.set_transform(id, transform).unwrap();
+        let world = [3.0, 4.0, 5.0];
+        let contact = ContactPoint {
+            position: world,
+            kind: lumislice_supports::ContactKind::Overhang,
+        };
+        assert!(scene.regenerate_auto_supports_from_world(id, vec![contact], SupportLevel::Medium));
+        let placed = scene.model(id).unwrap().world_supports()[0].position;
+        for axis in 0..3 {
+            assert!((placed[axis] - world[axis]).abs() < 1e-3, "{placed:?}");
+        }
+    }
+
+    #[test]
+    fn auto_orientation_reduces_overhangs_and_rests_on_plate() {
+        // A small foot under a wide roof: upright, the roof overhangs.
         let mesh = Arc::new(Mesh {
             tris: vec![
                 [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0]],
                 [[0.0, 0.0, 10.0], [0.0, 10.0, 10.0], [10.0, 0.0, 10.0]],
             ],
         });
-        let before = orientation_score(&mesh);
+        let options = crate::orient::OrientOptions::default();
+        let before = crate::orient::evaluate(&mesh, [0.0, 0.0], &options).unwrap();
         let mut scene = Scene::default();
         scene.add_model("Overhang".into(), None, mesh, [100.0, 100.0]);
-        assert!(scene.auto_orient_selected().unwrap());
+        let center_before = {
+            let (lo, hi) = scene.selected_model().unwrap().world_bounds();
+            [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5]
+        };
+        let chosen = scene.auto_orient_selected(None).unwrap().unwrap();
+        assert!(chosen.score < before.score);
         let model = scene.selected_model().unwrap();
-        let after = orientation_score(&model.world_mesh());
-        assert!(after < before, "score did not improve: {before} -> {after}");
-        assert!(model.world_bounds().0[2].abs() < 0.0001);
+        let (lo, hi) = model.world_bounds();
+        assert!(lo[2].abs() < 0.0001);
+        assert!((center_before[0] - (lo[0] + hi[0]) * 0.5).abs() < 0.001);
+        assert!((center_before[1] - (lo[1] + hi[1]) * 0.5).abs() < 0.001);
         assert!(
             model.transform.rotation_deg[0].abs() > 0.0
                 || model.transform.rotation_deg[1].abs() > 0.0
+        );
+        assert!(scene.undo());
+        assert_eq!(
+            scene.selected_model().unwrap().transform.rotation_deg,
+            [0.0; 3]
         );
     }
 

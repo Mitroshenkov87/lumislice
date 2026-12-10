@@ -11,6 +11,7 @@ pub struct Config {
     pub models: Vec<PathBuf>,
     pub printer: String,
     pub lay_flat: bool,
+    pub auto_orient: bool,
     pub supports: Option<SupportLevel>,
     pub hollow: bool,
     pub slice: bool,
@@ -25,6 +26,8 @@ pub struct Report {
     pub models: usize,
     pub support_points: usize,
     pub layers: usize,
+    /// Rotation about X and Y chosen by `--auto-orient` (last model).
+    pub orientation_deg: Option<[f32; 2]>,
     pub output: Option<(PathBuf, usize)>,
 }
 
@@ -32,6 +35,7 @@ pub fn is_headless(args: &[OsString]) -> bool {
     const FLAGS: &[&str] = &[
         "--printer",
         "--lay-flat",
+        "--auto-orient",
         "--supports",
         "--hollow",
         "--slice",
@@ -54,6 +58,7 @@ pub fn parse_args(args: impl IntoIterator<Item = OsString>) -> Result<Config, St
     let mut models = Vec::new();
     let mut printer = None;
     let mut lay_flat = false;
+    let mut auto_orient = false;
     let mut supports = None;
     let mut hollow = false;
     let mut slice = false;
@@ -69,12 +74,13 @@ pub fn parse_args(args: impl IntoIterator<Item = OsString>) -> Result<Config, St
             .split_once('=')
             .map_or((argument, None), |(name, value)| (name, Some(value)));
         match name {
-            "--lay-flat" | "--hollow" | "--slice" => {
+            "--lay-flat" | "--auto-orient" | "--hollow" | "--slice" => {
                 if inline_value.is_some() {
                     return Err(format!("{name} does not take a value"));
                 }
                 match name {
                     "--lay-flat" => lay_flat = true,
+                    "--auto-orient" => auto_orient = true,
                     "--hollow" => hollow = true,
                     "--slice" => slice = true,
                     _ => unreachable!(),
@@ -155,6 +161,7 @@ pub fn parse_args(args: impl IntoIterator<Item = OsString>) -> Result<Config, St
         models,
         printer,
         lay_flat,
+        auto_orient,
         supports,
         hollow,
         slice,
@@ -195,6 +202,15 @@ fn run_with_printer(config: &Config, printer: &Printer) -> Result<Report, String
             engine::load_model_into_scene(&mut scene, printer, path.clone())?;
         }
     }
+    let mut orientation = None;
+    if config.auto_orient {
+        let ids: Vec<_> = scene.models().iter().map(|model| model.id).collect();
+        for id in ids {
+            scene.select(id);
+            orientation =
+                scene.auto_orient_selected(Some(printer.machine_profile().build_volume_mm()))?;
+        }
+    }
     if config.lay_flat {
         let ids: Vec<_> = scene.models().iter().map(|model| model.id).collect();
         for id in ids {
@@ -226,8 +242,8 @@ fn run_with_printer(config: &Config, printer: &Printer) -> Result<Report, String
         let layer_height = config
             .layer_height_mm
             .unwrap_or_else(|| startup_layer_height(printer));
-        let contacts = engine::automatic_supports(&model.mesh, level, layer_height)?;
-        if !scene.regenerate_auto_supports(active, contacts, level) {
+        let contacts = engine::automatic_supports(&model.world_mesh(), level, layer_height)?;
+        if !scene.regenerate_auto_supports_from_world(active, contacts, level) {
             return Err("The selected model no longer exists".into());
         }
     }
@@ -260,6 +276,7 @@ fn run_with_printer(config: &Config, printer: &Printer) -> Result<Report, String
             .map(|model| model.supports.len())
             .sum(),
         layers: job.layers.len(),
+        orientation_deg: orientation.map(|orientation| orientation.rotation_deg),
         output,
     })
 }
@@ -271,6 +288,9 @@ fn startup_layer_height(printer: &Printer) -> f32 {
 pub fn print_report(report: &Report) {
     println!("Printer: {}", report.printer);
     println!("Models: {}", report.models);
+    if let Some([x, y]) = report.orientation_deg {
+        println!("Orientation: X {x:.1}°, Y {y:.1}°");
+    }
     println!("Support points: {}", report.support_points);
     println!("Layers: {}", report.layers);
     if let Some((path, bytes)) = &report.output {
@@ -386,6 +406,7 @@ mod tests {
             models: vec![cube()],
             printer: "small".into(),
             lay_flat: true,
+            auto_orient: false,
             supports: Some(SupportLevel::Light),
             hollow: true,
             slice: true,
@@ -421,6 +442,7 @@ mod tests {
             models: vec![cube()],
             printer: "small".into(),
             lay_flat: true,
+            auto_orient: false,
             supports: None,
             hollow: false,
             slice: true,

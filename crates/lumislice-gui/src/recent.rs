@@ -36,6 +36,31 @@ pub fn config_dir() -> Option<PathBuf> {
         .map(|base| base.join("lumislice"))
 }
 
+const PREFERENCES_FILE: &str = "preferences.toml";
+
+#[derive(Debug, Default, serde::Deserialize, serde::Serialize)]
+struct Preferences {
+    auto_orient_on_import: Option<bool>,
+}
+
+/// Whether newly opened models are auto-oriented; on unless turned off.
+pub fn load_auto_orient_on_import(config_dir: &Path) -> bool {
+    std::fs::read_to_string(config_dir.join(PREFERENCES_FILE))
+        .ok()
+        .and_then(|text| toml::from_str::<Preferences>(&text).ok())
+        .and_then(|preferences| preferences.auto_orient_on_import)
+        .unwrap_or(true)
+}
+
+pub fn save_auto_orient_on_import(config_dir: &Path, enabled: bool) -> Result<(), String> {
+    std::fs::create_dir_all(config_dir).map_err(|error| error.to_string())?;
+    let preferences = Preferences {
+        auto_orient_on_import: Some(enabled),
+    };
+    let text = toml::to_string(&preferences).map_err(|error| error.to_string())?;
+    std::fs::write(config_dir.join(PREFERENCES_FILE), text).map_err(|error| error.to_string())
+}
+
 impl RecentFiles {
     pub fn load(path: &Path) -> Self {
         let Ok(input) = std::fs::read_to_string(path) else {
@@ -84,6 +109,18 @@ impl RecentFiles {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn auto_orient_preference_defaults_on_and_round_trips() {
+        let dir = std::env::temp_dir().join(format!("lumislice-prefs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(load_auto_orient_on_import(&dir));
+        save_auto_orient_on_import(&dir, false).unwrap();
+        assert!(!load_auto_orient_on_import(&dir));
+        save_auto_orient_on_import(&dir, true).unwrap();
+        assert!(load_auto_orient_on_import(&dir));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn recent_files_are_deduplicated_limited_and_persisted() {

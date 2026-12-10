@@ -105,6 +105,7 @@ pub struct LumisliceApp {
     layer_texture: Option<egui::TextureHandle>,
     layer_texture_number: Option<u32>,
     overhangs_enabled: bool,
+    auto_orient_on_import: bool,
     overhang_angle_degrees: f32,
     overhang_highlights: Arc<HighlightMap>,
     highlight_revision: u64,
@@ -211,6 +212,8 @@ impl LumisliceApp {
             layer_texture: None,
             layer_texture_number: None,
             overhangs_enabled: true,
+            auto_orient_on_import: crate::recent::config_dir()
+                .map_or(true, |dir| crate::recent::load_auto_orient_on_import(&dir)),
             overhang_angle_degrees: 45.0,
             overhang_highlights: Arc::new(HighlightMap::new()),
             highlight_revision: 0,
@@ -360,7 +363,13 @@ impl LumisliceApp {
             return self.open_project_file(path);
         }
         let printer = self.printer().clone();
-        engine::load_model_into_scene(&mut self.scene, &printer, path.clone())?;
+        let id = engine::load_model_into_scene(&mut self.scene, &printer, path.clone())?;
+        if self.auto_orient_on_import && self.scene.select(id) {
+            let volume = self.machine_profile().build_volume_mm();
+            if let Err(error) = self.scene.auto_orient_selected(Some(volume)) {
+                crate::logging::log(&format!("auto-orient failed: {error}"));
+            }
+        }
         self.record_recent(&path);
         crate::logging::log(&format!("model opened: {}", path.display()));
         self.invalidate_job();
@@ -590,8 +599,22 @@ impl LumisliceApp {
     }
 
     fn auto_orient_selected(&mut self) {
-        let result = self.scene.auto_orient_selected();
-        self.finish_transform(result);
+        let volume = self.machine_profile().build_volume_mm();
+        match self.scene.auto_orient_selected(Some(volume)) {
+            Ok(Some(orientation)) => {
+                self.invalidate_job();
+                self.status = format!(
+                    "{}: X {:.0}°, Y {:.0}° · {:.1} mm",
+                    self.t(Text::AutoOrientDone),
+                    orientation.rotation_deg[0],
+                    orientation.rotation_deg[1],
+                    orientation.height_mm
+                );
+                self.status_is_error = false;
+            }
+            Ok(None) => {}
+            Err(error) => self.set_error(error),
+        }
     }
 
     fn fit_selected_to_plate(&mut self) {
@@ -872,7 +895,7 @@ impl LumisliceApp {
             return;
         };
         let id = model.id;
-        let mesh = model.mesh.as_ref().clone();
+        let mesh = model.world_mesh();
         let level = self.support_level;
         let layer_height = self.print_profile.settings().layer_height_mm;
         let (sender, receiver) = std::sync::mpsc::channel();
@@ -1104,7 +1127,10 @@ impl LumisliceApp {
                 contacts,
                 level,
             } => {
-                if self.scene.regenerate_auto_supports(id, contacts, level) {
+                if self
+                    .scene
+                    .regenerate_auto_supports_from_world(id, contacts, level)
+                {
                     self.invalidate_job();
                     self.manual_supports = true;
                     self.view_mode = ViewMode::Model;
@@ -1302,6 +1328,20 @@ impl LumisliceApp {
                         Text::ResetViewHint,
                         "Home",
                     );
+                    ui.separator();
+                    let auto_orient = self.t(Text::AutoOrientOnImport);
+                    if ui
+                        .checkbox(&mut self.auto_orient_on_import, auto_orient)
+                        .on_hover_text(self.t(Text::AutoOrientOnImportHint))
+                        .changed()
+                    {
+                        if let Some(dir) = crate::recent::config_dir() {
+                            let _ = crate::recent::save_auto_orient_on_import(
+                                &dir,
+                                self.auto_orient_on_import,
+                            );
+                        }
+                    }
                     ui.separator();
                     ui.menu_button(self.t(Text::Language), |ui| {
                         let previous_language = self.language;
@@ -1733,6 +1773,12 @@ impl LumisliceApp {
                 .clicked()
             {
                 self.delete_selected();
+            }
+            if theme::secondary_button(ui, self.t(Text::BestOrientation), can_edit, None)
+                .on_hover_text(self.t(Text::BestOrientationHint))
+                .clicked()
+            {
+                self.auto_orient_selected();
             }
         });
     }
