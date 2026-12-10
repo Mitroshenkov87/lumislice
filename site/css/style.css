@@ -1271,49 +1271,6 @@ html:not(.js) .tabs {
   }
 }
 
-/* Bonus model */
-.bonus {
-  display: grid;
-  grid-template-columns: minmax(0, 320px) 1fr;
-  gap: 36px;
-  align-items: center;
-}
-
-.bonus-img {
-  display: block;
-  border-radius: 16px;
-  overflow: hidden;
-}
-
-.bonus-img img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.bonus-text p {
-  margin-top: 0;
-}
-
-.bonus-facts {
-  padding-left: 20px;
-  margin: 0 0 22px;
-}
-
-.bonus-facts li + li {
-  margin-top: 6px;
-}
-
-@media (max-width: 760px) {
-  .bonus {
-    grid-template-columns: 1fr;
-  }
-
-  .bonus-img {
-    max-width: 320px;
-    margin: 0 auto;
-  }
-}
 
 /* Known issues list */
 .known-list {

@@ -50,19 +50,8 @@
 | **Export** | |
 | ![Export to .ctb](docs/screenshots/07-export-en.png)<br>**Export.** Save the file your printer reads, here a `.ctb`. | |
 
-## Bonus: scorpion girl, scale 1:20
+**Bonus:** the scorpion-girl figure from the screenshots, STL at 1:20 scale — [download](https://github.com/Mitroshenkov87/lumislice/releases/latest/download/scorpion-girl-1to20.stl).
 
-<p align="center">
-  <img src="docs/screenshots/scorpion-girl-preview.png" alt="Scorpion girl miniature on a round base" width="300">
-</p>
-
-An anthropomorphic scorpion girl with an athletic build and clear muscle relief, on a round base. It is the demo model in the screenshots above.
-
-- **Scale:** 1:20 of a 165 cm figure (82.5 mm for the figure itself)
-- **Height of the STL:** 112.31 mm, measured from the base to the tip of the tail
-- **Size:** 72.4 × 72.6 × 112.3 mm, 287,078 triangles, flat underside, watertight mesh
-
-**[Download scorpion-girl-1to20.stl](https://github.com/Mitroshenkov87/lumislice/releases/latest/download/scorpion-girl-1to20.stl)**
 
 ## Download and install
 
