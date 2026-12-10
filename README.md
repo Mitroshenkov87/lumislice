@@ -8,146 +8,131 @@
   </picture>
 </p>
 
-Open-source slicer for resin (MSLA/LCD/DLP) 3D printers that print from CTB and CBDDLP files. An open alternative for preparing prints on printers that use these formats, with the files the printers accept as-is (including encrypted CTB).
+<p align="center">
+  <b>English</b> · <a href="README.ru.md">Русский</a>
+</p>
 
-Works with resin printers built on ChituSystems (Chitu) mainboards, which read CTB/CBDDLP files natively. This covers many models from Elegoo, Anycubic, Phrozen, Creality, EPAX and others.
+<p align="center">
+  <a href="https://github.com/Mitroshenkov87/lumislice/releases"><img alt="Download" src="https://img.shields.io/github/v/release/Mitroshenkov87/lumislice?include_prereleases&label=download&color=7b3fa0"></a>
+  <a href="https://github.com/Mitroshenkov87/lumislice/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Mitroshenkov87/lumislice/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="License" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue">
+</p>
 
-## Supported formats
+**Lumislice is a free, open-source slicer for resin (MSLA / LCD / DLP) 3D printers.** Pick your printer from a built-in list of 198 models, load a model, add supports, slice, and save a file your printer reads. No accounts, no telemetry, runs offline on Windows and Linux.
 
-- CTB v4
-- Encrypted CTB v5
-- CBDDLP
+![Lumislice main window](docs/screenshots/01-main.png)
 
-## Supported printers
+> **Status: alpha.** Lumislice is young. It slices and exports real print files, but you should watch the first layers of your first print. Bug reports are welcome in [Issues](https://github.com/Mitroshenkov87/lumislice/issues).
 
-Pick your printer from the built-in list and print. The built-in database lists 198 models from 25 vendors; run `lumislice --list-printers` to see them all with their ids.
+## Features
 
-- **Anycubic** (29): Photon, Photon D2, Photon M3, Photon M3 Max, Photon M3 Plus, Photon M3 Premium, Photon Mono, Photon Mono 2, Photon Mono 4, Photon Mono 4 Ultra, Photon Mono 4K, Photon Mono M5, Photon Mono M5s, Photon Mono M5s Pro, Photon Mono M7, Photon Mono M7 Max, Photon Mono M7 Pro, Photon Mono SE, Photon Mono X, Photon Mono X 6K, Photon Mono X2, Photon Mono X6Ks, Photon P1, Photon P1 Max, Photon S, Photon SQ, Photon Ultra, Photon X, Photon Zero
-- **Elegoo** (26): Jupiter, Jupiter 2, Jupiter Se, Mars, Mars 2, Mars 2 Pro, Mars 3, Mars 3 Pro, Mars 4, Mars 4 Dlp, Mars 4 Max, Mars 4 Ultra, Mars 5, Mars 5 Ultra, Mars C, Mars Pro, Saturn, Saturn 2, Saturn 3, Saturn 3 Ultra, Saturn 4, Saturn 4 Ultra, Saturn 4 Ultra 16K, Saturn 5 Ultra, Saturn 8K, Saturn S
-- **EPAX** (26): DX1 PRO, DX10 PRO 5K, DX10 PRO 8K/8KW, E10 14K, E10 14KW, E10 16K, E10 4K, E10 5K, E10 8K, E6, X1, X1-4K, X1-4KS, X1-9K, X10 14KW, X10 16K, X10 2K Color, X10 4K, X10 5K, X10 8K/8kW, X133 4K, X133 6K, X133 7K, X156 4K Color, X160 8K, X1K
-- **Phrozen** (22): Shuffle, Shuffle 4K, Shuffle Lite, Shuffle XL, Shuffle XL Lite, Sonic, Sonic 4K, Sonic Mega 8K, Sonic Mega 8K S, Sonic Mega 8K V2, Sonic Mighty 12K, Sonic Mighty 4K, Sonic Mighty 8K, Sonic Mighty Revo, Sonic Mighty Revo 16K, Sonic Mighty Revo 16K Max, Sonic Mini, Sonic Mini 4K, Sonic Mini 8K, Sonic Mini 8K S, Sonic XL 4K, Transform
-- **Creality** (17): HALOT-LITE, HALOT-MAGE, HALOT-MAGE PRO, HALOT-MAGE S, HALOT-ONE, HALOT-ONE PLUS, HALOT-ONE PRO, HALOT-PLAY, HALOT-R6, HALOT-RAY, HALOT-SKY 2025, HALOT-X1, HALOT-X1 Max, HALOT-X1 Neo, LD-002H, LD-002R, LD-006
-- **Carima** (13): DM400, IMC-110, IMC-57, IMC-76, IMC-96, IMD-110, IMD-124, IMD-57, IMD-76, IMD-96, IML, LM1, X1
-- **Nova3D** (8): Bene6, Whale2, Whale2 Pro, Whale3 Pro, Whale3 SE, Whale3 Super-14k, Whale3 Ultra-14k, Whale4
-- **PIOCREAT** (7): C01, C02, HALOT-SKY 2025, HALOT-X1, HALOT-X1 Max, PioNext Mini, PioNext Ultra
-- **HIFUN** (5): HF-L1-9K, HF-L3-14K, HF-L3-14K PRO, HF-L5-7K, HF-L6-8K
-- **Peopoly** (5): Phenom, Phenom L, Phenom Noir, Phenom Prime, Phenom XXL
-- **QIDI** (5): 6.08 mono, i-box mono, S-box, Shadow5.5s, Shadow6.0 Pro
-- **PioNext** (4): C01, D158, D160, DJ89 PLUS
-- **Uniformation** (4): GK3, GK3 Pro, GK3 Ultra, GKtwo
-- **WanHao** (4): CGR MINI MONO, CGR MONO, D7, D8
-- **EMAKE3D** (3): Galaxy 1, Megalabs 1, Stellar 1
-- **Flashforge** (3): Explorer Max, Foto 6.0, Foto 8.9
-- **Longer 3D** (3): Orange10, Orange30, Orange4K
-- **Voxelab** (3): Ceres 8.9, Polaris 5.5, Proxima 6
-- **ApexMaker** (2): X1, X1 mini
-- **EvoDent** (2): E128, E230
-- **Newbie Box** (2): Kylin Two, Phoenix One
-- **SparkMaker** (2): FHD, Original
-- **JAMG HE** (1): Sonic Mighty Revo 16k
-- **LYNcase** (1): LYN cast LY-01
-- **Zortrax** (1): Inkspire
+- **Plug and print.** 198 printers from 25 vendors are built in, with the real display size, resolution, build height and sensible exposure and motion defaults. The build plate in the 3D view matches the selected printer exactly. Not on the list? Create a **custom printer** and save its profile.
+- **Edit models in 3D.** Open STL, 3MF and OBJ. Move, rotate (15° snapping), scale, lay flat, auto-orient, fit to plate, arrange several models, duplicate, undo and redo.
+- **Make hollow.** Hollow a model with a chosen wall thickness and automatic drain holes.
+- **Supports.** One-click automatic supports (light, medium, heavy), plus manual points you can add, drag and remove. An overhang and island analysis highlights problem areas in the 3D view.
+- **Slice and preview.** Slice at 0.01–0.3 mm layers with anti-aliasing and blur options, then scrub through every layer in the layer preview.
+- **Print estimate.** Print time, resin volume and weight, support volume and cost, from your bottle price and resin density.
+- **Print settings.** Exposure, bottom layers, transition layers, lift height and speed, retract speed and light-off delay, with printer and resin profiles.
+- **Export the file your printer expects.** CTB (v4), encrypted CTB (v5), CBDDLP and the Anycubic archive formats (`pm4u`, `pm7`, `pm7m`, `pwsz`, `pp1`, `pp1m`).
+- **Projects.** Save and reopen everything (models, printer, settings, supports) as `.lmsproj`, with recent files and a prompt before you lose changes.
+- **Russian and English interface**, switched from *View → Interface language*, and a dark theme.
+- **Command-line slicer** (`lumislice-cli`) for scripts and batch jobs.
 
-## Workspace
-- `lumislice-cli` — the `lumislice` end-to-end command-line slicer.
-- `lumislice-core` — shared types, embedded printer database, layers, and geometry.
-- `lumislice-fileformats` — readers/writers for resin printer files (CTB, …).
-- `lumislice-slice` — STL loading, mesh → contours → rasterized layer images.
+| Automatic supports | Print settings |
+| --- | --- |
+| ![Automatic supports](docs/screenshots/02-supports.png) | ![Print settings](docs/screenshots/03-print-settings.png) |
 
-The CTB v4 structures, compatibility caveats, and RLE vectors are
-documented in [`docs/ctb-v4-format.md`](docs/ctb-v4-format.md). The encrypted
-container, settings cipher, signature, and layer encryption are documented in
-[`docs/ctb-encrypted-format.md`](docs/ctb-encrypted-format.md).
+| Layer preview and print estimate | Russian interface |
+| --- | --- |
+| ![Layer preview and estimate](docs/screenshots/04-layers-estimate.png) | ![Russian interface](docs/screenshots/05-ru.png) |
 
-## Run the sample cube
+## Download and install
 
-From the workspace root, slice the original 10 mm cube in `assets/cube.stl` to
-unencrypted CTB v4 using small demo-printer settings:
+Get the latest build from the **[Releases page](https://github.com/Mitroshenkov87/lumislice/releases)**. Every file has a checksum in `SHA256SUMS.txt`.
 
-```sh
-cargo run --release -p lumislice-cli -- assets/cube.stl cube.ctb --resolution-x 64 --resolution-y 64 --display-mm-x 12.8 --display-mm-y 12.8 --machine-z 20
-```
+### Windows 10 / 11 (64-bit)
 
-Expected output summary:
+**Installer (recommended).** Download `lumislice-<version>-windows-x86_64-setup.exe` and run it. It adds Start-menu and desktop shortcuts, associates `.lmsproj` project files, and can be removed from *Settings → Apps*. It installs for the current user by default; the dialog offers an all-users install.
 
-```text
-Layers: 200
-Output size: 68605 bytes
-Output: cube.ctb
-```
+**Portable.** Download `lumislice-<version>-windows-x86_64.zip`, unzip it anywhere and run `lumislice.exe`. No installation needed.
 
-The default layer height is 0.05 mm, normal exposure is 2.5 s, bottom exposure
-is 30 s, and the first 5 layers are bottom layers. The demo resolution and display dimensions keep this example fast.
-Run `cargo run -p lumislice-cli -- --help` for every option, including `--format cbddlp`.
+> **Windows SmartScreen.** The builds are not code-signed, so Windows may show *"Windows protected your PC"* the first time. Click **More info**, then **Run anyway**. You can compare the file with `SHA256SUMS.txt` first (`Get-FileHash .\lumislice-*-setup.exe`).
 
-## Printer database
+### Linux (x86_64)
 
-The embedded database contains 198 printer models from 25 vendors. Each entry stores display resolution and size, build height, mirror mode, output format, source information, and available print defaults. Manufacturer pages and the CHITUBOX 1.4.1 machine presets provide the source data.
+A Vulkan-capable graphics driver is required (on most desktops it is already installed; otherwise install `mesa-vulkan-drivers` or your GPU vendor's driver).
 
-List every printer, or filter by vendor:
+**AppImage** (any distribution):
 
 ```sh
-cargo run -p lumislice-cli -- --list-printers
-cargo run -p lumislice-cli -- --list-printers Elegoo
+chmod +x lumislice-<version>-linux-x86_64.AppImage
+./lumislice-<version>-linux-x86_64.AppImage
 ```
 
-Select a printer by id or by its vendor and model. Names are case-insensitive and spaces, dashes, and underscores are interchangeable:
+**Debian / Ubuntu (.deb):**
 
 ```sh
-cargo run --release -p lumislice-cli -- assets/cube.stl cube.ctb --printer "Elegoo Mars 5 Ultra"
+sudo apt install ./lumislice_<version>_amd64.deb
+lumislice
 ```
 
-The printer entry supplies machine geometry, output format, and available exposure, motion, and resin defaults. Explicit options such as `--resolution-x`, `--exposure`, and `--format` override the selected entry. The database also records native formats beyond Lumislice's current writers; choose `--format ctb`, `--format ctb-encrypted`, or `--format cbddlp` for those machines.
+**Portable archive:** `tar xzf lumislice-<version>-linux-x86_64.tar.gz`, then run `./lumislice` from the extracted folder.
 
-Read the machine profile from an existing CTB, encrypted CTB, or CBDDLP file:
+The `.deb` also installs the command-line slicer as `lumislice-cli`.
+
+## Quick start: your first print
+
+1. **Open a model.** *File → Add model*, the **Add model** button, or drag an STL / 3MF / OBJ into the window. Two samples (`cube.stl`, `overhang.stl`) are attached to every release.
+2. **Choose your printer** in the right-hand **Printer** list (filter by vendor). The plate in the 3D view changes to its real size. If the model does not fit, use **Fit to plate**.
+3. **Orient the model.** Use **Lay flat on plate** or **Auto-orient** (tilted models need fewer supports), and the move / rotate / scale tools on the left of the 3D view.
+4. *(Optional)* **Make hollow** to save resin, with drain holes.
+5. Press **Auto-supports**. Switch on **Show overhangs** to see anything that still needs help, and add or move support points by hand if needed.
+6. Check **Advanced** for exposure, bottom layers and lift settings. The printer and resin profiles already provide defaults.
+7. Press **Slice**. When it finishes, the **Estimate** shows print time, resin and cost, and the layer view lets you check every layer.
+8. Press **Export** (the arrow in the toolbar) and save the file in your printer's format.
+9. Copy the file to a USB stick (or send it over your printer's network), and print.
+
+Press **Ctrl+S** at any time to save the whole scene as a project.
+
+## Supported printers and formats
+
+198 printer models from 25 vendors, including Anycubic, Elegoo, EPAX, Phrozen, Creality, Carima, Nova3D, Peopoly, QIDI, Uniformation, Voxelab, Flashforge, Longer 3D and more. See the **[full list](docs/supported-printers.md)**, or run `lumislice-cli --list-printers`.
+
+| Format | Used by | Write |
+| --- | --- | --- |
+| CTB v4 | many Chitu-mainboard printers | yes |
+| Encrypted CTB v5 | newer Chitu-mainboard printers | yes |
+| CBDDLP | older Chitu-mainboard printers | yes |
+| `pm4u`, `pm7`, `pm7m`, `pwsz`, `pp1`, `pp1m` | Anycubic printers | yes |
+
+For each printer, Lumislice picks the matching format automatically.
+
+## Build from source
+
+Requires the stable [Rust toolchain](https://rustup.rs). On Linux also install `pkg-config`, `libwayland-dev` and `libxkbcommon-dev`.
 
 ```sh
-cargo run --release -p lumislice-cli -- assets/cube.stl cube.ctb --printer-file existing.ctb
+git clone https://github.com/Mitroshenkov87/lumislice.git
+cd lumislice
+cargo run --release -p lumislice-gui -- --open assets/cube.stl   # desktop app
+cargo run --release -p lumislice-cli -- --help                   # command-line slicer
+cargo test --workspace
 ```
 
-## Hollowing and drain holes
+See [docs/cli.md](docs/cli.md) for command-line examples and [docs/architecture.md](docs/architecture.md) for how the workspace is organised:
 
-Hollow the model with a 2 mm wall and automatically add a 5 mm vertical drain hole at the lowest point of each enclosed cavity before slicing:
+- `lumislice-core` — printer database, machine profiles, layers and geometry
+- `lumislice-fileformats` — readers and writers for printer file formats
+- `lumislice-slice` — mesh → contours → layer images
+- `lumislice-mesh-ops` — hollowing and drain holes
+- `lumislice-supports` — automatic supports
+- `lumislice-cli` — command-line slicer
+- `lumislice-gui` — desktop application (egui / wgpu)
 
-```sh
-cargo run --release -p lumislice-cli -- assets/cube.stl hollow-cube.ctb --hollow --wall-thickness 2 --drain-hole-diameter 5 --resolution-x 64 --resolution-y 64 --display-mm-x 12.8 --display-mm-y 12.8 --machine-z 20
-```
-
-`--infill-density` accepts a percentage for the planned lattice-infill stage. The current mesh pipeline performs hollowing and drain-hole subtraction before layer generation.
-
-Add medium supports using the embedded support profiles:
-
-```sh
-cargo run --release -p lumislice-cli -- model.stl supported.ctb --supports medium
-```
-
-`light` and `heavy` select the corresponding profile dimensions.
-
-## Encrypted CTB
-
-Use `--format ctb-encrypted` to write a self-contained encrypted CTB v5 file that
-UVtools (and CHITUBOX) can open without a user-supplied key file:
-
-```sh
-cargo run --release -p lumislice-cli -- assets/cube.stl encrypted.ctb --format ctb-encrypted --resolution-x 1620 --resolution-y 2560 --display-mm-x 82.62 --display-mm-y 130.56 --machine-z 160 --bottom-exposure 35
-```
-
-The public UVtools-compatible derivation is the default. `--encryption-material`
-is an optional override for advanced callers, not a requirement. Anti-alias level,
-resin density, and resin price are configurable with `--anti-alias-level`,
-`--resin-density`, and `--resin-cost-per-kg`.
-
-## Desktop GUI
-
-Run the desktop application with an STL, OBJ, or 3MF model selected at startup:
-
-```sh
-cargo run -p lumislice-gui -- --open assets/cube.stl
-```
-
-For automated screenshot runs, `LUMISLICE_OPEN=/path/to/model.stl` provides the same autoload behavior. The command-line option takes precedence over the environment variable.
+Release packages (Windows installer, portable zip, AppImage, `.deb`, `tar.gz`) are built by [GitHub Actions](.github/workflows/release.yml) whenever a `v*` tag is pushed.
 
 ## License
+
 Lumislice is licensed under either of **MIT** ([LICENSE-MIT](LICENSE-MIT)) or **Apache License 2.0** ([LICENSE-APACHE](LICENSE-APACHE)) at your option. Third-party open-source components keep their own licenses.
 
 Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
