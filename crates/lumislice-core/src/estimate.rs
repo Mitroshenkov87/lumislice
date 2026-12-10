@@ -93,7 +93,7 @@ mod tests {
             image: LayerImage {
                 width: 10,
                 height: 20,
-                pixels,
+                pixels: pixels.into(),
             },
             z_mm: 0.5,
             params,

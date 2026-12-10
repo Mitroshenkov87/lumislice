@@ -44,11 +44,13 @@ pub fn layer_color_image(layer: &Layer) -> Option<egui::ColorImage> {
     if image.width == 0 || image.height == 0 || image.pixels.len() != pixel_count {
         return None;
     }
+    let decoded = image.pixels.to_vec();
+    let source: &[u8] = &decoded;
     if size
         .iter()
         .all(|dimension| *dimension <= MAX_TEXTURE_DIMENSION)
     {
-        return Some(egui::ColorImage::from_gray(size, &image.pixels));
+        return Some(egui::ColorImage::from_gray(size, source));
     }
 
     let scale = size[0].max(size[1]) as f32 / MAX_TEXTURE_DIMENSION as f32;
@@ -67,7 +69,7 @@ pub fn layer_color_image(layer: &Layer) -> Option<egui::ColorImage> {
             for source_y in source_y..source_y_end {
                 let row_start = source_y * size[0];
                 maximum = maximum.max(
-                    image.pixels[row_start + source_x..row_start + source_x_end]
+                    source[row_start + source_x..row_start + source_x_end]
                         .iter()
                         .copied()
                         .max()
@@ -90,7 +92,7 @@ mod tests {
             image: LayerImage {
                 width: 2,
                 height: 1,
-                pixels: vec![0, number],
+                pixels: vec![0, number].into(),
             },
             z_mm,
             params: LayerParams {
@@ -143,7 +145,7 @@ mod tests {
         let mut selected = layer(0, 0.05);
         selected.image.width = 2049;
         selected.image.height = 2;
-        selected.image.pixels = vec![0; 4098];
+        selected.image.pixels = vec![0; 4098].into();
         selected.image.pixels[2048] = 255;
         selected.image.pixels[4097] = 128;
 

@@ -151,27 +151,72 @@ pub fn slice_models_with_progress(
         machine.resolution.0 as f32 / machine.display_mm.0,
         machine.resolution.1 as f32 / machine.display_mm.1,
     ];
-    let mut support_pixels = 0_u64;
-    let mut layers = Vec::with_capacity(layer_count as usize);
-    for index in 1..=layer_count {
+    let compute_layer = |index: u32| -> (Layer, u64) {
         let z_top = (index as f32 * settings.layer_height_mm).min(hi[2]);
         let z_bottom = (index - 1) as f32 * settings.layer_height_mm;
         let z_middle = (z_bottom + z_top) * 0.5;
         let segments = slice_at_z(&mesh, z_middle);
-        let image = rasterize_with_settings(&segments, machine, px_per_mm, settings);
+        let mut image = rasterize_with_settings(&segments, machine, px_per_mm, settings);
+        let mut support_pixels = 0_u64;
         if has_supports {
             let model_segments = slice_at_z(&model_mesh, z_middle);
             let model_image =
                 rasterize_with_settings(&model_segments, machine, px_per_mm, settings);
-            support_pixels += image.nonzero().saturating_sub(model_image.nonzero());
+            support_pixels = image.nonzero().saturating_sub(model_image.nonzero());
         }
-        layers.push(Layer {
-            image,
-            z_mm: z_top,
-            params: settings.params_for_layer(index),
-        });
-        progress(index, layer_count);
-    }
+        image.pixels.compress();
+        (
+            Layer {
+                image,
+                z_mm: z_top,
+                params: settings.params_for_layer(index),
+            },
+            support_pixels,
+        )
+    };
+    let threads = std::thread::available_parallelism()
+        .map_or(1, std::num::NonZeroUsize::get)
+        .min(layer_count.max(1) as usize);
+    let done = std::sync::atomic::AtomicU32::new(0);
+    let mut support_pixels = 0_u64;
+    let mut layers: Vec<Layer> = Vec::with_capacity(layer_count as usize);
+    std::thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(threads);
+        for t in 0..threads {
+            let compute_layer = &compute_layer;
+            let done = &done;
+            // Interleave layers so every thread gets a mix of small and large
+            // cross-sections.
+            handles.push(scope.spawn(move || {
+                let mut out = Vec::new();
+                let mut index = t as u32 + 1;
+                while index <= layer_count {
+                    out.push((index, compute_layer(index)));
+                    done.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    index += threads as u32;
+                }
+                out
+            }));
+        }
+        loop {
+            let completed = done.load(std::sync::atomic::Ordering::Relaxed);
+            progress(completed, layer_count);
+            if completed >= layer_count || handles.iter().all(|h| h.is_finished()) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
+        let mut indexed = Vec::with_capacity(layer_count as usize);
+        for handle in handles {
+            indexed.extend(handle.join().expect("slice worker thread panicked"));
+        }
+        indexed.sort_by_key(|(index, _)| *index);
+        for (_, (layer, pixels)) in indexed {
+            support_pixels += pixels;
+            layers.push(layer);
+        }
+    });
+    progress(layer_count, layer_count);
     let pixel_area_mm2 = f64::from(machine.display_mm.0) * f64::from(machine.display_mm.1)
         / (f64::from(machine.resolution.0) * f64::from(machine.resolution.1));
     let support_volume_ml =
@@ -228,15 +273,19 @@ fn rasterize_with_settings(
                     [x_offset / px_per_mm[0], y_offset / px_per_mm[1]],
                     px_per_mm,
                 );
-                for (sum, pixel) in accumulated.iter_mut().zip(sample.pixels) {
-                    *sum += u16::from(pixel);
+                for (sum, pixel) in accumulated.iter_mut().zip(&sample.pixels) {
+                    *sum += u16::from(*pixel);
                 }
             }
         }
         lumislice_core::LayerImage {
             width: machine.resolution.0,
             height: machine.resolution.1,
-            pixels: accumulated.into_iter().map(|sum| (sum / 4) as u8).collect(),
+            pixels: accumulated
+                .into_iter()
+                .map(|sum| (sum / 4) as u8)
+                .collect::<Vec<u8>>()
+                .into(),
         }
     };
     blur_image(&mut image, settings.blur_level);
@@ -371,7 +420,11 @@ mod tests {
         )
         .unwrap();
         assert_eq!(job.layers.len(), 40);
-        assert_eq!(progress.len(), 40);
+        // Progress is reported from the coordinating thread while the layer
+        // workers run, so the number of reports is not tied to the layer count.
+        assert!(!progress.is_empty());
+        assert!(progress.windows(2).all(|pair| pair[0].0 <= pair[1].0));
+        assert!(progress.iter().all(|&(_, total)| total == 40));
         assert_eq!(progress.last(), Some(&(40, 40)));
         assert_eq!(job.resolution, (64, 64));
         assert!(job.layers.iter().all(|layer| layer.image.nonzero() > 0));
@@ -448,7 +501,7 @@ mod tests {
         let mut image = lumislice_core::LayerImage {
             width: 5,
             height: 1,
-            pixels: vec![0, 0, 255, 0, 0],
+            pixels: vec![0, 0, 255, 0, 0].into(),
         };
         blur_image(&mut image, 1);
         assert_eq!(image.pixels, vec![0, 85, 85, 85, 0]);

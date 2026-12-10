@@ -400,7 +400,7 @@ mod tests {
             }
             hash.update(layer.image.width.to_le_bytes());
             hash.update(layer.image.height.to_le_bytes());
-            hash.update(&layer.image.pixels);
+            hash.update(layer.image.pixels.to_vec());
         }
         hash.finalize().into()
     }
