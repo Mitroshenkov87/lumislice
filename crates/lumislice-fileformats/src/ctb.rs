@@ -202,7 +202,7 @@ pub(crate) fn project_preview(
     let (target_w, target_h) = (size.0 as usize, size.1 as usize);
     let mut projection = vec![0u8; source_w * source_h];
     for layer in layers {
-        for (projected, &pixel) in projection.iter_mut().zip(&layer.image.pixels) {
+        for (projected, &pixel) in projection.iter_mut().zip(layer.image.pixels.to_vec().iter()) {
             *projected = (*projected).max(pixel);
         }
     }
@@ -435,9 +435,9 @@ pub fn write(job: &PrintJob) -> Result<Vec<u8>> {
             )));
         }
         encoded.push(if job.anti_alias_level == 1 {
-            encode_rle(&layer.image.pixels)
+            encode_rle(&layer.image.pixels.to_vec())
         } else {
-            encode_rle_grayscale(&layer.image.pixels)
+            encode_rle_grayscale(&layer.image.pixels.to_vec())
         });
     }
 

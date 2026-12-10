@@ -72,7 +72,7 @@ pub fn write(job: &PrintJob, suffix: &str) -> Result<Vec<u8>> {
         add_entry(
             &mut archive,
             &format!("layer_images/layer_{index}.pw0Img"),
-            &encode_pw0_rle(&layer.image.pixels),
+            &encode_pw0_rle(&layer.image.pixels.to_vec()),
             options,
         )?;
     }
@@ -368,7 +368,7 @@ mod tests {
                     image: LayerImage {
                         width: 4,
                         height: 4,
-                        pixels: (0..16).collect(),
+                        pixels: (0..16).collect::<Vec<u8>>().into(),
                     },
                     z_mm: 0.05,
                     params: bottom,
@@ -377,7 +377,7 @@ mod tests {
                     image: LayerImage {
                         width: 4,
                         height: 4,
-                        pixels: vec![255; 16],
+                        pixels: vec![255; 16].into(),
                     },
                     z_mm: 0.1,
                     params,

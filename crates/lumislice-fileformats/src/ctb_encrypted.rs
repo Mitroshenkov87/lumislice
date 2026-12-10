@@ -304,9 +304,9 @@ pub fn write(job: &PrintJob, material: &EncryptionMaterial) -> Result<Vec<u8>> {
         let record_off = as_u32(out.len(), "layer-record offset")?;
         let data_off = record_off + LAYER_DEF_LEN as u32;
         let mut encoded = if job.anti_alias_level == 1 {
-            encode_rle(&layer.image.pixels)
+            encode_rle(&layer.image.pixels.to_vec())
         } else {
-            encode_rle_grayscale(&layer.image.pixels)
+            encode_rle_grayscale(&layer.image.pixels.to_vec())
         };
         layer_rle_crypt(material.layer_xor_key, index as u32, &mut encoded);
         let data_len = as_u32(encoded.len(), "layer RLE size")?;
@@ -568,7 +568,7 @@ pub fn read(data: &[u8], material: &EncryptionMaterial) -> Result<PrintJob> {
             image: LayerImage {
                 width,
                 height,
-                pixels,
+                pixels: pixels.into(),
             },
             z_mm: f32_at(record, 0x04)?,
             params: LayerParams {

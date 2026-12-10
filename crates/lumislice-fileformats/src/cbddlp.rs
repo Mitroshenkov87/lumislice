@@ -66,7 +66,7 @@ pub fn write(job: &PrintJob) -> Result<Vec<u8>> {
                 i, layer.image.width, layer.image.height, px_w, px_h
             )));
         }
-        encoded.push(rle::encode(&layer.image.pixels));
+        encoded.push(rle::encode(&layer.image.pixels.to_vec()));
     }
 
     // Preview blocks.
