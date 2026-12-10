@@ -13,6 +13,10 @@
 </p>
 
 <p align="center">
+  <b>Website: <a href="https://mitroshenkov87.github.io/lumislice/">mitroshenkov87.github.io/lumislice</a></b> — download, install guide and screenshots
+</p>
+
+<p align="center">
   <a href="https://github.com/Mitroshenkov87/lumislice/releases"><img alt="Download" src="https://img.shields.io/github/v/release/Mitroshenkov87/lumislice?include_prereleases&label=download&color=7b3fa0"></a>
   <a href="https://github.com/Mitroshenkov87/lumislice/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Mitroshenkov87/lumislice/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="License" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue">

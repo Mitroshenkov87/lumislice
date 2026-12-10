@@ -12,6 +12,10 @@
   <a href="README.md">English</a> · <b>Русский</b>
 </p>
 
+<p align="center">
+  <b>Сайт: <a href="https://mitroshenkov87.github.io/lumislice/ru/">mitroshenkov87.github.io/lumislice</a></b> — скачать, установка и скриншоты
+</p>
+
 **Lumislice — бесплатный слайсер с открытым кодом для фотополимерных (MSLA / LCD / DLP) 3D-принтеров.** Выберите принтер из встроенного списка из 198 моделей, загрузите модель, добавьте поддержки, нарежьте и сохраните файл, который читает ваш принтер. Без регистрации и телеметрии, работает без интернета в Windows и Linux.
 
 ![Главное окно Lumislice](docs/screenshots/05-ru.png)
