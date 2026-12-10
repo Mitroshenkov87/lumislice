@@ -45,6 +45,10 @@
 | Automatic supports | Print settings |
 | --- | --- |
 | ![Automatic supports](docs/screenshots/02-supports-en.png) | ![Print settings](docs/screenshots/03-print-settings-en.png) |
+| **Slicing in progress** | **Estimate after slicing** |
+| ![Slicing in progress](docs/screenshots/04-slicing-en.png) | ![Estimate after slicing](docs/screenshots/05-done-estimate-en.png) |
+| **Layer cross-section** | **Export to .ctb** |
+| ![Layer cross-section](docs/screenshots/06-layer-en.png) | ![Export to .ctb](docs/screenshots/07-export-en.png) |
 
 ## Bonus: scorpion girl, scale 1:20
 

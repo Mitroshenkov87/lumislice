@@ -39,6 +39,10 @@
 | Автоматические поддержки | Параметры печати |
 | --- | --- |
 | ![Автоматические поддержки](docs/screenshots/02-supports-ru.png) | ![Параметры печати](docs/screenshots/03-print-settings-ru.png) |
+| **Идёт нарезка** | **Оценка после нарезки** |
+| ![Идёт нарезка](docs/screenshots/04-slicing-ru.png) | ![Оценка после нарезки](docs/screenshots/05-done-estimate-ru.png) |
+| **Срез слоя** | **Экспорт в .ctb** |
+| ![Срез слоя](docs/screenshots/06-layer-ru.png) | ![Экспорт в .ctb](docs/screenshots/07-export-ru.png) |
 
 ## Бонус: девушка-скорпион, масштаб 1:20
 
