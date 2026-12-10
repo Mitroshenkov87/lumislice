@@ -1,5 +1,5 @@
 use crate::{Error, Result};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 const VENDOR_FILES: &[(&str, &str)] = &[
@@ -42,7 +42,7 @@ const VENDOR_FILES: &[(&str, &str)] = &[
     ("zortrax", include_str!("../data/printers/zortrax.toml")),
 ];
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct PrinterDefaults {
     pub default_layer_height_mm: Option<f32>,
@@ -57,7 +57,7 @@ pub struct PrinterDefaults {
     pub default_resin_cost_per_kg: Option<f32>,
 }
 
-#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Printer {
     pub id: String,

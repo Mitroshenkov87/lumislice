@@ -54,3 +54,14 @@
 ## Автоматические проверки
 
 `cargo test -p lumislice-gui` дополнительно запускает GUI-бинарь без `DISPLAY` и `WAYLAND_DISPLAY`: успешная цепочка возвращает код 0 и создаёт CTB с нативным расширением, неизвестный принтер возвращает код 1. Модульные тесты покрывают разбор флагов и цепочки PM4U/CTB с полостью, дренажом и поддержками на уменьшенном профиле.
+
+## Нависание в PM4U (слой 120), средний профиль поддержек
+
+До исправления средний профиль ставил на `assets/overhang.stl` одну точку поддержки на одном из треугольников нижней грани висящего куба; UVtools для PM4U показывал `Overhang, 120`. Теперь нижняя грань острова сэмплируется сеткой с шагом, равным диаметру кончика поддержки, поэтому средний профиль ставит 4 точки, покрывающие всю грань 1 × 1 мм.
+
+```bash
+lumislice-gui --open assets/overhang.stl --printer anycubic-photon-mono-4-ultra --lay-flat --supports medium --slice --export overhang.pm4u
+UVtoolsCmd --no-progress print-issues overhang.pm4u   # Issues: 0
+lumislice-gui --open assets/overhang.stl --printer elegoo-mars-3-pro --lay-flat --supports medium --slice --export overhang.ctb
+UVtoolsCmd --no-progress print-issues overhang.ctb    # Issues: 0
+```

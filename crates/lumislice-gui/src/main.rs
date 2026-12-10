@@ -1,3 +1,4 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod analysis;
 mod app;
 mod branding;
@@ -8,8 +9,11 @@ mod i18n;
 mod icons;
 mod layer_preview;
 mod layout;
+mod logging;
 mod mesh_io;
 mod print_settings;
+mod project;
+mod recent;
 mod scene;
 mod startup;
 mod theme;
@@ -19,6 +23,7 @@ mod viewport;
 use eframe::egui;
 
 fn main() -> eframe::Result {
+    logging::init();
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if headless::is_headless(&args) {
         let config = headless::parse_args(args).unwrap_or_else(|error| {

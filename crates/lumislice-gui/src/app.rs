@@ -80,6 +80,7 @@ pub struct LumisliceApp {
     resins: Vec<ResinProfile>,
     vendors: Vec<String>,
     selected_printer: usize,
+    plate_mm: [f32; 2],
     selected_resin: Option<usize>,
     selected_vendor: usize,
     print_profile: ProjectPrintProfile,
@@ -120,6 +121,13 @@ pub struct LumisliceApp {
     worker_rx: Option<Receiver<WorkerResult>>,
     status: String,
     status_is_error: bool,
+    project_path: Option<PathBuf>,
+    saved_revision: u64,
+    recent: crate::recent::RecentFiles,
+    recent_store: Option<PathBuf>,
+    close_prompt: bool,
+    allow_close: bool,
+    last_title: std::cell::RefCell<String>,
 }
 
 impl LumisliceApp {
@@ -162,6 +170,10 @@ impl LumisliceApp {
             .and_then(|value| value.parse::<u64>().ok())
             .map(Duration::from_millis)
             .unwrap_or(Duration::from_millis(3000));
+        let plate_mm = [
+            printers[selected_printer].display_mm_x,
+            printers[selected_printer].display_mm_y,
+        ];
         let mut app = Self {
             language: Language::default(),
             printers,
@@ -174,6 +186,7 @@ impl LumisliceApp {
             resins,
             vendors,
             selected_printer,
+            plate_mm,
             selected_resin,
             selected_vendor: 0,
             print_profile,
@@ -214,6 +227,15 @@ impl LumisliceApp {
             worker_rx: None,
             status: Text::Ready.get(Language::default()).to_owned(),
             status_is_error: false,
+            project_path: None,
+            saved_revision: 0,
+            recent: crate::recent::config_dir()
+                .map(|dir| crate::recent::RecentFiles::load(&dir.join("recent.toml")))
+                .unwrap_or_default(),
+            recent_store: crate::recent::config_dir().map(|dir| dir.join("recent.toml")),
+            close_prompt: false,
+            allow_close: false,
+            last_title: std::cell::RefCell::new(String::new()),
         };
         if let Some(path) = initial_model {
             app.load_path(path)?;
@@ -234,6 +256,15 @@ impl LumisliceApp {
     }
 
     fn reload_printer_profile(&mut self) {
+        let new_plate = [self.printer().display_mm_x, self.printer().display_mm_y];
+        if self.plate_mm != new_plate {
+            let old_plate = self.plate_mm;
+            self.plate_mm = new_plate;
+            if let Err(error) = self.scene.reposition_for_plate(old_plate, new_plate) {
+                self.set_error(error);
+            }
+            self.invalidate_job();
+        }
         self.selected_resin = self
             .resins
             .iter()
@@ -325,10 +356,160 @@ impl LumisliceApp {
     }
 
     fn load_path(&mut self, path: PathBuf) -> Result<(), String> {
+        if crate::project::is_project_path(&path) {
+            return self.open_project_file(path);
+        }
         let printer = self.printer().clone();
-        engine::load_model_into_scene(&mut self.scene, &printer, path)?;
+        engine::load_model_into_scene(&mut self.scene, &printer, path.clone())?;
+        self.record_recent(&path);
+        crate::logging::log(&format!("model opened: {}", path.display()));
         self.invalidate_job();
         Ok(())
+    }
+
+    fn record_recent(&mut self, path: &std::path::Path) {
+        self.recent.record(path);
+        if let Some(store) = &self.recent_store {
+            let _ = self.recent.save(store);
+        }
+    }
+
+    fn is_dirty(&self) -> bool {
+        self.revision != self.saved_revision
+    }
+
+    fn hollowing_settings(&self) -> crate::project::HollowingSettings {
+        crate::project::HollowingSettings {
+            wall_thickness_mm: self.wall_thickness,
+            drain: self.drain,
+            drain_diameter_mm: self.drain_diameter,
+        }
+    }
+
+    fn save_project_to(&mut self, path: PathBuf) -> bool {
+        let path = if crate::project::is_project_path(&path) {
+            path
+        } else {
+            path.with_extension("lmsproj")
+        };
+        let printer = self.printer().clone();
+        let result = crate::project::save(
+            &path,
+            &self.scene,
+            &printer,
+            self.print_profile.resin_id.as_deref(),
+            self.print_profile.settings(),
+            self.hollowing_settings(),
+            self.support_level,
+            self.slice_scope == SliceScope::Active,
+        );
+        match result {
+            Ok(()) => {
+                self.project_path = Some(path.clone());
+                self.saved_revision = self.revision;
+                self.record_recent(&path);
+                crate::logging::log(&format!("project saved: {}", path.display()));
+                self.status = format!("{}: {}", self.t(Text::ProjectSaved), path.display());
+                self.status_is_error = false;
+                true
+            }
+            Err(error) => {
+                crate::logging::log(&format!("project save failed: {error}"));
+                self.set_error(error);
+                false
+            }
+        }
+    }
+
+    fn save_project(&mut self, save_as: bool) -> bool {
+        let path = if save_as {
+            None
+        } else {
+            self.project_path.clone()
+        };
+        let path = match path {
+            Some(path) => Some(path),
+            None => rfd::FileDialog::new()
+                .add_filter("Lumislice project", &["lmsproj"])
+                .set_file_name("project.lmsproj")
+                .save_file(),
+        };
+        match path {
+            Some(path) => self.save_project_to(path),
+            None => false,
+        }
+    }
+
+    fn open_project_dialog(&mut self) {
+        if let Some(path) = rfd::FileDialog::new()
+            .add_filter("Lumislice project", &["lmsproj"])
+            .pick_file()
+        {
+            if let Err(error) = self.open_project_file(path) {
+                self.set_error(error);
+            }
+        }
+    }
+
+    fn open_project_file(&mut self, path: PathBuf) -> Result<(), String> {
+        let loaded = crate::project::load(&path)?;
+        let printer_id = loaded.printer.id.clone();
+        let index = match self
+            .printers
+            .iter()
+            .position(|printer| printer.id == printer_id)
+        {
+            Some(index) => index,
+            None => {
+                self.printers.push(loaded.printer.clone());
+                self.printers.len() - 1
+            }
+        };
+        self.selected_printer = index;
+        self.plate_mm = [self.printer().display_mm_x, self.printer().display_mm_y];
+        self.selected_resin = loaded
+            .print_profile
+            .resin_id
+            .as_deref()
+            .and_then(|id| self.resins.iter().position(|resin| resin.id == id));
+        self.print_profile = loaded.print_profile;
+        self.wall_thickness = loaded.hollowing.wall_thickness_mm;
+        self.drain = loaded.hollowing.drain;
+        self.drain_diameter = loaded.hollowing.drain_diameter_mm;
+        self.support_level = loaded.support_level;
+        self.slice_scope = if loaded.slice_active_only {
+            SliceScope::Active
+        } else {
+            SliceScope::All
+        };
+        self.scene = loaded.scene;
+        self.project_path = Some(path.clone());
+        self.record_recent(&path);
+        crate::logging::log(&format!("project opened: {}", path.display()));
+        self.invalidate_job();
+        self.saved_revision = self.revision;
+        self.status = format!("{}: {}", self.t(Text::ProjectOpened), path.display());
+        self.status_is_error = false;
+        Ok(())
+    }
+
+    fn update_window_title(&self, ctx: &egui::Context) {
+        let name = self
+            .project_path
+            .as_ref()
+            .and_then(|path| path.file_stem())
+            .map(|stem| stem.to_string_lossy().into_owned());
+        let mut title = String::from("Lumislice");
+        if let Some(name) = name {
+            title = format!("{name} — Lumislice");
+        }
+        if self.is_dirty() && !self.scene.models().is_empty() {
+            title.insert(0, '*');
+        }
+        if self.last_title.borrow().as_str() != title {
+            *self.last_title.borrow_mut() = title.clone();
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
+        }
     }
 
     fn handle_dropped_files(&mut self, ctx: &egui::Context) {
@@ -455,7 +636,10 @@ impl LumisliceApp {
         let has_active = self.scene.selected_model().is_some();
         let idle = self.busy.is_none();
         match command {
-            Command::Open => idle,
+            Command::Open
+            | Command::OpenProject
+            | Command::SaveProject
+            | Command::SaveProjectAs => idle,
             Command::Undo => idle && self.scene.can_undo(),
             Command::Redo => idle && self.scene.can_redo(),
             Command::Duplicate
@@ -490,6 +674,13 @@ impl LumisliceApp {
         }
         match command {
             Command::Open => self.open_model(),
+            Command::OpenProject => self.open_project_dialog(),
+            Command::SaveProject => {
+                self.save_project(false);
+            }
+            Command::SaveProjectAs => {
+                self.save_project(true);
+            }
             Command::Undo => self.undo(),
             Command::Redo => self.redo(),
             Command::Duplicate => self.duplicate_selected(),
@@ -521,6 +712,66 @@ impl LumisliceApp {
         }
     }
 
+    fn handle_close_request(&mut self, ctx: &egui::Context) {
+        if ctx.input(|input| input.viewport().close_requested())
+            && !self.allow_close
+            && self.is_dirty()
+            && !self.scene.models().is_empty()
+        {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.close_prompt = true;
+        }
+        if !self.close_prompt {
+            return;
+        }
+        let mut decision = None;
+        egui::Window::new(self.t(Text::UnsavedChanges))
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+            .show(ctx, |ui| {
+                ui.label(RichText::new(self.t(Text::UnsavedChangesPrompt)).color(theme::TEXT));
+                ui.horizontal(|ui| {
+                    if ui
+                        .button(RichText::new(self.t(Text::Save)).color(theme::TEXT))
+                        .clicked()
+                    {
+                        decision = Some(0);
+                    }
+                    if ui
+                        .button(RichText::new(self.t(Text::Discard)).color(theme::TEXT))
+                        .clicked()
+                    {
+                        decision = Some(1);
+                    }
+                    if ui
+                        .button(RichText::new(self.t(Text::Cancel)).color(theme::TEXT))
+                        .clicked()
+                    {
+                        decision = Some(2);
+                    }
+                });
+            });
+        match decision {
+            Some(0) => {
+                if self.save_project(false) {
+                    self.close_prompt = false;
+                    self.allow_close = true;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                } else {
+                    self.close_prompt = false;
+                }
+            }
+            Some(1) => {
+                self.close_prompt = false;
+                self.allow_close = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            Some(2) => self.close_prompt = false,
+            _ => {}
+        }
+    }
+
     fn handle_shortcuts(&mut self, ctx: &egui::Context) {
         let keyboard_free = !ctx.egui_wants_keyboard_input();
         let command = ctx.input_mut(|input| {
@@ -536,8 +787,14 @@ impl LumisliceApp {
                 Some(Command::Redo)
             } else if input.consume_key(ctrl, egui::Key::Z) {
                 Some(Command::Undo)
-            } else if input.consume_key(ctrl, egui::Key::O) {
+            } else if input.consume_key(ctrl_shift, egui::Key::O) {
                 Some(Command::Open)
+            } else if input.consume_key(ctrl, egui::Key::O) {
+                Some(Command::OpenProject)
+            } else if input.consume_key(ctrl_shift, egui::Key::S) {
+                Some(Command::SaveProjectAs)
+            } else if input.consume_key(ctrl, egui::Key::S) {
+                Some(Command::SaveProject)
             } else if input.consume_key(ctrl, egui::Key::D) {
                 Some(Command::Duplicate)
             } else if input.consume_key(ctrl, egui::Key::E) {
@@ -924,8 +1181,70 @@ impl LumisliceApp {
                         Command::Open,
                         Text::OpenModel,
                         Text::OpenModelHint,
+                        "Ctrl+Shift+O",
+                    );
+                    self.menu_command(
+                        ui,
+                        &ctx,
+                        Command::OpenProject,
+                        Text::OpenProject,
+                        Text::OpenProjectHint,
                         "Ctrl+O",
                     );
+                    self.menu_command(
+                        ui,
+                        &ctx,
+                        Command::SaveProject,
+                        Text::SaveProject,
+                        Text::SaveProjectHint,
+                        "Ctrl+S",
+                    );
+                    self.menu_command(
+                        ui,
+                        &ctx,
+                        Command::SaveProjectAs,
+                        Text::SaveProjectAs,
+                        Text::SaveProjectHint,
+                        "Ctrl+Shift+S",
+                    );
+                    ui.menu_button(self.t(Text::RecentFiles), |ui| {
+                        let paths: Vec<PathBuf> = self.recent.paths().to_vec();
+                        if paths.is_empty() {
+                            ui.label(
+                                RichText::new(self.t(Text::NoRecentFiles)).color(theme::MUTED),
+                            );
+                        }
+                        for path in paths {
+                            let label = path
+                                .file_name()
+                                .map(|name| name.to_string_lossy().into_owned())
+                                .unwrap_or_else(|| path.display().to_string());
+                            if ui
+                                .button(RichText::new(label).color(theme::TEXT))
+                                .on_hover_text(path.display().to_string())
+                                .clicked()
+                            {
+                                ui.close();
+                                self.load_paths(vec![path]);
+                            }
+                        }
+                        if !self.recent.paths().is_empty() {
+                            ui.separator();
+                            if ui
+                                .button(
+                                    RichText::new(self.t(Text::ClearRecentFiles))
+                                        .color(theme::TEXT),
+                                )
+                                .clicked()
+                            {
+                                self.recent.clear();
+                                if let Some(store) = &self.recent_store {
+                                    let _ = self.recent.save(store);
+                                }
+                            }
+                        }
+                    });
+                    ui.separator();
                     self.menu_command(
                         ui,
                         &ctx,
@@ -2610,8 +2929,10 @@ impl eframe::App for LumisliceApp {
             self.splash(ui);
             return;
         }
+        self.handle_close_request(ui.ctx());
         self.handle_dropped_files(ui.ctx());
         self.handle_shortcuts(ui.ctx());
+        self.update_window_title(ui.ctx());
         self.ensure_overhang_detection(ui.ctx());
         self.menu_bar(ui);
         self.toolbar(ui);

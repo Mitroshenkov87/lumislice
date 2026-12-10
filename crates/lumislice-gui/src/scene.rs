@@ -135,7 +135,7 @@ struct HistoryEntry {
     selected_after: Option<ModelId>,
 }
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct Scene {
     models: Vec<SceneModel>,
     selected: Option<ModelId>,
@@ -496,6 +496,122 @@ impl Scene {
         let transform = fit_to_plate(&model.mesh, model.transform, build_volume_mm)?;
         self.set_transform(id, transform)?;
         Ok(true)
+    }
+
+    pub fn reposition_for_plate(
+        &mut self,
+        old_plate: [f32; 2],
+        new_plate: [f32; 2],
+    ) -> Result<(), String> {
+        if !old_plate
+            .iter()
+            .chain(new_plate.iter())
+            .all(|dimension| dimension.is_finite() && *dimension > 0.0)
+        {
+            return Err("Build plate dimensions must be finite and greater than zero".into());
+        }
+        // Centre the whole arrangement (the union of the model bounds) on the new plate and
+        // keep the model size and the relative placement. Only shrink the arrangement when it
+        // no longer fits on the new plate.
+        let _ = old_plate;
+        if self.models.is_empty() {
+            return Ok(());
+        }
+        let mut bounds_lo = [f32::INFINITY; 3];
+        let mut bounds_hi = [f32::NEG_INFINITY; 3];
+        for model in &self.models {
+            let (lo, hi) = model.world_bounds();
+            for axis in 0..3 {
+                bounds_lo[axis] = bounds_lo[axis].min(lo[axis]);
+                bounds_hi[axis] = bounds_hi[axis].max(hi[axis]);
+            }
+        }
+        let mut scale = 1.0_f32;
+        for axis in 0..2 {
+            let extent = bounds_hi[axis] - bounds_lo[axis];
+            if extent > new_plate[axis] {
+                scale = scale.min(new_plate[axis] / extent);
+            }
+        }
+        let group_center = [
+            (bounds_lo[0] + bounds_hi[0]) * 0.5,
+            (bounds_lo[1] + bounds_hi[1]) * 0.5,
+        ];
+        let mut placements = Vec::with_capacity(self.models.len());
+        for model in &self.models {
+            let mut transform = model.transform;
+            for axis in 0..3 {
+                transform.scale_percent[axis] *= scale;
+            }
+            for axis in 0..2 {
+                transform.position[axis] =
+                    new_plate[axis] * 0.5 + (transform.position[axis] - group_center[axis]) * scale;
+            }
+            transform.validate()?;
+            let (lo, _) = bounds_for_transform(&model.mesh, transform);
+            transform.position[2] -= lo[2];
+            placements.push((model.id, transform));
+        }
+        let before: Vec<_> = self
+            .models
+            .iter()
+            .map(|model| (model.id, model.transform))
+            .collect();
+        if before != placements {
+            self.execute(Action::SetTransforms {
+                before,
+                after: placements,
+            });
+        }
+        Ok(())
+    }
+
+    pub fn replace_models(
+        &mut self,
+        models: Vec<SceneModel>,
+        selected: Option<ModelId>,
+    ) -> Result<(), String> {
+        let mut model_ids = std::collections::HashSet::new();
+        let mut support_ids = std::collections::HashSet::new();
+        let mut next_id = 0;
+        let mut next_support_id = 0;
+        for model in &models {
+            if model.id == 0 || !model_ids.insert(model.id) {
+                return Err("Project model IDs must be unique and greater than zero".into());
+            }
+            model.transform.validate()?;
+            if model.mesh.tris.is_empty()
+                || model
+                    .mesh
+                    .tris
+                    .iter()
+                    .flatten()
+                    .flatten()
+                    .any(|coordinate| !coordinate.is_finite())
+            {
+                return Err(format!("{} has invalid mesh data", model.name));
+            }
+            for support in &model.supports {
+                if support.id == 0
+                    || !support_ids.insert(support.id)
+                    || !support.position.iter().all(|value| value.is_finite())
+                {
+                    return Err("Project support IDs and positions are invalid".into());
+                }
+                next_support_id = next_support_id.max(support.id);
+            }
+            next_id = next_id.max(model.id);
+        }
+        if selected.is_some_and(|id| !model_ids.contains(&id)) {
+            return Err("The selected project model does not exist".into());
+        }
+        self.models = models;
+        self.selected = selected.or_else(|| self.models.first().map(|model| model.id));
+        self.next_id = next_id;
+        self.next_support_id = next_support_id;
+        self.undo.clear();
+        self.redo.clear();
+        Ok(())
     }
 
     pub fn auto_arrange(&mut self, plate: [f32; 2]) -> Result<(), String> {
@@ -1221,5 +1337,62 @@ mod tests {
         let local = [2.0, 3.0, 4.0];
         let world = model.world_point(local);
         assert_vec3_near(model.local_point(world), local);
+    }
+
+    #[test]
+    fn printer_changes_scale_and_center_every_model_on_the_new_plate() {
+        let printers = lumislice_core::PrinterDatabase::built_in().unwrap();
+        let sequence = [
+            "anycubic-photon-mono-4-ultra",
+            "anycubic-photon-m3-max",
+            "elegoo-mars-3-pro",
+            "anycubic-photon-mono-4-ultra",
+        ];
+        let plates = sequence.map(|id| {
+            let printer = printers.get(id).unwrap();
+            [printer.display_mm_x, printer.display_mm_y]
+        });
+        let mut scene = Scene::default();
+        let centered = add_cube(&mut scene, "Centered");
+        let offset = add_cube(&mut scene, "Offset");
+        let mut transform = scene.model(offset).unwrap().transform;
+        transform.position[0] += 10.0;
+        transform.position[2] = 7.0;
+        scene.set_transform(offset, transform).unwrap();
+        scene.add_support(centered, [5.0, 5.0, 10.0], SupportLevel::Heavy);
+
+        for pair in plates.windows(2) {
+            scene.reposition_for_plate(pair[0], pair[1]).unwrap();
+            let mut group_lo = [f32::INFINITY; 3];
+            let mut group_hi = [f32::NEG_INFINITY; 3];
+            for model in scene.models() {
+                let (lo, hi) = model.world_bounds();
+                assert!(lo[2].abs() < 0.0001, "{} is not on the plate", model.name);
+                for axis in 0..3 {
+                    group_lo[axis] = group_lo[axis].min(lo[axis]);
+                    group_hi[axis] = group_hi[axis].max(hi[axis]);
+                }
+                assert_vec3_near(model.transform.scale_percent, [100.0; 3]);
+            }
+            assert_vec3_near(
+                [
+                    (group_lo[0] + group_hi[0]) * 0.5,
+                    (group_lo[1] + group_hi[1]) * 0.5,
+                    group_lo[2],
+                ],
+                [pair[1][0] * 0.5, pair[1][1] * 0.5, 0.0],
+            );
+        }
+        let model = scene.model(centered).unwrap();
+        let offset_model = scene.model(offset).unwrap();
+        // The offset model keeps its +10 mm offset from the centred one.
+        assert!(
+            (offset_model.transform.position[0] - model.transform.position[0] - 10.0).abs()
+                < 0.0001
+        );
+        assert_vec3_near(model.transform.scale_percent, [100.0; 3]);
+        assert_eq!(model.supports.len(), 1);
+        assert!(scene.undo());
+        assert!(scene.redo());
     }
 }

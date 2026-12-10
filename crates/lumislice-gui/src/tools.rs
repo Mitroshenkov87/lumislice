@@ -21,6 +21,9 @@ impl ViewMode {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
     Open,
+    OpenProject,
+    SaveProject,
+    SaveProjectAs,
     Undo,
     Redo,
     Duplicate,

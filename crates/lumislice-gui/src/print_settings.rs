@@ -1,4 +1,5 @@
 use lumislice_core::{LayerParams, Printer, ResinProfile};
+use serde::{Deserialize, Serialize};
 
 pub const MIN_LAYER_HEIGHT_MM: f32 = 0.01;
 pub const MAX_LAYER_HEIGHT_MM: f32 = 0.3;
@@ -12,7 +13,8 @@ pub const MAX_BLUR_LEVEL: u32 = 16;
 pub const DEFAULT_RESIN_BOTTLE_VOLUME_ML: f32 = 1000.0;
 pub const DEFAULT_RESIN_CURRENCY: &str = "USD";
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
 pub struct PrintSettings {
     pub layer_height_mm: f32,
     pub exposure_s: f32,
@@ -225,12 +227,23 @@ pub struct ProjectPrintProfile {
 }
 
 impl ProjectPrintProfile {
-    // TODO(block F): serialize this profile with the project file.
     pub fn new(printer: &Printer, resin: Option<&ResinProfile>) -> Self {
         Self {
             printer_id: printer.id.clone(),
             resin_id: resin.map(|profile| profile.id.clone()),
             settings: PrintSettings::from_profiles(printer, resin),
+        }
+    }
+
+    pub fn from_parts(
+        printer: &Printer,
+        resin_id: Option<String>,
+        settings: PrintSettings,
+    ) -> Self {
+        Self {
+            printer_id: printer.id.clone(),
+            resin_id,
+            settings,
         }
     }
 

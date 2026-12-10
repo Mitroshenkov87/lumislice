@@ -130,6 +130,14 @@ pub fn detect_overhangs(mesh: &Mesh, overhang_angle_degrees: f32) -> Vec<Contact
 }
 
 pub fn detect_islands(mesh: &Mesh, layer_height_mm: f32) -> Vec<ContactPoint> {
+    detect_islands_with_spacing(mesh, layer_height_mm, None)
+}
+
+fn detect_islands_with_spacing(
+    mesh: &Mesh,
+    layer_height_mm: f32,
+    spacing_mm: Option<f32>,
+) -> Vec<ContactPoint> {
     if !layer_height_mm.is_finite() || layer_height_mm <= 0.0 {
         return Vec::new();
     }
@@ -138,14 +146,80 @@ pub fn detect_islands(mesh: &Mesh, layer_height_mm: f32) -> Vec<ContactPoint> {
         .iter()
         .map(|component| component.min_z)
         .fold(f32::INFINITY, f32::min);
-    components
+    let mut points = Vec::new();
+    for component in components
         .iter()
         .filter(|component| component.min_z > platform_z + layer_height_mm)
-        .map(|component| ContactPoint {
-            position: component.contact,
-            kind: ContactKind::Island,
-        })
-        .collect()
+    {
+        let samples = spacing_mm
+            .map(|spacing| sample_bottom(&component.bottom, spacing))
+            .unwrap_or_default();
+        if samples.is_empty() {
+            points.push(ContactPoint {
+                position: component.contact,
+                kind: ContactKind::Island,
+            });
+        } else {
+            points.extend(samples.into_iter().map(|position| ContactPoint {
+                position,
+                kind: ContactKind::Island,
+            }));
+        }
+    }
+    points
+}
+
+/// Grid-samples the downward bottom faces of an island so that every part of the
+/// bottom is within `spacing / sqrt(2)` of a contact point.
+fn sample_bottom(bottom: &[Tri], spacing_mm: f32) -> Vec<[f32; 3]> {
+    if bottom.is_empty() || !spacing_mm.is_finite() || spacing_mm <= 0.0 {
+        return Vec::new();
+    }
+    let mut lo = [f32::INFINITY; 3];
+    let mut hi = [f32::NEG_INFINITY; 3];
+    for triangle in bottom {
+        for vertex in triangle {
+            for axis in 0..3 {
+                lo[axis] = lo[axis].min(vertex[axis]);
+                hi[axis] = hi[axis].max(vertex[axis]);
+            }
+        }
+    }
+    let z = lo[2];
+    let cells = |extent: f32| ((extent / spacing_mm).ceil() as usize).max(1);
+    let nx = cells(hi[0] - lo[0]);
+    let ny = cells(hi[1] - lo[1]);
+    if nx.saturating_mul(ny) > 4096 {
+        return Vec::new();
+    }
+    let step_x = (hi[0] - lo[0]) / nx as f32;
+    let step_y = (hi[1] - lo[1]) / ny as f32;
+    let mut samples = Vec::new();
+    for ix in 0..nx {
+        for iy in 0..ny {
+            let x = lo[0] + (ix as f32 + 0.5) * step_x;
+            let y = lo[1] + (iy as f32 + 0.5) * step_y;
+            if bottom
+                .iter()
+                .any(|triangle| point_in_triangle_xy([x, y], triangle))
+            {
+                samples.push([x, y, z]);
+            }
+        }
+    }
+    samples
+}
+
+fn point_in_triangle_xy(point: [f32; 2], triangle: &Tri) -> bool {
+    let sign = |a: [f32; 3], b: [f32; 3]| {
+        (point[0] - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (point[1] - b[1])
+    };
+    let d1 = sign(triangle[0], triangle[1]);
+    let d2 = sign(triangle[1], triangle[2]);
+    let d3 = sign(triangle[2], triangle[0]);
+    let has_negative = d1 < 0.0 || d2 < 0.0 || d3 < 0.0;
+    let has_positive = d1 > 0.0 || d2 > 0.0 || d3 > 0.0;
+    !(has_negative && has_positive)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -169,7 +243,14 @@ pub fn auto_support_points(
             .then_with(|| left.position[1].total_cmp(&right.position[1]))
     });
     let spacing = profile.pillar_diameter_mm * (100.0 / profile.density_percent).max(1.2);
+    // Islands are re-sampled densely enough that the contact tips cover their bottom face.
+    let island_spacing = profile.contact_tip_diameter_mm.max(0.3);
+    contacts.retain(|contact| contact.kind != ContactKind::Island);
+    let islands = detect_islands_with_spacing(mesh, layer_height_mm, Some(island_spacing));
     let mut selected: Vec<ContactPoint> = Vec::new();
+    for contact in islands {
+        selected.push(contact);
+    }
     for contact in contacts {
         if selected.iter().all(|existing| {
             let dx = existing.position[0] - contact.position[0];
@@ -223,6 +304,8 @@ pub fn add_supports(mesh: &Mesh, level: SupportLevel) -> Result<Mesh> {
 struct Component {
     min_z: f32,
     contact: [f32; 3],
+    /// Downward-facing triangles lying on the bottom plane of this component.
+    bottom: Vec<Tri>,
 }
 
 fn connected_components(mesh: &Mesh) -> Vec<Component> {
@@ -247,15 +330,34 @@ fn connected_components(mesh: &Mesh) -> Vec<Component> {
         }
         let mut min_z = f32::INFINITY;
         let mut contact = [0.0; 3];
-        for index in indices {
+        let mut vertex_min_z = f32::INFINITY;
+        for &index in &indices {
             let triangle = mesh.tris[index];
             let z = triangle_centroid(&triangle)[2];
             if z < min_z {
                 min_z = z;
                 contact = triangle_centroid(&triangle);
             }
+            for vertex in triangle {
+                vertex_min_z = vertex_min_z.min(vertex[2]);
+            }
         }
-        components.push(Component { min_z, contact });
+        let mut bottom = Vec::new();
+        for &index in &indices {
+            let triangle = mesh.tris[index];
+            let downward = triangle_normal(&triangle).is_some_and(|normal| normal[2] < -0.5);
+            let on_bottom = triangle
+                .iter()
+                .all(|vertex| vertex[2] <= vertex_min_z + 1.0e-3);
+            if downward && on_bottom {
+                bottom.push(triangle);
+            }
+        }
+        components.push(Component {
+            min_z,
+            contact,
+            bottom,
+        });
     }
     components
 }

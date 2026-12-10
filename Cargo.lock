@@ -1372,11 +1372,14 @@ dependencies = [
  "lumislice-supports",
  "rfd",
  "serde",
+ "serde_json",
+ "sha2",
  "stl_io",
  "threemf",
  "tobj",
  "toml",
  "wgpu",
+ "zip",
 ]
 
 [[package]]

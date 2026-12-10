@@ -185,8 +185,15 @@ fn run_with_printer(config: &Config, printer: &Printer) -> Result<Report, String
     }
 
     let mut scene = Scene::default();
+    let mut project_settings: Option<PrintSettings> = None;
     for path in &config.models {
-        engine::load_model_into_scene(&mut scene, printer, path.clone())?;
+        if crate::project::is_project_path(path) {
+            let loaded = crate::project::load(path)?;
+            scene = loaded.scene;
+            project_settings = Some(loaded.print_profile.settings().clone());
+        } else {
+            engine::load_model_into_scene(&mut scene, printer, path.clone())?;
+        }
     }
     if config.lay_flat {
         let ids: Vec<_> = scene.models().iter().map(|model| model.id).collect();
@@ -231,7 +238,7 @@ fn run_with_printer(config: &Config, printer: &Printer) -> Result<Report, String
         .iter()
         .find(|resin| resin.matches_printer(printer));
     let profile = ProjectPrintProfile::new(printer, resin);
-    let mut settings = profile.settings().clone();
+    let mut settings = project_settings.unwrap_or_else(|| profile.settings().clone());
     if let Some(layer_height) = config.layer_height_mm {
         settings.layer_height_mm = layer_height;
     }
