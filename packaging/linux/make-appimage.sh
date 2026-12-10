@@ -67,7 +67,7 @@ for size in 64 256 512; do
     install -d "$icon_dir"
     install -m 0644 "${repo_dir}/assets/branding/lumislice-icon-${size}.png" "${icon_dir}/lumislice.png"
 done
-install -m 0644 "${repo_dir}/assets/cube.stl" "${repo_dir}/assets/overhang.stl" \
+install -m 0644 "${repo_dir}/assets/cube.stl" "${repo_dir}/assets/overhang.stl" "${repo_dir}/assets/scorpion-girl-1to20.stl" \
     "${appdir}/usr/share/lumislice/samples/"
 install -m 0644 "${repo_dir}/LICENSE-MIT" "${repo_dir}/LICENSE-APACHE" \
     "${appdir}/usr/share/doc/lumislice/"

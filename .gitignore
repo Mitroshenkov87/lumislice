@@ -4,6 +4,7 @@
 *.stl
 !assets/cube.stl
 !assets/overhang.stl
+!assets/scorpion-girl-1to20.stl
 /evidence
 
 # Build-session artifacts (never commit)

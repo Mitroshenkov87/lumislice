@@ -8,7 +8,7 @@
 # Archive layout (one top-level directory named like the archive):
 #   lumislice[.exe]        desktop application
 #   lumislice-cli[.exe]    command-line tool
-#   samples/               cube.stl, overhang.stl
+#   samples/               cube.stl, overhang.stl, scorpion-girl-1to20.stl
 #   LICENSE-MIT, LICENSE-APACHE
 #
 # The zip is created with 7z when available (Windows runners), otherwise with
@@ -56,7 +56,7 @@ mkdir -p "${stage}/samples"
 cp "$gui_binary" "${stage}/lumislice${exe}"
 cp "$cli_binary" "${stage}/lumislice-cli${exe}"
 chmod 0755 "${stage}/lumislice${exe}" "${stage}/lumislice-cli${exe}"
-cp "${repo_dir}/assets/cube.stl" "${repo_dir}/assets/overhang.stl" "${stage}/samples/"
+cp "${repo_dir}/assets/cube.stl" "${repo_dir}/assets/overhang.stl" "${repo_dir}/assets/scorpion-girl-1to20.stl" "${stage}/samples/"
 cp "${repo_dir}/LICENSE-MIT" "${repo_dir}/LICENSE-APACHE" "${stage}/"
 
 if [[ "$os" == linux ]]; then

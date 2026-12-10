@@ -76,6 +76,7 @@ Source: "{#RepoDir}\LICENSE-MIT"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RepoDir}\LICENSE-APACHE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RepoDir}\assets\cube.stl"; DestDir: "{app}\samples"; Flags: ignoreversion
 Source: "{#RepoDir}\assets\overhang.stl"; DestDir: "{app}\samples"; Flags: ignoreversion
+Source: "{#RepoDir}\assets\scorpion-girl-1to20.stl"; DestDir: "{app}\samples"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"

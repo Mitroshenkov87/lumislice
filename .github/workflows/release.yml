@@ -108,7 +108,7 @@ jobs:
             '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', "/DIR=`"$dir`"", "/LOG=`"$log`"")
           if ($install.ExitCode -ne 0) { Get-Content $log; throw "installer failed ($($install.ExitCode))" }
 
-          foreach ($file in 'lumislice.exe', 'lumislice-cli.exe', 'unins000.exe', 'LICENSE-MIT', 'LICENSE-APACHE', 'samples\cube.stl', 'samples\overhang.stl') {
+          foreach ($file in 'lumislice.exe', 'lumislice-cli.exe', 'unins000.exe', 'LICENSE-MIT', 'LICENSE-APACHE', 'samples\cube.stl', 'samples\overhang.stl', 'samples\scorpion-girl-1to20.stl') {
             if (-not (Test-Path (Join-Path $dir $file))) { throw "missing after install: $file" }
           }
           $lines = (& (Join-Path $dir 'lumislice-cli.exe') --list-printers | Measure-Object -Line).Lines
@@ -209,7 +209,7 @@ jobs:
 
       - name: Collect assets and checksums
         run: |
-          cp assets/cube.stl assets/overhang.stl dist/
+          cp assets/cube.stl assets/overhang.stl assets/scorpion-girl-1to20.stl dist/
           # GitHub rewrites "~" in asset names; publish the .deb with "-" instead
           # (the package's own Version field keeps the "~" pre-release ordering).
           shopt -s nullglob
