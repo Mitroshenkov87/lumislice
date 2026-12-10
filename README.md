@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Mitroshenkov87/lumislice/releases"><img alt="Download" src="https://img.shields.io/github/v/release/Mitroshenkov87/lumislice?include_prereleases&label=download&color=7b3fa0"></a>
+  <a href="https://github.com/Mitroshenkov87/lumislice/releases"><img alt="Download" src="https://img.shields.io/github/v/release/Mitroshenkov87/lumislice?label=download&color=7b3fa0"></a>
   <a href="https://github.com/Mitroshenkov87/lumislice/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Mitroshenkov87/lumislice/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="License" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue">
 </p>
@@ -26,7 +26,7 @@
 
 ![Lumislice main window](docs/screenshots/01-main-en.png)
 
-> **Status: alpha.** Lumislice is young. It slices and exports real print files, but you should watch the first layers of your first print. Bug reports are welcome in [Issues](https://github.com/Mitroshenkov87/lumislice/issues).
+> Lumislice slices and exports real print files. As with any slicer, watch the first layers of your first print. Bug reports are welcome in [Issues](https://github.com/Mitroshenkov87/lumislice/issues).
 
 ## Features
 
@@ -44,11 +44,11 @@
 
 | Automatic supports | Print settings |
 | --- | --- |
-| ![Automatic supports](docs/screenshots/02-supports-en.png) | ![Print settings](docs/screenshots/03-print-settings-en.png) |
-| **Slicing in progress** | **Estimate after slicing** |
-| ![Slicing in progress](docs/screenshots/04-slicing-en.png) | ![Estimate after slicing](docs/screenshots/05-done-estimate-en.png) |
-| **Layer cross-section** | **Export to .ctb** |
-| ![Layer cross-section](docs/screenshots/06-layer-en.png) | ![Export to .ctb](docs/screenshots/07-export-en.png) |
+| ![The model in 3D with automatic supports](docs/screenshots/02-supports-en.png)<br>**The model in 3D with supports.** The purple columns hold the figure up while it prints. | ![Print settings](docs/screenshots/03-print-settings-en.png)<br>**Print settings.** Layer height, exposure time and lift, with sensible defaults for your printer. |
+| **Done, with an estimate** | **Layer view** |
+| ![Estimate after slicing](docs/screenshots/05-done-estimate-en.png)<br>**Done.** Print time, resin amount and cost. The picture is a layer as the printer screen will expose it. | ![Layer view](docs/screenshots/06-layer-en.png)<br>**Layer view:** one slice of the model as the printer screen will expose it. White cures, black stays liquid. The small 3D view shows where this layer sits. |
+| **Export** | |
+| ![Export to .ctb](docs/screenshots/07-export-en.png)<br>**Export.** Save the file your printer reads, here a `.ctb`. | |
 
 ## Bonus: scorpion girl, scale 1:20
 

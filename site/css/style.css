@@ -734,7 +734,25 @@ pre code {
   font-weight: 600;
 }
 
+.shot-cap-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shot-desc {
+  font-weight: 400;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.shot-cap {
+  align-items: flex-start;
+}
+
 .shot-cap .ic {
+  flex: none;
   width: 20px;
   height: 20px;
   color: var(--gold);
