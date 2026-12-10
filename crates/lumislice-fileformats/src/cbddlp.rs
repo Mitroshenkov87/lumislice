@@ -257,8 +257,9 @@ mod tests {
             let expect: Vec<u8> = job.layers[i as usize]
                 .image
                 .pixels
-                .iter()
-                .map(|&p| if p >= 0x80 { 0xFF } else { 0x00 })
+                .to_vec()
+                .into_iter()
+                .map(|p| if p >= 0x80 { 0xFF } else { 0x00 })
                 .collect();
             assert_eq!(decoded, expect);
         }

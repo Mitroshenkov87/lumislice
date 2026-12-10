@@ -98,22 +98,30 @@ pub fn rasterize(
     {
         return img;
     }
-    for py in 0..height {
-        // sample at pixel centre
-        let wy = origin_mm[1] + (py as f32 + 0.5) / px_per_mm[1];
-        if !wy.is_finite() {
+    // Bucket segment crossings by row instead of testing every segment on
+    // every row. Each candidate row repeats the exact per-row test of the
+    // plain scanline, so the output is identical.
+    let row_y = |py: u32| origin_mm[1] + (py as f32 + 0.5) / px_per_mm[1];
+    let mut rows: Vec<Vec<f32>> = vec![Vec::new(); height as usize];
+    for s in segs {
+        if !s.a[0].is_finite() || !s.a[1].is_finite() || !s.b[0].is_finite() || !s.b[1].is_finite()
+        {
             continue;
         }
-        let mut xs: Vec<f32> = Vec::new();
-        for s in segs {
-            if !s.a[0].is_finite()
-                || !s.a[1].is_finite()
-                || !s.b[0].is_finite()
-                || !s.b[1].is_finite()
-            {
+        let (y0, y1) = (s.a[1], s.b[1]);
+        let (lo, hi) = (y0.min(y1), y0.max(y1));
+        let first = ((lo - origin_mm[1]) * px_per_mm[1] - 0.5).floor() - 1.0;
+        let last = ((hi - origin_mm[1]) * px_per_mm[1] - 0.5).ceil() + 1.0;
+        if !first.is_finite() || !last.is_finite() || last < 0.0 || first >= height as f32 {
+            continue;
+        }
+        let first = first.max(0.0) as u32;
+        let last = (last as i64).min(i64::from(height) - 1) as u32;
+        for py in first..=last {
+            let wy = row_y(py);
+            if !wy.is_finite() {
                 continue;
             }
-            let (y0, y1) = (s.a[1], s.b[1]);
             if (y0 <= wy && y1 > wy) || (y1 <= wy && y0 > wy) {
                 let dy = y1 - y0;
                 if !dy.is_finite() || dy == 0.0 {
@@ -122,10 +130,14 @@ pub fn rasterize(
                 let tt = (wy - y0) / dy;
                 let x = s.a[0] + (s.b[0] - s.a[0]) * tt;
                 if x.is_finite() {
-                    xs.push(x);
+                    rows[py as usize].push(x);
                 }
             }
         }
+    }
+    let pixels = img.pixels.raw_mut();
+    for (py, xs) in rows.iter_mut().enumerate() {
+        let py = py as u32;
         xs.sort_by(f32::total_cmp);
         let mut i = 0;
         while i + 1 < xs.len() {
@@ -134,10 +146,9 @@ pub fn rasterize(
             // Fill pixel x whose centre (x + 0.5) lies in [xa, xb).
             let start = (xa - 0.5).ceil().max(0.0) as i64;
             let end = (xb - 0.5).ceil().min(width as f32).max(0.0) as i64;
-            for x in start..end {
-                if x >= 0 && (x as u32) < width {
-                    img.pixels[(py * width + x as u32) as usize] = 0xFF;
-                }
+            if start < end {
+                let row = (py * width) as usize;
+                pixels[row + start as usize..row + end as usize].fill(0xFF);
             }
             i += 2;
         }
@@ -148,6 +159,91 @@ pub fn rasterize(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The plain per-row scanline the bucketed rasterizer must match exactly.
+    fn rasterize_reference(
+        segs: &[Seg],
+        width: u32,
+        height: u32,
+        origin_mm: [f32; 2],
+        px_per_mm: [f32; 2],
+    ) -> LayerImage {
+        let mut img = LayerImage::new(width, height);
+        for py in 0..height {
+            // sample at pixel centre
+            let wy = origin_mm[1] + (py as f32 + 0.5) / px_per_mm[1];
+            if !wy.is_finite() {
+                continue;
+            }
+            let mut xs: Vec<f32> = Vec::new();
+            for s in segs {
+                if !s.a[0].is_finite()
+                    || !s.a[1].is_finite()
+                    || !s.b[0].is_finite()
+                    || !s.b[1].is_finite()
+                {
+                    continue;
+                }
+                let (y0, y1) = (s.a[1], s.b[1]);
+                if (y0 <= wy && y1 > wy) || (y1 <= wy && y0 > wy) {
+                    let dy = y1 - y0;
+                    if !dy.is_finite() || dy == 0.0 {
+                        continue;
+                    }
+                    let tt = (wy - y0) / dy;
+                    let x = s.a[0] + (s.b[0] - s.a[0]) * tt;
+                    if x.is_finite() {
+                        xs.push(x);
+                    }
+                }
+            }
+            xs.sort_by(f32::total_cmp);
+            let mut i = 0;
+            while i + 1 < xs.len() {
+                let xa = (xs[i] - origin_mm[0]) * px_per_mm[0];
+                let xb = (xs[i + 1] - origin_mm[0]) * px_per_mm[0];
+                // Fill pixel x whose centre (x + 0.5) lies in [xa, xb).
+                let start = (xa - 0.5).ceil().max(0.0) as i64;
+                let end = (xb - 0.5).ceil().min(width as f32).max(0.0) as i64;
+                for x in start..end {
+                    if x >= 0 && (x as u32) < width {
+                        img.pixels[(py * width + x as u32) as usize] = 0xFF;
+                    }
+                }
+                i += 2;
+            }
+        }
+        img
+    }
+
+    #[test]
+    fn bucketed_raster_matches_reference() {
+        let mut state = 0x2545_f491_u32;
+        let mut next = move || {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            (state % 10_000) as f32 / 100.0 - 10.0
+        };
+        for round in 0..20 {
+            // Random closed polygons, including ones crossing the image edge.
+            let mut segs = Vec::new();
+            for _ in 0..(3 + round) {
+                let points: Vec<[f32; 2]> = (0..7).map(|_| [next(), next()]).collect();
+                for i in 0..points.len() {
+                    segs.push(Seg {
+                        a: points[i],
+                        b: points[(i + 1) % points.len()],
+                    });
+                }
+            }
+            for (origin, scale) in [([0.0, 0.0], [2.0, 2.0]), ([-0.13, 0.07], [3.7, 2.9])] {
+                let fast = rasterize(&segs, 160, 120, origin, scale);
+                let reference = rasterize_reference(&segs, 160, 120, origin, scale);
+                assert_eq!(fast.pixels, reference.pixels, "round {round}");
+            }
+        }
+    }
 
     /// Axis-aligned cube [0,10]^3 as 12 triangles.
     fn cube() -> Mesh {

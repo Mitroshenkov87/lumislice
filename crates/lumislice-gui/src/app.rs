@@ -1056,26 +1056,28 @@ impl LumisliceApp {
     }
 
     fn poll_worker(&mut self) {
-        let result = match self.worker_rx.as_ref() {
-            Some(receiver) => match receiver.try_recv() {
-                Ok(result) => Some(result),
-                Err(TryRecvError::Empty) => None,
+        // Drain every queued message in one frame. The slicer reports progress
+        // from a background thread far more often than frames are drawn, and
+        // taking one message per frame left the final result stuck behind
+        // hundreds of stale progress updates (the GUI looked frozen).
+        let result = loop {
+            let Some(receiver) = self.worker_rx.as_ref() else {
+                return;
+            };
+            match receiver.try_recv() {
+                Ok(WorkerResult::SliceProgress { completed, total }) => {
+                    self.slice_progress = Some((completed, total));
+                }
+                Ok(result) => break result,
+                Err(TryRecvError::Empty) => return,
                 Err(TryRecvError::Disconnected) => {
                     self.busy = None;
                     self.worker_rx = None;
                     self.set_error(self.t(Text::WorkerStopped).into());
                     return;
                 }
-            },
-            None => None,
+            }
         };
-        let Some(result) = result else {
-            return;
-        };
-        if let WorkerResult::SliceProgress { completed, total } = result {
-            self.slice_progress = Some((completed, total));
-            return;
-        }
         self.busy = None;
         self.slice_progress = None;
         self.worker_rx = None;

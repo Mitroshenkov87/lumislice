@@ -21,7 +21,10 @@ fn embed_windows_resources() {
         .set("ProductVersion", version)
         .set("FileVersion", version)
         .set("CompanyName", "Lumislice contributors")
-        .set("LegalCopyright", "Lumislice contributors, MIT OR Apache-2.0")
+        .set(
+            "LegalCopyright",
+            "Lumislice contributors, MIT OR Apache-2.0",
+        )
         .set("OriginalFilename", "lumislice.exe");
     if let Err(error) = resource.compile() {
         panic!("failed to embed Windows resources: {error}");

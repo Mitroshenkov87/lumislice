@@ -151,15 +151,27 @@ pub fn slice_models_with_progress(
         machine.resolution.0 as f32 / machine.display_mm.0,
         machine.resolution.1 as f32 / machine.display_mm.1,
     ];
-    let compute_layer = |index: u32| -> (Layer, u64) {
+    let layer_z = |index: u32| -> (f32, f32) {
         let z_top = (index as f32 * settings.layer_height_mm).min(hi[2]);
         let z_bottom = (index - 1) as f32 * settings.layer_height_mm;
-        let z_middle = (z_bottom + z_top) * 0.5;
-        let segments = slice_at_z(&mesh, z_middle);
+        (z_top, (z_bottom + z_top) * 0.5)
+    };
+    let mesh_index = ZChunks::new(&mesh, layer_count, &layer_z);
+    let model_index = if has_supports {
+        Some(ZChunks::new(&model_mesh, layer_count, &layer_z))
+    } else {
+        None
+    };
+    drop(mesh);
+    drop(model_mesh);
+    let compute_layer = |index: u32| -> (Layer, u64) {
+        let (z_top, z_middle) = layer_z(index);
+        let segments = slice_at_z(mesh_index.for_layer(index), z_middle);
         let mut image = rasterize_with_settings(&segments, machine, px_per_mm, settings);
+        drop(segments);
         let mut support_pixels = 0_u64;
-        if has_supports {
-            let model_segments = slice_at_z(&model_mesh, z_middle);
+        if let Some(model_index) = &model_index {
+            let model_segments = slice_at_z(model_index.for_layer(index), z_middle);
             let model_image =
                 rasterize_with_settings(&model_segments, machine, px_per_mm, settings);
             support_pixels = image.nonzero().saturating_sub(model_image.nonzero());
@@ -174,48 +186,51 @@ pub fn slice_models_with_progress(
             support_pixels,
         )
     };
-    let threads = std::thread::available_parallelism()
-        .map_or(1, std::num::NonZeroUsize::get)
-        .min(layer_count.max(1) as usize);
-    let done = std::sync::atomic::AtomicU32::new(0);
+    let threads = slice_worker_count(machine, settings, layer_count);
+    let next_layer = std::sync::atomic::AtomicU32::new(1);
+    let mut slots: Vec<Option<Layer>> = Vec::new();
+    slots.resize_with(layer_count as usize, || None);
     let mut support_pixels = 0_u64;
-    let mut layers: Vec<Layer> = Vec::with_capacity(layer_count as usize);
-    std::thread::scope(|scope| {
-        let mut handles = Vec::with_capacity(threads);
-        for t in 0..threads {
+    std::thread::scope(|scope| -> Result<(), String> {
+        let (sender, receiver) = std::sync::mpsc::channel::<(u32, (Layer, u64))>();
+        for _ in 0..threads {
             let compute_layer = &compute_layer;
-            let done = &done;
-            // Interleave layers so every thread gets a mix of small and large
-            // cross-sections.
-            handles.push(scope.spawn(move || {
-                let mut out = Vec::new();
-                let mut index = t as u32 + 1;
-                while index <= layer_count {
-                    out.push((index, compute_layer(index)));
-                    done.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    index += threads as u32;
+            let next_layer = &next_layer;
+            let sender = sender.clone();
+            // Work stealing: each worker takes the next unsliced layer, so
+            // uneven layers never leave threads idle. Finished layers are
+            // compressed before they are sent, keeping memory bounded by
+            // `threads` uncompressed rasters at a time.
+            scope.spawn(move || loop {
+                let index = next_layer.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if index > layer_count {
+                    break;
                 }
-                out
-            }));
+                if sender.send((index, compute_layer(index))).is_err() {
+                    break;
+                }
+            });
         }
-        loop {
-            let completed = done.load(std::sync::atomic::Ordering::Relaxed);
-            progress(completed, layer_count);
-            if completed >= layer_count || handles.iter().all(|h| h.is_finished()) {
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(200));
-        }
-        let mut indexed = Vec::with_capacity(layer_count as usize);
-        for handle in handles {
-            indexed.extend(handle.join().expect("slice worker thread panicked"));
-        }
-        indexed.sort_by_key(|(index, _)| *index);
-        for (_, (layer, pixels)) in indexed {
+        drop(sender);
+        let mut completed = 0_u32;
+        let mut last_report = std::time::Instant::now();
+        // `recv` ends with an error once every worker has finished (or one
+        // panicked and dropped its sender); missing layers are checked below.
+        while let Ok((index, (layer, pixels))) = receiver.recv() {
             support_pixels += pixels;
-            layers.push(layer);
+            slots[(index - 1) as usize] = Some(layer);
+            completed += 1;
+            if last_report.elapsed() >= std::time::Duration::from_millis(100) {
+                progress(completed, layer_count);
+                last_report = std::time::Instant::now();
+            }
         }
-    });
+        Ok(())
+    })?;
+    let layers = slots
+        .into_iter()
+        .collect::<Option<Vec<Layer>>>()
+        .ok_or_else(|| "Slicing stopped before every layer was finished".to_owned())?;
     progress(layer_count, layer_count);
     let pixel_area_mm2 = f64::from(machine.display_mm.0) * f64::from(machine.display_mm.1)
         / (f64::from(machine.resolution.0) * f64::from(machine.resolution.1));
@@ -247,6 +262,97 @@ pub fn slice_models_with_progress(
     })
 }
 
+/// Triangles grouped by runs of layers, so slicing one layer only visits the
+/// triangles near its height instead of the whole scene.
+struct ZChunks {
+    meshes: Vec<Mesh>,
+}
+
+const LAYERS_PER_CHUNK: u32 = 16;
+
+impl ZChunks {
+    fn new(mesh: &Mesh, layer_count: u32, layer_z: &impl Fn(u32) -> (f32, f32)) -> Self {
+        let chunk_count = layer_count.div_ceil(LAYERS_PER_CHUNK).max(1) as usize;
+        // Slicing heights covered by each chunk, widened slightly so a
+        // triangle that touches a slicing plane is never left out.
+        let ranges: Vec<(f32, f32)> = (0..chunk_count as u32)
+            .map(|chunk| {
+                let first = chunk * LAYERS_PER_CHUNK + 1;
+                let last = ((chunk + 1) * LAYERS_PER_CHUNK).min(layer_count).max(first);
+                let lo = layer_z(first).1;
+                let hi = layer_z(last).1;
+                let pad = (hi - lo).abs().max(1.0) * 1e-4 + 1e-4;
+                (lo - pad, hi + pad)
+            })
+            .collect();
+        let mut meshes = vec![Mesh::default(); chunk_count];
+        for tri in &mesh.tris {
+            let zmin = tri[0][2].min(tri[1][2]).min(tri[2][2]);
+            let zmax = tri[0][2].max(tri[1][2]).max(tri[2][2]);
+            if !zmin.is_finite() || !zmax.is_finite() {
+                // Keep malformed triangles everywhere, slicing ignores them
+                // the same way it did before.
+                for chunk in &mut meshes {
+                    chunk.tris.push(*tri);
+                }
+                continue;
+            }
+            let first = ranges.partition_point(|&(_, hi)| hi < zmin);
+            for (chunk, &(lo, _)) in ranges.iter().enumerate().skip(first) {
+                if lo > zmax {
+                    break;
+                }
+                meshes[chunk].tris.push(*tri);
+            }
+        }
+        for chunk in &mut meshes {
+            chunk.tris.shrink_to_fit();
+        }
+        Self { meshes }
+    }
+
+    fn for_layer(&self, index: u32) -> &Mesh {
+        let chunk = ((index.max(1) - 1) / LAYERS_PER_CHUNK) as usize;
+        &self.meshes[chunk.min(self.meshes.len() - 1)]
+    }
+}
+
+/// Number of slicing threads: one per core, but no more than available memory
+/// allows. Each worker holds a few full-resolution rasters while it works.
+fn slice_worker_count(
+    machine: &MachineProfile,
+    settings: &crate::print_settings::PrintSettings,
+    layer_count: u32,
+) -> usize {
+    let cores = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
+    let pixels = u64::from(machine.resolution.0) * u64::from(machine.resolution.1);
+    // Final image, an anti-aliasing sample, a 16-bit accumulator and the
+    // model-only raster used for the support volume.
+    let samples = if settings.anti_alias_level == 1 { 2 } else { 5 };
+    let per_worker = pixels * samples + 64 * 1024 * 1024;
+    let budget = available_memory_bytes().map_or(u64::MAX, |available| available / 3);
+    let by_memory = (budget / per_worker.max(1)).max(1);
+    cores
+        .min(usize::try_from(by_memory).unwrap_or(usize::MAX))
+        .min(layer_count.max(1) as usize)
+        .max(1)
+}
+
+#[cfg(target_os = "linux")]
+fn available_memory_bytes() -> Option<u64> {
+    let meminfo = std::fs::read_to_string("/proc/meminfo").ok()?;
+    let line = meminfo
+        .lines()
+        .find(|line| line.starts_with("MemAvailable:"))?;
+    let kib: u64 = line.split_whitespace().nth(1)?.parse().ok()?;
+    Some(kib * 1024)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn available_memory_bytes() -> Option<u64> {
+    None
+}
+
 fn rasterize_with_settings(
     segments: &[lumislice_slice::Seg],
     machine: &MachineProfile,
@@ -273,7 +379,8 @@ fn rasterize_with_settings(
                     [x_offset / px_per_mm[0], y_offset / px_per_mm[1]],
                     px_per_mm,
                 );
-                for (sum, pixel) in accumulated.iter_mut().zip(&sample.pixels) {
+                let sample = sample.pixels.as_raw().unwrap_or(&[]);
+                for (sum, pixel) in accumulated.iter_mut().zip(sample) {
                     *sum += u16::from(*pixel);
                 }
             }
@@ -299,22 +406,23 @@ fn blur_image(image: &mut lumislice_core::LayerImage, radius: u32) {
     let width = image.width as usize;
     let height = image.height as usize;
     let radius = radius as usize;
-    let mut horizontal = vec![0_u8; image.pixels.len()];
+    let pixels = image.pixels.raw_mut();
+    let mut horizontal = vec![0_u8; pixels.len()];
     for y in 0..height {
         let row = y * width;
         let mut sum = 0_u32;
         for x in 0..=radius.min(width - 1) {
-            sum += u32::from(image.pixels[row + x]);
+            sum += u32::from(pixels[row + x]);
         }
         for x in 0..width {
             let start = x.saturating_sub(radius);
             let end = (x + radius + 1).min(width);
             horizontal[row + x] = (sum / (end - start) as u32) as u8;
             if x >= radius {
-                sum -= u32::from(image.pixels[row + x - radius]);
+                sum -= u32::from(pixels[row + x - radius]);
             }
             if x + radius + 1 < width {
-                sum += u32::from(image.pixels[row + x + radius + 1]);
+                sum += u32::from(pixels[row + x + radius + 1]);
             }
         }
     }
@@ -326,7 +434,7 @@ fn blur_image(image: &mut lumislice_core::LayerImage, radius: u32) {
         for y in 0..height {
             let start = y.saturating_sub(radius);
             let end = (y + radius + 1).min(height);
-            image.pixels[y * width + x] = (sum / (end - start) as u32) as u8;
+            pixels[y * width + x] = (sum / (end - start) as u32) as u8;
             if y >= radius {
                 sum -= u32::from(horizontal[(y - radius) * width + x]);
             }

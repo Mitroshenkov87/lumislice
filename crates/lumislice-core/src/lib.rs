@@ -112,43 +112,55 @@ pub struct Layer {
 ///
 /// Sliced jobs of tall, detailed models hold thousands of full-LCD bitmaps, and
 /// keeping every one of them verbatim exhausts memory on a 16 GB machine. Most
-/// pixels of a layer are long runs of one value, so a finished layer can be
-/// stored run-length encoded without loss and decoded on demand.
+/// pixels of a layer are long runs of one value, so a finished layer is stored
+/// run-length encoded without loss and decoded on demand, one layer at a time.
 ///
-/// The type behaves like `Vec<u8>` for readers: it dereferences to `[u8]`,
-/// can be indexed, iterated and compared with `Vec<u8>` and slices. Mutable
-/// access (`DerefMut`, `IndexMut`) decodes the data first, so writers that edit
-/// pixels in place keep working.
+/// There is deliberately no `Deref<Target = [u8]>`: a borrowed slice of a
+/// compressed layer would need a cached decoded copy, and caching silently
+/// re-inflates every layer that is read once. Readers use [`PixelData::as_raw`]
+/// for verbatim data, [`PixelData::to_vec`] for a decoded copy, or
+/// [`PixelData::runs`] to stream runs without decoding. Single pixels can be
+/// read with indexing in either form; mutable indexing decodes first.
 ///
-/// Encoded form: a sequence of runs. Each run starts with the pixel value,
-/// followed by the run length as an unsigned LEB128 varint (at least 1).
+/// Encoded form: a sequence of runs. Each run is the pixel value followed by
+/// the run length as an unsigned LEB128 varint (at least 1).
 #[derive(Clone, Debug, Default)]
 pub struct PixelData {
     storage: PixelStorage,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 enum PixelStorage {
-    #[default]
-    Raw,
-    RawBytes(Vec<u8>),
+    Raw(Vec<u8>),
     Rle {
         data: Vec<u8>,
         len: usize,
         nonzero: u64,
-        /// Decoded copy kept for borrowed reads (`Deref`, indexing). It is
-        /// filled on first use and shared by clones, so cloning a job does not
-        /// duplicate decoded layers. Decoding never happens while slicing.
-        decoded: std::sync::Arc<std::sync::OnceLock<Vec<u8>>>,
     },
 }
+
+impl Default for PixelStorage {
+    fn default() -> Self {
+        Self::Raw(Vec::new())
+    }
+}
+
+/// Every byte value, so indexing a compressed layer can hand out a `&u8`.
+static BYTE_VALUES: [u8; 256] = {
+    let mut values = [0u8; 256];
+    let mut i = 0;
+    while i < 256 {
+        values[i] = i as u8;
+        i += 1;
+    }
+    values
+};
 
 impl PixelData {
     /// Number of pixels.
     pub fn len(&self) -> usize {
         match &self.storage {
-            PixelStorage::Raw => 0,
-            PixelStorage::RawBytes(raw) => raw.len(),
+            PixelStorage::Raw(raw) => raw.len(),
             PixelStorage::Rle { len, .. } => *len,
         }
     }
@@ -165,104 +177,161 @@ impl PixelData {
     /// Bytes currently held by the storage (encoded size when compressed).
     pub fn stored_bytes(&self) -> usize {
         match &self.storage {
-            PixelStorage::Raw => 0,
-            PixelStorage::RawBytes(raw) => raw.capacity(),
+            PixelStorage::Raw(raw) => raw.capacity(),
             PixelStorage::Rle { data, .. } => data.capacity(),
         }
     }
 
-    /// Decoded pixels. Borrows when stored verbatim, decodes otherwise.
-    pub fn to_vec(&self) -> Vec<u8> {
-        self.as_slice_cow().into_owned()
-    }
-
-    fn as_slice_cow(&self) -> std::borrow::Cow<'_, [u8]> {
+    /// Verbatim pixels, or `None` when the layer is compressed.
+    pub fn as_raw(&self) -> Option<&[u8]> {
         match &self.storage {
-            PixelStorage::Raw => std::borrow::Cow::Borrowed(&[]),
-            PixelStorage::RawBytes(raw) => std::borrow::Cow::Borrowed(raw),
-            PixelStorage::Rle { decoded, .. } if decoded.get().is_some() => {
-                std::borrow::Cow::Borrowed(decoded.get().map_or(&[][..], Vec::as_slice))
-            }
-            PixelStorage::Rle { data, len, .. } => {
-                std::borrow::Cow::Owned(decode_runs(data, *len))
-            }
+            PixelStorage::Raw(raw) => Some(raw),
+            PixelStorage::Rle { .. } => None,
         }
     }
 
-    /// Decoded pixels as a contiguous slice. Only valid for verbatim storage;
-    /// use [`PixelData::to_vec`] for a decoded copy in either form.
-    fn raw_slice(&self) -> &[u8] {
+    /// Verbatim pixels for editing; decodes a compressed layer first.
+    pub fn raw_mut(&mut self) -> &mut Vec<u8> {
+        self.decompress();
+        match &mut self.storage {
+            PixelStorage::Raw(raw) => raw,
+            PixelStorage::Rle { .. } => unreachable!("decompressed above"),
+        }
+    }
+
+    /// A decoded copy of the pixels.
+    pub fn to_vec(&self) -> Vec<u8> {
         match &self.storage {
-            PixelStorage::Raw => &[],
-            PixelStorage::RawBytes(raw) => raw,
-            PixelStorage::Rle { .. } => &[],
+            PixelStorage::Raw(raw) => raw.clone(),
+            PixelStorage::Rle { data, len, .. } => decode_runs(data, *len),
+        }
+    }
+
+    /// Runs of `(value, length)` in row-major order, without decoding.
+    pub fn runs(&self) -> Runs<'_> {
+        match &self.storage {
+            PixelStorage::Raw(raw) => Runs::Raw { raw, pos: 0 },
+            PixelStorage::Rle { data, len, .. } => Runs::Rle {
+                data,
+                pos: 0,
+                left: *len,
+            },
         }
     }
 
     /// Replaces verbatim storage with the lossless run-length form. Layers
     /// that do not shrink stay verbatim.
     pub fn compress(&mut self) {
-        let raw = match &self.storage {
-            PixelStorage::Raw => return,
-            PixelStorage::RawBytes(raw) => raw,
-            PixelStorage::Rle { .. } => return,
+        let PixelStorage::Raw(raw) = &self.storage else {
+            return;
         };
-        let (data, nonzero) = encode_runs(raw);
+        if raw.is_empty() {
+            return;
+        }
+        let (mut data, nonzero) = encode_runs(raw);
         if data.len() < raw.len() {
+            data.shrink_to_fit();
             let len = raw.len();
-            self.storage = PixelStorage::Rle {
-                data,
-                len,
-                nonzero,
-                decoded: std::sync::Arc::default(),
-            };
+            self.storage = PixelStorage::Rle { data, len, nonzero };
         }
     }
 
     /// Converts back to verbatim storage.
     pub fn decompress(&mut self) {
-        if let PixelStorage::Rle { data, len, decoded, .. } = &self.storage {
-            let raw = match decoded.get() {
-                Some(raw) => raw.clone(),
-                None => decode_runs(data, *len),
-            };
-            self.storage = PixelStorage::RawBytes(raw);
+        if let PixelStorage::Rle { data, len, .. } = &self.storage {
+            self.storage = PixelStorage::Raw(decode_runs(data, *len));
         }
     }
 
     /// Non-zero pixel count without decoding when compressed.
     pub fn nonzero(&self) -> u64 {
         match &self.storage {
-            PixelStorage::Raw => 0,
-            PixelStorage::RawBytes(raw) => raw.iter().filter(|&&p| p != 0).count() as u64,
+            PixelStorage::Raw(raw) => raw.iter().filter(|&&p| p != 0).count() as u64,
             PixelStorage::Rle { nonzero, .. } => *nonzero,
         }
     }
 
     pub fn clear(&mut self) {
-        self.storage = PixelStorage::Raw;
+        self.storage = PixelStorage::Raw(Vec::new());
     }
 
     pub fn pop(&mut self) -> Option<u8> {
-        self.decompress();
-        match &mut self.storage {
-            PixelStorage::RawBytes(raw) => raw.pop(),
-            _ => None,
+        self.raw_mut().pop()
+    }
+
+    /// One pixel, decoding at most the runs before it.
+    pub fn get(&self, index: usize) -> Option<u8> {
+        match &self.storage {
+            PixelStorage::Raw(raw) => raw.get(index).copied(),
+            PixelStorage::Rle { len, .. } if index >= *len => None,
+            PixelStorage::Rle { .. } => {
+                let mut start = 0;
+                for (value, run) in self.runs() {
+                    if index < start + run {
+                        return Some(value);
+                    }
+                    start += run;
+                }
+                None
+            }
+        }
+    }
+}
+
+/// Iterator over the runs of a [`PixelData`]; see [`PixelData::runs`].
+pub enum Runs<'a> {
+    Raw {
+        raw: &'a [u8],
+        pos: usize,
+    },
+    Rle {
+        data: &'a [u8],
+        pos: usize,
+        left: usize,
+    },
+}
+
+impl Iterator for Runs<'_> {
+    type Item = (u8, usize);
+    fn next(&mut self) -> Option<(u8, usize)> {
+        match self {
+            Runs::Raw { raw, pos } => {
+                let value = *raw.get(*pos)?;
+                let start = *pos;
+                while *pos < raw.len() && raw[*pos] == value {
+                    *pos += 1;
+                }
+                Some((value, *pos - start))
+            }
+            Runs::Rle { data, pos, left } => {
+                if *left == 0 || *pos >= data.len() {
+                    return None;
+                }
+                let value = data[*pos];
+                *pos += 1;
+                let mut run = 0_u64;
+                let mut shift = 0;
+                while *pos < data.len() {
+                    let byte = data[*pos];
+                    *pos += 1;
+                    run |= u64::from(byte & 0x7f) << shift;
+                    shift += 7;
+                    if byte & 0x80 == 0 {
+                        break;
+                    }
+                }
+                let run = usize::try_from(run).unwrap_or(usize::MAX).min(*left);
+                *left -= run;
+                Some((value, run))
+            }
         }
     }
 }
 
 fn encode_runs(raw: &[u8]) -> (Vec<u8>, u64) {
-    let mut out = Vec::with_capacity(raw.len() / 8 + 2);
+    let mut out = Vec::with_capacity(raw.len() / 64 + 16);
     let mut nonzero = 0_u64;
-    let mut i = 0;
-    while i < raw.len() {
-        let value = raw[i];
-        let mut j = i + 1;
-        while j < raw.len() && raw[j] == value {
-            j += 1;
-        }
-        let run = j - i;
+    for (value, run) in (Runs::Raw { raw, pos: 0 }) {
         if value != 0 {
             nonzero += run as u64;
         }
@@ -277,42 +346,27 @@ fn encode_runs(raw: &[u8]) -> (Vec<u8>, u64) {
             }
             out.push(byte | 0x80);
         }
-        i = j;
     }
     (out, nonzero)
 }
 
 fn decode_runs(data: &[u8], len: usize) -> Vec<u8> {
     let mut out = Vec::with_capacity(len);
-    let mut i = 0;
-    while i < data.len() && out.len() < len {
-        let value = data[i];
-        i += 1;
-        let mut run = 0_u64;
-        let mut shift = 0;
-        while i < data.len() {
-            let byte = data[i];
-            i += 1;
-            run |= u64::from(byte & 0x7f) << shift;
-            shift += 7;
-            if byte & 0x80 == 0 {
-                break;
-            }
-        }
-        let run = usize::try_from(run).unwrap_or(usize::MAX).min(len - out.len());
+    for (value, run) in (Runs::Rle {
+        data,
+        pos: 0,
+        left: len,
+    }) {
         out.resize(out.len() + run, value);
     }
+    out.resize(len, 0);
     out
 }
 
 impl From<Vec<u8>> for PixelData {
     fn from(raw: Vec<u8>) -> Self {
         Self {
-            storage: if raw.is_empty() {
-                PixelStorage::Raw
-            } else {
-                PixelStorage::RawBytes(raw)
-            },
+            storage: PixelStorage::Raw(raw),
         }
     }
 }
@@ -323,26 +377,29 @@ impl From<&[u8]> for PixelData {
     }
 }
 
-impl std::ops::Deref for PixelData {
-    type Target = [u8];
-    fn deref(&self) -> &[u8] {
+impl std::ops::Index<usize> for PixelData {
+    type Output = u8;
+    fn index(&self, index: usize) -> &u8 {
         match &self.storage {
-            PixelStorage::Rle { data, len, decoded, .. } => {
-                decoded.get_or_init(|| decode_runs(data, *len))
+            PixelStorage::Raw(raw) => &raw[index],
+            PixelStorage::Rle { len, .. } => {
+                let value = self
+                    .get(index)
+                    .unwrap_or_else(|| panic!("pixel index {index} out of range for {len} pixels"));
+                &BYTE_VALUES[usize::from(value)]
             }
-            _ => self.raw_slice(),
         }
     }
 }
 
-impl std::ops::DerefMut for PixelData {
-    fn deref_mut(&mut self) -> &mut [u8] {
-        self.decompress();
-        match &mut self.storage {
-            PixelStorage::RawBytes(raw) => raw,
-            _ => &mut [],
-        }
+impl std::ops::IndexMut<usize> for PixelData {
+    fn index_mut(&mut self, index: usize) -> &mut u8 {
+        &mut self.raw_mut()[index]
     }
+}
+
+fn runs_equal(a: Runs<'_>, b: Runs<'_>) -> bool {
+    a.eq(b)
 }
 
 impl PartialEq for PixelData {
@@ -351,49 +408,38 @@ impl PartialEq for PixelData {
             return false;
         }
         match (&self.storage, &other.storage) {
+            (PixelStorage::Raw(a), PixelStorage::Raw(b)) => a == b,
             (PixelStorage::Rle { data: a, .. }, PixelStorage::Rle { data: b, .. }) => a == b,
-            _ => self.as_slice_cow() == other.as_slice_cow(),
+            _ => runs_equal(self.runs(), other.runs()),
         }
     }
 }
 
 impl Eq for PixelData {}
 
+impl PartialEq<[u8]> for PixelData {
+    fn eq(&self, other: &[u8]) -> bool {
+        self.len() == other.len() && runs_equal(self.runs(), Runs::Raw { raw: other, pos: 0 })
+    }
+}
+
 impl PartialEq<Vec<u8>> for PixelData {
     fn eq(&self, other: &Vec<u8>) -> bool {
-        *self.as_slice_cow() == other[..]
+        *self == other[..]
     }
 }
 
 impl PartialEq<PixelData> for Vec<u8> {
     fn eq(&self, other: &PixelData) -> bool {
-        self[..] == *other.as_slice_cow()
-    }
-}
-
-impl PartialEq<[u8]> for PixelData {
-    fn eq(&self, other: &[u8]) -> bool {
-        *self.as_slice_cow() == *other
+        *other == self[..]
     }
 }
 
 impl<'a> PartialEq<&'a [u8]> for PixelData {
     fn eq(&self, other: &&'a [u8]) -> bool {
-        *self.as_slice_cow() == **other
+        *self == **other
     }
 }
-
-impl<'a> IntoIterator for &'a PixelData {
-    type Item = &'a u8;
-    type IntoIter = std::slice::Iter<'a, u8>;
-    fn into_iter(self) -> Self::IntoIter {
-        // Compressed data cannot be borrowed as a slice; callers that iterate
-        // compressed layers use `to_vec`. Iteration over verbatim data is the
-        // common path inside rasterisation, which always produces raw pixels.
-        self.raw_slice().iter()
-    }
-}
-
 
 #[derive(thiserror::Error, Debug)]
 pub enum Error {
@@ -410,6 +456,31 @@ pub type Result<T> = std::result::Result<T, Error>;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pixel_data_compression_is_lossless() {
+        let mut raw = vec![0u8; 5000];
+        raw[10..400].fill(255);
+        raw[400] = 7;
+        raw[4999] = 1;
+        let mut data = PixelData::from(raw.clone());
+        data.compress();
+        assert!(data.is_compressed());
+        assert!(data.stored_bytes() < 64);
+        assert_eq!(data.len(), raw.len());
+        assert_eq!(data.nonzero(), 392);
+        assert_eq!(data.to_vec(), raw);
+        assert_eq!(data, raw);
+        assert_eq!(data[400], 7);
+        assert_eq!(data[4999], 1);
+        assert_eq!(data.get(5000), None);
+        let runs: usize = data.runs().map(|(_, n)| n).sum();
+        assert_eq!(runs, 5000);
+        data[0] = 9;
+        assert!(!data.is_compressed());
+        raw[0] = 9;
+        assert_eq!(data.as_raw(), Some(&raw[..]));
+    }
 
     #[test]
     fn try_new_succeeds_for_valid_dimensions() {
