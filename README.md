@@ -149,6 +149,15 @@ See [docs/cli.md](docs/cli.md) for command-line examples and [docs/architecture.
 
 Release packages (Windows installer, portable zip, AppImage, `.deb`, `tar.gz`) are built by [GitHub Actions](.github/workflows/release.yml) whenever a `v*` tag is pushed.
 
+## Known issues
+
+Known issues in 10.11 are listed in the [changelog](CHANGELOG.md#known-issues):
+
+- Auto supports are too dense on detailed figures (about 700 on the bonus model) and can hide the model in the 3D view.
+- Choosing the Light support profile in the GUI does not apply; supports stay Medium.
+- Auto-orientation may leave a standing figure upright when a 30–45° tilt would print better; rotate manually if needed.
+- The Windows installer is built and tested in CI but not yet confirmed on a physical Windows PC.
+
 ## License
 
 Lumislice is licensed under either of **MIT** ([LICENSE-MIT](LICENSE-MIT)) or **Apache License 2.0** ([LICENSE-APACHE](LICENSE-APACHE)) at your option. Third-party open-source components keep their own licenses.

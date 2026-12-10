@@ -1314,3 +1314,13 @@ html:not(.js) .tabs {
     margin: 0 auto;
   }
 }
+
+/* Known issues list */
+.known-list {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+
+.known-list li + li {
+  margin-top: 6px;
+}
