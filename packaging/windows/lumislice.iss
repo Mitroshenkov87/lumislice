@@ -1,7 +1,7 @@
 ﻿; Lumislice installer script for Inno Setup 6.
 ;
 ; Build from the repository root, for example:
-;   ISCC.exe /DAppVersion=0.1.0-alpha.4 /DArtifactVersion=v0.1.0-alpha.4 ^
+;   ISCC.exe /DAppVersion=10.11.0 /DArtifactVersion=v10.11.0 ^
 ;            /DSourceDir=C:\path\to\stage /O"dist" packaging\windows\lumislice.iss
 ;
 ; SourceDir must contain lumislice.exe (desktop app) and lumislice-cli.exe.

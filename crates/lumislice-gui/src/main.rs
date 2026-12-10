@@ -11,6 +11,7 @@ mod layer_preview;
 mod layout;
 mod logging;
 mod mesh_io;
+mod mini_view;
 mod orient;
 mod print_settings;
 mod project;
@@ -57,7 +58,7 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native(
-        "Lumislice",
+        &format!("Lumislice {}", branding::display_version()),
         options,
         Box::new(|cc| {
             theme::apply(&cc.egui_ctx);

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to build and publish, e.g. v0.1.0-alpha.3"
+        description: "Existing tag to build and publish, e.g. v10.11.0"
         required: true
         type: string
 
@@ -248,6 +248,9 @@ jobs:
             if [[ "$TAG" == *-* ]]; then
               prerelease=(--prerelease)
             fi
-            gh release create "$TAG" dist/* --verify-tag --title "Lumislice $TAG" \
-              --notes-file "$RUNNER_TEMP/notes.md" --generate-notes "${prerelease[@]}"
+            # v10.11.0 is shown as "Lumislice 10.11"
+            title_version="${TAG#v}"
+            title_version="${title_version%.0}"
+            gh release create "$TAG" dist/* --verify-tag --title "Lumislice $title_version" \
+              --notes-file "$RUNNER_TEMP/notes.md" --generate-notes --latest "${prerelease[@]}"
           fi

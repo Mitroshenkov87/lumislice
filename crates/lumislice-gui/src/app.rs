@@ -14,7 +14,7 @@ use lumislice_core::{
     PrintEstimate, PrintJob, Printer, PrinterDatabase, ResinDatabase, ResinProfile,
 };
 use lumislice_slice::Mesh;
-use lumislice_supports::SupportLevel;
+use lumislice_supports::{SupportLevel, SupportProfile};
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::Arc;
@@ -104,6 +104,9 @@ pub struct LumisliceApp {
     layer_selection: LayerSelection,
     layer_texture: Option<egui::TextureHandle>,
     layer_texture_number: Option<u32>,
+    mini_view: Option<Box<crate::mini_view::MiniView>>,
+    mini_texture: Option<egui::TextureHandle>,
+    mini_texture_number: Option<u32>,
     overhangs_enabled: bool,
     auto_orient_on_import: bool,
     overhang_angle_degrees: f32,
@@ -211,6 +214,9 @@ impl LumisliceApp {
             layer_selection: LayerSelection::default(),
             layer_texture: None,
             layer_texture_number: None,
+            mini_view: None,
+            mini_texture: None,
+            mini_texture_number: None,
             overhangs_enabled: true,
             auto_orient_on_import: crate::recent::config_dir()
                 .map_or(true, |dir| crate::recent::load_auto_orient_on_import(&dir)),
@@ -320,6 +326,9 @@ impl LumisliceApp {
         self.layer_selection = LayerSelection::default();
         self.layer_texture = None;
         self.layer_texture_number = None;
+        self.mini_view = None;
+        self.mini_texture = None;
+        self.mini_texture_number = None;
         self.out_of_bounds = self
             .scene
             .out_of_bounds_model_ids(self.machine_profile().build_volume_mm());
@@ -508,9 +517,10 @@ impl LumisliceApp {
             .as_ref()
             .and_then(|path| path.file_stem())
             .map(|stem| stem.to_string_lossy().into_owned());
-        let mut title = String::from("Lumislice");
+        let product = format!("Lumislice {}", crate::branding::display_version());
+        let mut title = product.clone();
         if let Some(name) = name {
-            title = format!("{name} — Lumislice");
+            title = format!("{name} — {product}");
         }
         if self.is_dirty() && !self.scene.models().is_empty() {
             title.insert(0, '*');
@@ -1146,6 +1156,9 @@ impl LumisliceApp {
                     self.layer_selection = LayerSelection::default();
                     self.layer_texture = None;
                     self.layer_texture_number = None;
+                    self.mini_view = None;
+                    self.mini_texture = None;
+                    self.mini_texture_number = None;
                     self.view_mode = ViewMode::Layers;
                     self.estimate_job = None;
                     self.estimate = Some(estimate);
@@ -1159,7 +1172,7 @@ impl LumisliceApp {
                 self.status = format!(
                     "{}: {} ({} {})",
                     self.t(Text::ExportDone),
-                    path.display(),
+                    display_path(&path),
                     bytes,
                     self.t(Text::Bytes)
                 );
@@ -1410,7 +1423,7 @@ impl LumisliceApp {
                     }
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(RichText::new(env!("CARGO_PKG_VERSION")).color(theme::MUTED));
+                    ui.label(RichText::new(crate::branding::display_version()).color(theme::MUTED));
                     ui.label(RichText::new(self.t(Text::Theme)).color(theme::PURPLE_LIGHT));
                 });
             });
@@ -2767,6 +2780,12 @@ impl LumisliceApp {
                 egui::Rect::from_min_max(egui::Pos2::ZERO, egui::Pos2::new(1.0, 1.0)),
                 egui::Color32::WHITE,
             );
+            ui.painter().rect_stroke(
+                image_rect,
+                0.0,
+                egui::Stroke::new(1.0, theme::BORDER),
+                egui::StrokeKind::Outside,
+            );
         } else {
             ui.painter().text(
                 image_area.center(),
@@ -2776,18 +2795,154 @@ impl LumisliceApp {
                 theme::MUTED,
             );
         }
-        ui.painter().text(
-            egui::pos2(image_area.left() + 12.0, image_area.bottom() - 12.0),
-            egui::Align2::LEFT_BOTTOM,
-            format!(
-                "{} {number}/{layer_count} · Z {:.3} mm",
-                self.t(Text::LayerNumber),
-                job.layers[index].z_mm
+        self.layer_caption(ui, rect, number, layer_count);
+        let slice_z = self.job.as_ref().map_or(0.0, |job| job.layers[index].z_mm);
+        self.layer_mini_view(ui, rect, number, slice_z);
+        rect
+    }
+
+    /// Plain-language banner above the layer image: says what the picture is.
+    fn layer_caption(&self, ui: &egui::Ui, rect: egui::Rect, number: u32, layer_count: usize) {
+        let banner = egui::Rect::from_min_size(
+            rect.left_top() + egui::vec2(60.0, 8.0),
+            egui::vec2(
+                (rect.width() - 60.0 - 94.0).max(120.0),
+                LAYER_BANNER_HEIGHT - 8.0,
             ),
-            egui::TextStyle::Body.resolve(ui.style()),
+        );
+        let painter = ui.painter();
+        painter.rect_filled(banner, 6.0, theme::PANEL);
+        painter.rect_stroke(
+            banner,
+            6.0,
+            egui::Stroke::new(1.0, theme::BORDER),
+            egui::StrokeKind::Inside,
+        );
+        let title = self
+            .t(Text::LayerOfTotal)
+            .replace("{n}", &number.to_string())
+            .replace("{total}", &layer_count.to_string());
+        let title_galley = painter.layout(
+            title,
+            egui::FontId::proportional(18.0),
+            theme::GOLD,
+            banner.width() - 24.0,
+        );
+        let title_height = title_galley.size().y;
+        painter.galley(
+            banner.left_top() + egui::vec2(12.0, 6.0),
+            title_galley,
+            theme::GOLD,
+        );
+        let detail = painter.layout(
+            self.t(Text::LayerExplain).to_owned(),
+            egui::FontId::proportional(14.0),
+            theme::TEXT,
+            banner.width() - 24.0,
+        );
+        painter.galley(
+            banner.left_top() + egui::vec2(12.0, 8.0 + title_height),
+            detail,
             theme::TEXT,
         );
-        rect
+    }
+
+    /// Small 3D inset: the model with supports and a band at the current slice height.
+    fn layer_mini_view(&mut self, ui: &egui::Ui, rect: egui::Rect, number: u32, slice_z: f32) {
+        if self.mini_view.is_none() {
+            let mut triangles = Vec::new();
+            let mut supports = Vec::new();
+            for model in self.scene.models() {
+                triangles.extend(model.world_mesh().tris);
+                for support in model.world_supports() {
+                    let radius = SupportProfile::load(support.level)
+                        .map_or(0.5, |profile| profile.pillar_diameter_mm * 0.5);
+                    supports.push(crate::mini_view::Support {
+                        position: support.position,
+                        radius_mm: radius,
+                    });
+                }
+            }
+            self.mini_view = Some(Box::new(crate::mini_view::MiniView::render(
+                &triangles, &supports,
+            )));
+            self.mini_texture_number = None;
+        }
+        let Some(view) = self.mini_view.as_deref() else {
+            return;
+        };
+        if self.mini_texture_number != Some(number) {
+            let image = view.color_image(slice_z);
+            match &mut self.mini_texture {
+                Some(texture) => texture.set(image, egui::TextureOptions::LINEAR),
+                None => {
+                    self.mini_texture = Some(ui.ctx().load_texture(
+                        "layer-mini-view",
+                        image,
+                        egui::TextureOptions::LINEAR,
+                    ));
+                }
+            }
+            self.mini_texture_number = Some(number);
+        }
+        let Some(texture) = &self.mini_texture else {
+            return;
+        };
+        let size = egui::vec2(
+            MINI_VIEW_WIDTH,
+            MINI_VIEW_WIDTH * crate::mini_view::HEIGHT as f32 / crate::mini_view::WIDTH as f32,
+        );
+        let panel = egui::Rect::from_min_size(
+            egui::pos2(
+                rect.right() - 94.0 - size.x - 8.0,
+                rect.top() + LAYER_BANNER_HEIGHT + 4.0,
+            ),
+            egui::vec2(size.x, size.y + 28.0),
+        );
+        let painter = ui.painter();
+        painter.rect_filled(panel, 6.0, theme::PANEL);
+        painter.rect_stroke(
+            panel,
+            6.0,
+            egui::Stroke::new(1.0, theme::BORDER),
+            egui::StrokeKind::Inside,
+        );
+        painter.text(
+            panel.center_top() + egui::vec2(0.0, 6.0),
+            egui::Align2::CENTER_TOP,
+            self.t(Text::LayerMiniViewTitle),
+            egui::FontId::proportional(13.0),
+            theme::MUTED,
+        );
+        let image_rect = egui::Rect::from_min_size(panel.left_top() + egui::vec2(0.0, 28.0), size);
+        painter.image(
+            texture.id(),
+            image_rect,
+            egui::Rect::from_min_max(egui::Pos2::ZERO, egui::Pos2::new(1.0, 1.0)),
+            egui::Color32::WHITE,
+        );
+        // Semi-transparent slab at the slice height, drawn over the footprint of the model.
+        let [[x0, y0], [x1, y1]] = view.footprint;
+        let margin = 2.0;
+        let to_screen = |point: [f32; 3]| {
+            let projected = view.project_world(point);
+            image_rect.left_top()
+                + egui::vec2(
+                    projected[0] / crate::mini_view::WIDTH as f32 * size.x,
+                    projected[1] / crate::mini_view::HEIGHT as f32 * size.y,
+                )
+        };
+        let quad = vec![
+            to_screen([x0 - margin, y0 - margin, slice_z]),
+            to_screen([x1 + margin, y0 - margin, slice_z]),
+            to_screen([x1 + margin, y1 + margin, slice_z]),
+            to_screen([x0 - margin, y1 + margin, slice_z]),
+        ];
+        painter.add(egui::Shape::convex_polygon(
+            quad,
+            egui::Color32::from_rgba_unmultiplied(0xF2, 0xB2, 0x33, 70),
+            egui::Stroke::new(1.5, theme::GOLD),
+        ));
     }
 
     fn viewport_toolbar(&mut self, ui: &mut egui::Ui, viewport_rect: egui::Rect) {
@@ -2963,7 +3118,7 @@ impl LumisliceApp {
                         );
                     }
                     ui.label(RichText::new("Lumislice").size(32.0).color(theme::TEXT));
-                    ui.label(RichText::new(env!("CARGO_PKG_VERSION")).size(20.0));
+                    ui.label(RichText::new(crate::branding::display_version()).size(20.0));
                 });
             });
     }
@@ -3128,12 +3283,33 @@ impl eframe::App for LumisliceApp {
     }
 }
 
+/// Shows a path relative to the home folder as `~/...`, which is shorter and tidier for users.
+fn display_path(path: &std::path::Path) -> String {
+    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
+    if let Some(home) = home {
+        if let Ok(relative) = path.strip_prefix(&home) {
+            return std::path::Path::new("~")
+                .join(relative)
+                .display()
+                .to_string();
+        }
+    }
+    path.display().to_string()
+}
+
+const LAYER_BANNER_HEIGHT: f32 = 66.0;
+const MINI_VIEW_WIDTH: f32 = 250.0;
+
 fn layer_image_area(viewport: egui::Rect) -> egui::Rect {
+    // Leave room for the toolbar, the caption banner on top, and the 3D inset plus slider on the right.
     egui::Rect::from_min_max(
-        viewport.min,
         egui::pos2(
-            (viewport.right() - 86.0).max(viewport.left()),
-            viewport.bottom(),
+            viewport.left() + 60.0,
+            viewport.top() + LAYER_BANNER_HEIGHT + 4.0,
+        ),
+        egui::pos2(
+            (viewport.right() - 94.0 - MINI_VIEW_WIDTH - 16.0).max(viewport.left() + 61.0),
+            viewport.bottom() - 4.0,
         ),
     )
 }
@@ -3307,12 +3483,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn layer_image_keeps_full_height_beside_the_vertical_slider() {
+    fn layer_image_sits_below_the_caption_and_left_of_the_mini_view_and_slider() {
         let viewport = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 700.0));
         let image = layer_image_area(viewport);
-        assert_eq!(image.width(), 814.0);
-        assert_eq!(image.height(), 700.0);
-        assert_eq!(image.bottom(), viewport.bottom());
+        assert!(image.top() >= LAYER_BANNER_HEIGHT);
+        assert!(image.bottom() <= viewport.bottom());
+        // Slider column (94 px) and the 3D inset must not overlap the image.
+        assert!(image.right() <= viewport.right() - 94.0 - MINI_VIEW_WIDTH);
+        assert!(image.width() > 400.0);
     }
 
     #[test]

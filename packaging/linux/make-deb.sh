@@ -2,7 +2,7 @@
 # Build a Debian package for Lumislice.
 #
 # Usage: make-deb.sh <version> <gui-binary> <cli-binary> <outdir>
-#   version     release version or tag, e.g. v0.1.0-alpha.4
+#   version     release version or tag, e.g. v10.11.0
 #   gui-binary  built lumislice-gui executable (installed as /usr/bin/lumislice)
 #   cli-binary  built lumislice CLI executable (installed as /usr/bin/lumislice-cli)
 #   outdir      directory that receives lumislice_<debversion>_amd64.deb
@@ -21,7 +21,7 @@ outdir="$4"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_dir="$(cd "${script_dir}/../.." && pwd)"
 
-# v0.1.0-alpha.4 -> 0.1.0~alpha.4 (so pre-releases sort before the final release)
+# v10.11.0 -> 10.11.0; v10.12.0-rc.1 -> 10.12.0~rc.1 (so pre-releases sort before the final release)
 deb_version="${version#v}"
 deb_version="${deb_version//-/\~}"
 
