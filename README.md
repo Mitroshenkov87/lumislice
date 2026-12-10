@@ -24,7 +24,7 @@
 
 **Lumislice is a free, open-source slicer for resin (MSLA / LCD / DLP) 3D printers.** Pick your printer from a built-in list of 198 models, load a model, add supports, slice, and save a file your printer reads. No accounts, no telemetry, runs offline on Windows and Linux.
 
-![Lumislice main window](docs/screenshots/01-main.png)
+![Lumislice main window](docs/screenshots/01-main-en.png)
 
 > **Status: alpha.** Lumislice is young. It slices and exports real print files, but you should watch the first layers of your first print. Bug reports are welcome in [Issues](https://github.com/Mitroshenkov87/lumislice/issues).
 
@@ -44,11 +44,21 @@
 
 | Automatic supports | Print settings |
 | --- | --- |
-| ![Automatic supports](docs/screenshots/02-supports.png) | ![Print settings](docs/screenshots/03-print-settings.png) |
+| ![Automatic supports](docs/screenshots/02-supports-en.png) | ![Print settings](docs/screenshots/03-print-settings-en.png) |
 
-| Layer preview and print estimate | Russian interface |
-| --- | --- |
-| ![Layer preview and estimate](docs/screenshots/04-layers-estimate.png) | ![Russian interface](docs/screenshots/05-ru.png) |
+## Bonus: scorpion girl, scale 1:20
+
+<p align="center">
+  <img src="docs/screenshots/scorpion-girl-preview.png" alt="Scorpion girl miniature on a round base" width="300">
+</p>
+
+An anthropomorphic scorpion girl with an athletic build and clear muscle relief, on a round base. It is the demo model in the screenshots above.
+
+- **Scale:** 1:20 of a 165 cm figure (82.5 mm for the figure itself)
+- **Height of the STL:** 112.81 mm, measured from the base to the tip of the tail
+- **Size:** 72.4 × 72.6 × 112.8 mm, 299,734 triangles, watertight mesh
+
+**[Download scorpion-girl-1to20.stl](https://github.com/Mitroshenkov87/lumislice/releases/download/v0.1.0-alpha.3/scorpion-girl-1to20.stl)**
 
 ## Download and install
 

@@ -90,7 +90,8 @@
     'win-zip': /-windows-x86_64\.zip$/i,
     'linux-appimage': /\.AppImage$/i,
     'linux-deb': /_amd64\.deb$/i,
-    'linux-targz': /-linux-x86_64\.tar\.gz$/i
+    'linux-targz': /-linux-x86_64\.tar\.gz$/i,
+    'scorpion-stl': /^scorpion-girl-1to20\.stl$/i
   };
 
   function formatSize(bytes) {
